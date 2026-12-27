@@ -1,6 +1,6 @@
 import type { Room } from "@pqu/shared";
 import { useMutation } from "@tanstack/react-query";
-import { ListMusic, ListVideo, Search, type LucideIcon } from "lucide-react";
+import { ListMusic, ListVideo, LogOut, QrCode, Search, type LucideIcon } from "lucide-react";
 import { useState } from "react";
 import { Link, useParams } from "react-router";
 import { api, queryClient } from "../../app/api";
@@ -15,6 +15,7 @@ import Player from "../player/Player";
 import PlayerChoice from "../player/PlayerChoice";
 import PlaylistsView from "../playlists/PlaylistsView";
 import QueueView from "../queue/QueueView";
+import MiniPlayer from "../queue/MiniPlayer";
 import ToastBar from "../queue/ToastBar";
 import InviteDialog from "./InviteDialog";
 import RoomGate from "./RoomGate";
@@ -50,16 +51,18 @@ function OpenRoom({ room }: { room: Room }) {
     <div
       // Tells the page around it to be wide.
       data-wide
-      className="flex flex-col gap-6 lg:grid lg:grid-cols-[minmax(0,1fr)_26rem] lg:gap-x-8 lg:gap-y-6"
+      className="flex flex-col gap-4 sm:gap-6 lg:grid lg:grid-cols-[minmax(0,1fr)_26rem] lg:gap-x-8 lg:gap-y-6"
     >
       <Header room={room} />
 
-      <div className="contents lg:col-start-2 lg:row-start-2 lg:block lg:space-y-6">
+      {/* On wide screens it stays in view while the library scrolls, and scrolls by itself. */}
+      <div className="contents lg:sticky lg:top-4 lg:col-start-2 lg:row-start-2 lg:-m-1.5 lg:block lg:max-h-[calc(100dvh-2rem)] lg:space-y-6 lg:self-start lg:overflow-y-auto lg:p-1.5 lg:[scrollbar-width:thin]">
         {playing ? (
           // Stays in view while the list scrolls: YouTube asks for a visible player.
           <section
             aria-label="Player"
-            className="sticky top-0 z-10 -mx-4 bg-page px-4 py-2 lg:mx-0 lg:px-0"
+            data-docked
+            className="sticky top-0 z-10 -mx-4 bg-page px-4 py-2 lg:mx-0 lg:px-0 max-lg:short:flex max-lg:short:items-start max-lg:short:gap-4"
           >
             <Player takeover={playing.takeover} className="mx-auto max-w-sm lg:max-w-none" />
             <button
@@ -71,7 +74,10 @@ function OpenRoom({ room }: { room: Room }) {
             </button>
           </section>
         ) : (
-          <PlayerChoice onPlayHere={(takeover) => setPlaying({ takeover })} />
+          // On phones only with the queue, so that Find starts with its box.
+          (isWide || tab === "queue") && (
+            <PlayerChoice onPlayHere={(takeover) => setPlaying({ takeover })} />
+          )
         )}
         {(isWide || tab === "queue") && <QueueView />}
       </div>
@@ -86,7 +92,7 @@ function OpenRoom({ room }: { room: Room }) {
               key={name}
               to={to}
               aria-current={name === tab ? "page" : undefined}
-              className={`flex min-h-14 flex-1 flex-col items-center justify-center border-t-2 border-transparent text-xs font-medium aria-[current=page]:border-accent lg:min-h-11 lg:flex-none lg:flex-row lg:gap-2 lg:border-t-0 lg:border-b-2 lg:px-4 lg:text-base ${name === "queue" ? "lg:hidden" : ""}`}
+              className={`flex min-h-14 flex-1 flex-col items-center justify-center border-t-2 border-transparent text-xs font-medium aria-[current=page]:border-accent max-lg:short:min-h-11 max-lg:short:flex-row max-lg:short:gap-2 lg:min-h-11 lg:flex-none lg:flex-row lg:gap-2 lg:border-t-0 lg:border-b-2 lg:px-4 lg:text-base ${name === "queue" ? "lg:hidden" : ""}`}
             >
               <Icon aria-hidden className={`size-5 ${name === tab ? "fill-current" : ""}`} />
               {label}
@@ -96,7 +102,14 @@ function OpenRoom({ room }: { room: Room }) {
         {tab === "find" && <FindView />}
         {tab === "playlists" && <PlaylistsView />}
       </div>
-      <ToastBar />
+      {/* Above the tabs. Lets taps through where it is empty. */}
+      <div className="pointer-events-none fixed inset-x-0 bottom-[calc(3.5rem+env(safe-area-inset-bottom))] z-10 lg:bottom-0 max-lg:short:bottom-[calc(2.75rem+env(safe-area-inset-bottom))]">
+        {/* Beside the queue on wide screens, and beside the video on a phone on its side (P10). */}
+        <div className="mx-auto max-w-2xl px-4 pb-3 lg:max-w-6xl lg:pr-[30rem] max-lg:short:pl-[23.75rem]">
+          <ToastBar />
+        </div>
+        {!isWide && tab !== "queue" && <MiniPlayer />}
+      </div>
     </div>
   );
 }
@@ -114,16 +127,30 @@ function Header({ room }: { room: Room }) {
   });
   return (
     <div className="space-y-3 lg:col-span-2">
-      <div className="flex flex-wrap items-center justify-between gap-3">
+      <div className="flex items-center justify-between gap-3">
         <h1 className="min-w-0">
           <RoomLabel room={room}>
             <span role="status">{ready ? devicesText(devices) : "Connecting…"}</span>
           </RoomLabel>
         </h1>
-        <div className="flex gap-2">
-          <Button onClick={() => setInviting(true)}>Invite</Button>
-          <Button look="plain" onClick={() => leave.mutate()} disabled={leave.isPending}>
-            Leave
+        <div className="flex shrink-0 gap-2">
+          <Button
+            look="plain"
+            className="flex items-center gap-2"
+            onClick={() => setInviting(true)}
+          >
+            <QrCode aria-hidden className="size-5 max-[22rem]:hidden" />
+            Invite
+          </Button>
+          <Button
+            look="plain"
+            className="flex items-center gap-2 max-sm:px-3"
+            title="Leave the room"
+            onClick={() => leave.mutate()}
+            disabled={leave.isPending}
+          >
+            <LogOut aria-hidden className="size-5" />
+            <span className="max-sm:sr-only">Leave</span>
           </Button>
         </div>
       </div>

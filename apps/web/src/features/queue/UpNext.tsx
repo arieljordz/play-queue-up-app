@@ -1,5 +1,5 @@
 import type { QueueItem } from "@pqu/shared";
-import { ListVideo, Shuffle, Trash2, Users, X } from "lucide-react";
+import { ListVideo, Shuffle, Trash2, Users } from "lucide-react";
 import { useMemo, useState, type ReactNode } from "react";
 import { Link } from "react-router";
 import { run, useRoom } from "../../live/roomStore";
@@ -8,6 +8,7 @@ import Chip from "../../ui/Chip";
 import Dialog from "../../ui/Dialog";
 import Empty from "../../ui/Empty";
 import IconButton from "../../ui/IconButton";
+import RowMenu, { MoveAndRemove } from "../../ui/RowMenu";
 import SortableList from "../../ui/SortableList";
 import FavoriteButton from "../find/FavoriteButton";
 import VideoLabel, { videoTitle } from "./VideoLabel";
@@ -17,6 +18,8 @@ const titleOf = ({ videoId }: QueueItem) => {
   return video ? videoTitle(video) : "video";
 };
 const keyOf = (item: QueueItem) => item.queueId;
+const move = (queueId: string, beforeId: string | null) =>
+  run({ type: "queue.move", queueId, beforeId });
 const renderRow = (item: QueueItem, handle: ReactNode) => <Row item={item} handle={handle} />;
 
 export default function UpNext() {
@@ -28,11 +31,11 @@ export default function UpNext() {
 
   return (
     <section aria-labelledby="up-next" className="space-y-2">
-      <div className="flex items-center justify-between">
+      <div className="flex items-center justify-between gap-2">
         <h2 id="up-next" className="font-semibold">
           Up next{next.length > 0 && ` (${next.length.toLocaleString("en")})`}
         </h2>
-        <span className="flex">
+        <span className="flex shrink-0">
           <Chip
             aria-pressed={takeTurns}
             disabled={!ready}
@@ -88,7 +91,7 @@ export default function UpNext() {
         keyOf={keyOf}
         titleOf={titleOf}
         disabled={!ready}
-        onMove={(queueId, beforeId) => run({ type: "queue.move", queueId, beforeId })}
+        onMove={move}
         renderRow={renderRow}
       />
 
@@ -126,14 +129,30 @@ function Row({ item, handle }: { item: QueueItem; handle: ReactNode }) {
         }}
       />
       {video && <FavoriteButton video={video} />}
-      <IconButton
-        icon={X}
-        label={`Remove ${title}`}
-        disabled={!ready}
-        onClick={() =>
-          run({ type: "queue.remove", queueId: item.queueId }, { done: `Removed ${title}` })
-        }
-      />
+      <RowMenu title={title}>{(close) => <Choices item={item} close={close} />}</RowMenu>
     </>
+  );
+}
+
+/** Follows the queue only while it is open. */
+function Choices({ item: { queueId }, close }: { item: QueueItem; close: () => void }) {
+  const ready = useRoom((state) => state.ready);
+  const items = useRoom((state) => state.sync.shown.items);
+  const video = items.find((item) => item.queueId === queueId);
+  return (
+    <MoveAndRemove
+      keys={items.slice(1).map(keyOf)}
+      itemKey={queueId}
+      firstLabel="Play next"
+      disabled={!ready}
+      onMove={move}
+      onRemove={() =>
+        run(
+          { type: "queue.remove", queueId },
+          { done: `Removed ${video ? titleOf(video) : "video"}` },
+        )
+      }
+      close={close}
+    />
   );
 }

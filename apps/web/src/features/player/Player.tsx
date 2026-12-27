@@ -33,7 +33,7 @@ export default function Player({ takeover, className = "" }: Props) {
       <div
         ref={holder}
         hidden={isOff}
-        className={`aspect-video min-h-50 overflow-hidden rounded-lg bg-black ${className}`}
+        className={`aspect-video min-h-50 w-full overflow-hidden rounded-lg bg-black ${className}`}
       />
       {isOff ? (
         <div className="flex flex-wrap items-center justify-between gap-3">

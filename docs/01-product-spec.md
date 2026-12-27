@@ -90,8 +90,10 @@ One box does everything. How it works is in [architecture](02-architecture.md#fi
 - **T1** Phones get a bottom tab bar. Wide screens show the queue beside the other content.
 - **T2** Light and dark themes, following the device until the user chooses. The player in its own tab is always dark.
 - **T3** Installable. Without a connection it opens and says it is offline.
-- **T4** Usable with a keyboard and screen reader, including reordering.
+- **T4** Usable with a keyboard and screen reader, including reordering. Whatever dragging does can also be done with taps.
 - **T5** The colors of the old app, as shared names in `apps/web/src/index.css`. Red marks what is active, playing or focused. Solid red buttons are only for confirming something destructive.
+- **T6** On phones, Find and Playlists show the playing video above the tabs, with pause and next.
+- **T7** On wide screens the queue stays in view while the library scrolls.
 
 ## Left out on purpose
 

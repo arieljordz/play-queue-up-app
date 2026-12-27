@@ -49,16 +49,19 @@ function Layout() {
   }, [pathname]);
 
   return (
-    <div className="mx-auto max-w-2xl space-y-6 p-4 has-data-wide:pb-36 lg:has-data-wide:max-w-6xl lg:has-data-wide:pb-20">
+    <div className="mx-auto max-w-2xl space-y-4 p-4 sm:space-y-6 max-lg:has-data-wide:pb-[calc(11rem+env(safe-area-inset-bottom))] lg:has-data-wide:max-w-6xl lg:has-data-wide:pb-20">
       <header className="flex items-center justify-between">
-        <Link to="/" className="flex min-h-11 items-center gap-2 text-lg font-bold">
-          <img src="/icon.svg" alt="" className="size-8" />
+        <Link
+          to="/"
+          className="flex min-h-11 items-center gap-1.5 font-bold whitespace-nowrap sm:gap-2 sm:text-lg"
+        >
+          <img src="/icon.svg" alt="" className="size-7 sm:size-8" />
           Play Queue Up
         </Link>
         <span className="flex items-center">
           <MyNameButton />
           <ThemeButton />
-          <Link to="/admin" className="flex min-h-11 items-center px-2 underline">
+          <Link to="/admin" className="flex min-h-11 items-center px-1 underline sm:px-2">
             Admin
           </Link>
         </span>

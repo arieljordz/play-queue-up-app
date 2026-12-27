@@ -1,10 +1,11 @@
-import { useId, type ComponentProps } from "react";
+import { useId, type ComponentProps, type ReactNode } from "react";
 
-type Props = ComponentProps<"input"> & { label: string; hint?: string };
+type Props = ComponentProps<"input"> & { label: string; hint?: string; error?: ReactNode };
 
 /** A labelled text box. */
-export default function Field({ label, hint, className = "", ...props }: Props) {
+export default function Field({ label, hint, error, className = "", ...props }: Props) {
   const id = useId();
+  const about = [hint && `${id}-hint`, error && `${id}-error`].filter(Boolean).join(" ");
   return (
     <div className="space-y-1">
       <label htmlFor={id} className="block font-medium">
@@ -12,10 +13,16 @@ export default function Field({ label, hint, className = "", ...props }: Props) 
       </label>
       <input
         id={id}
-        aria-describedby={hint ? `${id}-hint` : undefined}
-        className={`min-h-11 w-full rounded-lg border border-muted bg-transparent px-3 text-base ${className}`}
+        aria-describedby={about || undefined}
+        aria-invalid={error ? true : undefined}
+        className={`min-h-11 w-full rounded-lg border border-muted bg-transparent px-3 text-base aria-invalid:border-accent ${className}`}
         {...props}
       />
+      {error && (
+        <p id={`${id}-error`} role="alert" className="text-sm font-medium text-accent-ink">
+          {error}
+        </p>
+      )}
       {hint && (
         <p id={`${id}-hint`} className="text-sm text-muted">
           {hint}

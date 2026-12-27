@@ -24,7 +24,7 @@ export default function Volume() {
   };
 
   return (
-    <span className="flex min-w-48 flex-1 items-center gap-1">
+    <span className="flex min-w-36 flex-1 items-center gap-1">
       <IconButton
         icon={isMuted ? VolumeX : Volume2}
         label="Mute"

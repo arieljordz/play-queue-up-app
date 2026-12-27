@@ -54,8 +54,7 @@ export default function LibraryList({ q }: { q: string }) {
           </select>
         )}
       </div>
-      {/* A new list for each view, so nothing stays ticked that is not shown. */}
-      <Videos key={`${view} ${q}`} filter={filter} />
+      <Videos filter={filter} />
     </div>
   );
 }
@@ -63,9 +62,18 @@ export default function LibraryList({ q }: { q: string }) {
 function Videos({ filter }: { filter: LibraryFilter }) {
   const ready = useRoom((state) => state.ready);
   const library = useInfiniteQuery(libraryQuery(filter));
-  const { data, error, refetch, hasNextPage, fetchNextPage, isFetching } = library;
+  const { data, error, refetch, hasNextPage, fetchNextPage, isFetching, isPlaceholderData } =
+    library;
   const selection = useSelection();
   const [asking, setAsking] = useState<"queue" | "delete" | "playlist" | null>(null);
+  // Nothing stays ticked that is not shown. The list itself stays while the next one loads.
+  const shownFor = `${filter.view} ${filter.q}`;
+  const [tickedFor, setTickedFor] = useState(shownFor);
+  if (tickedFor !== shownFor) {
+    setTickedFor(shownFor);
+    selection.stop();
+    setAsking(null);
+  }
   const videos = data?.pages.flatMap((page) => page.videos) ?? [];
   const total = data?.pages[0]?.total ?? 0;
   const count = selection.ids?.size ?? 0;
@@ -128,7 +136,11 @@ function Videos({ filter }: { filter: LibraryFilter }) {
               <Button
                 look="plain"
                 disabled={!ready || queueAll.isPending}
-                onClick={() => (total > MANY ? setAsking("queue") : queueAll.mutate())}
+                onClick={() => {
+                  if (isPlaceholderData) return; // The count is still the previous list's.
+                  if (total > MANY) setAsking("queue");
+                  else queueAll.mutate();
+                }}
               >
                 Queue all
               </Button>
@@ -141,7 +153,7 @@ function Videos({ filter }: { filter: LibraryFilter }) {
         selection={selection}
         actions={(video) => <FavoriteButton video={video} />}
       />
-      {total === 0 && <Nothing filter={filter} />}
+      {total === 0 && !isPlaceholderData && <Nothing filter={filter} />}
       {error && <LoadProblem error={error} retry={fetchNextPage} />}
       {hasNextPage && !error && (
         <LoadMore key={videos.length} busy={isFetching} onMore={() => void fetchNextPage()} />

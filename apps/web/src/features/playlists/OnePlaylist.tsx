@@ -1,6 +1,6 @@
 import type { ChangePlaylistInput, Playlist, Video } from "@pqu/shared";
 import { useMutation, useQuery } from "@tanstack/react-query";
-import { ListMusic, Pencil, Trash2, X } from "lucide-react";
+import { ListMusic, Pencil, Trash2 } from "lucide-react";
 import { useState, type ReactNode } from "react";
 import { Link, useNavigate } from "react-router";
 import { api, queryClient } from "../../app/api";
@@ -11,6 +11,7 @@ import Dialog from "../../ui/Dialog";
 import Empty from "../../ui/Empty";
 import IconButton from "../../ui/IconButton";
 import LoadProblem from "../../ui/LoadProblem";
+import RowMenu, { MoveAndRemove } from "../../ui/RowMenu";
 import SortableList from "../../ui/SortableList";
 import { addVideos, playVideos } from "../queue/addVideos";
 import VideoLabel, { videoTitle } from "../queue/VideoLabel";
@@ -60,15 +61,23 @@ function Opened({ playlist: { id, name, videos } }: { playlist: Playlist }) {
     onError: (error) => showToast(error.message),
   });
 
+  const move = (id: string, before: string | null) => change.mutate({ move: id, before });
   const row = (video: Video, handle: ReactNode) => (
     <>
       {handle}
       <VideoLabel video={video} />
-      <IconButton
-        icon={X}
-        label={`Remove ${videoTitle(video)}`}
-        onClick={() => change.mutate({ remove: video.id })}
-      />
+      <RowMenu title={videoTitle(video)}>
+        {(close) => (
+          <MoveAndRemove
+            keys={videos.map(keyOf)}
+            itemKey={video.id}
+            firstLabel="To the top"
+            onMove={move}
+            onRemove={() => change.mutate({ remove: video.id })}
+            close={close}
+          />
+        )}
+      </RowMenu>
     </>
   );
 
@@ -111,7 +120,7 @@ function Opened({ playlist: { id, name, videos } }: { playlist: Playlist }) {
         keyOf={keyOf}
         titleOf={videoTitle}
         disabled={false}
-        onMove={(move, before) => change.mutate({ move, before })}
+        onMove={move}
         renderRow={row}
       />
       {open === "rename" && (

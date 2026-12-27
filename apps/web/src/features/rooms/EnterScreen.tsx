@@ -1,6 +1,6 @@
 import { MAX_PERSON_NAME, type Room } from "@pqu/shared";
 import { useMutation, useQuery } from "@tanstack/react-query";
-import { useState, type FormEvent } from "react";
+import { useRef, useState, type FormEvent } from "react";
 import { Link, Navigate, useLocation, useParams } from "react-router";
 import { ApiError, api, queryClient } from "../../app/api";
 import { setMyName, useMyName } from "../../app/myName";
@@ -55,6 +55,7 @@ export default function EnterScreen() {
 }
 
 function PinForm({ roomId }: { roomId: string }) {
+  const pinField = useRef<HTMLInputElement>(null);
   const [pin, setPin] = useState("");
   const [name, setName] = useState(useMyName.getState().name);
   const enter = useMutation({
@@ -64,7 +65,10 @@ function PinForm({ roomId }: { roomId: string }) {
       setMyName(name);
       queryClient.setQueryData(sessionQuery.queryKey, room);
     },
-    onError: () => setPin(""),
+    onError: () => {
+      setPin("");
+      pinField.current?.focus(); // Ready for the next try.
+    },
   });
   const submit = (event: FormEvent) => {
     event.preventDefault();
@@ -74,7 +78,23 @@ function PinForm({ roomId }: { roomId: string }) {
 
   return (
     <form onSubmit={submit} className="space-y-4">
-      <PinField label="PIN" type="password" required autoFocus value={pin} onValue={setPin} />
+      <PinField
+        ref={pinField}
+        label="PIN"
+        type="password"
+        required
+        autoFocus
+        value={pin}
+        onValue={setPin}
+        error={
+          enter.error && (
+            <>
+              {enter.error.message}
+              {left !== undefined && `. ${left} ${left === 1 ? "try" : "tries"} left.`}
+            </>
+          )
+        }
+      />
       <Field
         label="Your name (optional)"
         hint="The room sees it on videos you add."
@@ -83,12 +103,6 @@ function PinForm({ roomId }: { roomId: string }) {
         value={name}
         onChange={(event) => setName(event.target.value)}
       />
-      {enter.error && (
-        <Message>
-          {enter.error.message}
-          {left !== undefined && `. ${left} ${left === 1 ? "try" : "tries"} left.`}
-        </Message>
-      )}
       <Button type="submit" className="w-full" disabled={enter.isPending}>
         {enter.isPending ? "Checking…" : "Enter"}
       </Button>

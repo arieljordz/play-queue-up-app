@@ -141,6 +141,16 @@ Same layout and behavior, better looking.
 
 **Done when** a video added by a second device plays after the first device's next one, random command sequences still leave every device identical, and with the switch off nothing has changed.
 
+## Phase 12: Easier on every screen
+
+- [x] The playing video above the tabs on phones, with pause and next (T6)
+- [x] The queue stays in view on wide screens (T7)
+- [x] Moving a video with taps, in the queue and in playlists (T4)
+- [x] Shorter tops on phones, so that the queue and the search box come first
+- [x] A wrong PIN is explained at its box, which is ready for the next try
+
+**Done when** nothing scrolls sideways or blocks a tap from 320 px phones to a TV, also on its side and while playing.
+
 ## Later, if wanted
 
 - Guests who can add but not skip or clear

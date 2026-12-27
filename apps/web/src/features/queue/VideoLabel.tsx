@@ -60,7 +60,9 @@ export default function VideoLabel({ video, addedBy, play }: Props) {
         picture
       )}
       <span className="min-w-0">
-        <span className="line-clamp-2 text-sm font-medium">{title}</span>
+        <span className="line-clamp-3 text-sm font-medium wrap-anywhere sm:line-clamp-2">
+          {title}
+        </span>
         {details && <span className="block truncate text-xs text-muted">{details}</span>}
         {addedBy && <span className="block truncate text-xs text-muted">Added by {addedBy}</span>}
       </span>

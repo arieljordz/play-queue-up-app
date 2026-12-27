@@ -32,19 +32,19 @@ export default function FindView() {
 
   return (
     <div className="space-y-4">
-      <form onSubmit={submit} role="search" className="flex flex-wrap gap-2">
+      <form onSubmit={submit} role="search" className="flex gap-2">
         <input
           type="search"
           aria-label="Search, or paste a YouTube link"
-          placeholder="Search, or paste a YouTube link"
+          placeholder="Search or paste a link"
           maxLength={2000}
           enterKeyHint="search"
           value={text}
           onChange={(event) => setFind({ text: event.target.value, search: null })}
-          className="min-h-11 min-w-56 flex-1 rounded-lg border border-muted bg-transparent px-3 text-base"
+          className="min-h-11 min-w-0 flex-1 rounded-lg border border-muted bg-transparent px-3 text-base"
         />
         <Button type="submit" disabled={!text.trim() || link !== null}>
-          Search YouTube
+          <span className="max-sm:sr-only">Search </span>YouTube
         </Button>
       </form>
       {!link && text.trim() && (

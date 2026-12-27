@@ -24,16 +24,18 @@ export default function NowPlaying() {
     >
       {item ? (
         <div className="flex items-start gap-3">
-          <VideoPicture video={video} className="w-28 sm:w-32" />
+          <VideoPicture video={video} className="w-24 min-[22rem]:w-28 sm:w-32" />
           <div className="min-w-0 flex-1">
             <h2
               id="now-playing"
-              className="flex items-center gap-2 text-sm font-semibold text-accent-ink"
+              className="flex items-center gap-2 text-sm font-semibold whitespace-nowrap text-accent-ink"
             >
               {isMoving && <Bars />}
               {isPaused ? "Paused" : "Now playing"}
             </h2>
-            <p className="line-clamp-2 font-semibold">{video ? videoTitle(video) : "Loading…"}</p>
+            <p className="line-clamp-3 font-semibold wrap-anywhere">
+              {video ? videoTitle(video) : "Loading…"}
+            </p>
             {video && <p className="truncate text-sm text-muted">{videoDetails(video)}</p>}
             {item.addedBy && <p className="truncate text-sm text-muted">Added by {item.addedBy}</p>}
           </div>
@@ -48,10 +50,11 @@ export default function NowPlaying() {
         </div>
       )}
       {item && video && <Elapsed queueId={item.queueId} video={video} />}
-      <div className="flex flex-wrap items-center gap-1">
+      <div className="flex flex-wrap items-center gap-2">
         <IconButton
           icon={isPaused ? Play : Pause}
           label={isPaused ? "Play" : "Pause"}
+          className="size-12! rounded-full! bg-primary text-primary-ink hover:bg-primary-hover!"
           disabled={!ready || !item}
           onClick={() => run({ type: "playback.set", isPaused: !isPaused })}
         />

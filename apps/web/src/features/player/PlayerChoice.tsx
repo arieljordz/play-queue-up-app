@@ -12,9 +12,12 @@ export default function PlayerChoice({ onPlayHere }: { onPlayHere: (takeover: bo
   return (
     <section
       aria-label="Player"
-      className="flex flex-wrap items-center gap-2 rounded-xl border border-line p-4"
+      className="flex flex-wrap items-center gap-2 rounded-xl border border-line p-3 sm:p-4"
     >
-      <p role="status" className="min-w-40 flex-1">
+      <p
+        role="status"
+        className={`flex-1 text-sm sm:min-w-40 sm:text-base ${isTaken ? "min-w-32" : "min-w-full"}`}
+      >
         {isTaken ? "Another device or tab is playing." : "No device is playing this room."}
       </p>
       <Button

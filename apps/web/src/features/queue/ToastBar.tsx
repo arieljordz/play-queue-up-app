@@ -3,22 +3,15 @@ import { closeToast, undoLast, useRoom } from "../../live/roomStore";
 import IconButton from "../../ui/IconButton";
 
 /** Says what just happened, with Undo where there is one. */
-export default function ToastBar({ floating = true }) {
+export default function ToastBar() {
   const toast = useRoom((state) => state.toast);
   const ready = useRoom((state) => state.ready);
   return (
-    <div
-      role="status"
-      className={
-        floating
-          ? "fixed inset-x-0 bottom-[calc(3.5rem+env(safe-area-inset-bottom))] z-10 mx-auto lg:bottom-0 max-w-2xl p-4"
-          : undefined
-      }
-    >
+    <div role="status">
       {toast && (
         <div
           key={toast.id}
-          className="flex items-center gap-2 rounded-xl border border-line bg-raised py-1 pr-1 pl-4 shadow-lg"
+          className="pointer-events-auto flex animate-appear items-center gap-2 rounded-xl border border-line bg-raised py-1 pr-1 pl-4 shadow-lg"
         >
           <span className="line-clamp-2 flex-1">{toast.text}</span>
           {toast.undo && (

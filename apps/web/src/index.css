@@ -1,5 +1,8 @@
 @import "tailwindcss";
 
+/* A phone on its side: hardly any height. */
+@custom-variant short (@media (max-height: 30rem) and (min-width: 35rem));
+
 /* The only place that names colors (T5). Screens use these names, such as bg-surface. */
 :root {
   --page: #ffffff;
@@ -70,6 +73,13 @@
   --color-tile-pink: #ff6f91;
   --color-tile-slate: #6c7a89;
 
+  --animate-appear: appear 0.15s ease-out;
+  @keyframes appear {
+    from {
+      opacity: 0;
+    }
+  }
+
   --animate-meter: meter 0.9s ease-in-out infinite;
   @keyframes meter {
     0%,
@@ -84,6 +94,32 @@
 
 body {
   @apply bg-page text-ink;
+}
+
+/* What can be pressed looks like it, and answers at once. */
+a,
+button,
+select,
+label:has(input) {
+  touch-action: manipulation;
+}
+button:not(:disabled),
+select:not(:disabled) {
+  cursor: pointer;
+}
+button:not(:disabled):active,
+a:active {
+  opacity: 0.7;
+}
+
+/* What takes the focus is not left behind the bars of a phone's screen. */
+@media (width < 64rem) {
+  html {
+    scroll-padding-bottom: 9rem;
+  }
+  html:has([data-docked]) {
+    scroll-padding-top: 19rem;
+  }
 }
 
 /* Not around the whole page, which only takes the focus for screen readers. */

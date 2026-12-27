@@ -31,7 +31,7 @@ function FullPlayer({ room }: { room: Room }) {
       <Player takeover={false} className="w-full" />
       <NowPlaying />
       {/* Not floating: in a low window it could cover the video. */}
-      <ToastBar floating={false} />
+      <ToastBar />
     </main>
   );
 }
