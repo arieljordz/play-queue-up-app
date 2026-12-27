@@ -81,10 +81,12 @@ Commands name items by `queueId`, never by position, so they stay correct when t
 
 ## Player
 
-- The playing device holds a lease (P1, P2). Only its progress and "ended" messages are accepted.
+- The playing device holds a lease (P1, P2). Progress is accepted only from it. The lease and progress are saved, so a server restart keeps them.
 - One YouTube frame lives for the whole session. The next video is loaded inside the "ended" event, because browsers allow that in a background tab.
 - Progress is sent only when it changes unexpectedly: start, pause, seek or stall. Devices count the seconds themselves.
-- The old app's `VideoPlayer.jsx` is worth reading for its workarounds before writing this.
+- `engine.ts` decides when to load, start, restart and skip. It does not know the page or the server, so its tests use a simulated YouTube player. `session.ts` connects it to the lease, the queue and the browser.
+- A pause counts as a person's only when the page is visible and YouTube's frame has the focus. Any other pause, such as a phone's, is undone when possible.
+- After five videos in a row fail, the player stops instead of emptying the queue: the problem is then likely the device.
 
 ## Finding videos on YouTube
 

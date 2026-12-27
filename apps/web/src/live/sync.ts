@@ -13,7 +13,8 @@ import {
 /** A change that was held up for longer than this is no longer what the person wants. */
 export const MAX_WAIT_MS = 30_000;
 
-export type Waiting = { command: QueueCommand; since: number };
+/** keep: never given up, because it says what already happened, such as a video that ended. */
+export type Waiting = { command: QueueCommand; since: number; keep: boolean };
 export type Sync = {
   /** The server's queue, as far as this device knows. -1: nothing yet. */
   rev: number;
@@ -42,10 +43,10 @@ function withShown(sync: Omit<Sync, "shown">): Sync {
 const without = (waiting: Waiting[], id: string) => waiting.filter((w) => w.command.id !== id);
 
 /** This device makes a change: it shows at once. */
-export function addLocal(sync: Sync, command: QueueCommand, now: number): Sync {
+export function addLocal(sync: Sync, command: QueueCommand, now: number, keep = false): Sync {
   return {
     ...sync,
-    waiting: [...sync.waiting, { command, since: now }],
+    waiting: [...sync.waiting, { command, since: now, keep }],
     shown: applyAction(sync.shown, command),
   };
 }
@@ -78,7 +79,7 @@ export function onReply(
 export function onSnapshot(sync: Sync, snapshot: RoomSnapshot, now: number) {
   const applied = new Set(snapshot.applied);
   const open = sync.waiting.filter((w) => !applied.has(w.command.id));
-  const waiting = open.filter((w) => now - w.since <= MAX_WAIT_MS);
+  const waiting = open.filter((w) => w.keep || now - w.since <= MAX_WAIT_MS);
   return {
     sync: withShown({ rev: snapshot.rev, confirmed: snapshot.queue, waiting }),
     resend: waiting.map((w) => w.command),

@@ -47,16 +47,19 @@ Each phase ends with something that works on Render. Finish a phase's "done when
 
 ## Phase 3: Player
 
-- [ ] YouTube wrapper: moving on, background tab, restarting when stuck (P4, P7, P9)
-- [ ] Lease and takeover (P1, P2)
-- [ ] Progress on every device, and continuing where it was (Q10, P5, P6)
-- [ ] Own tab, or docked in the app (P3, P10)
-- [ ] Screen stays on, lock-screen controls (P8)
+- [x] YouTube wrapper: moving on, background tab, restarting when stuck (P4, P7, P9)
+- [x] Lease and takeover (P1, P2)
+- [x] Progress on every device, and continuing where it was (Q10, P5, P6)
+- [x] Own tab, or docked in the app (P3, P10)
+- [x] Screen stays on, lock-screen controls (P8)
+- [ ] Tried on a real iPhone, Android phone and TV browser
 
-**Done when** a 10-video queue plays to the end in a background tab, taking over stops the first device within 2 seconds, and a server restart does not interrupt the video. Tried on a real iPhone, Android phone and TV browser.
+**Done when** a 10-video queue plays to the end in a background tab, taking over stops the first device within 2 seconds, and a server restart does not interrupt the video.
 
 ## Phase 4: Find and library
 
+- [ ] Tabs inside the room page, so the docked player keeps playing while they are used (P3)
+- [ ] Report started and unplayable videos to the library
 - [ ] YouTube service: all calls, usage counting, `videos` records, refresh job
 - [ ] Link reader: videos, playlists, channels (F3 to F5)
 - [ ] YouTube search with cache and room limits (F2, F7, F8)

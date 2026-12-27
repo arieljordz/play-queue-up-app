@@ -8,7 +8,8 @@ A design to build from. If something changes while building, update this file in
 | --- | --- | --- |
 | `videos` | YouTube video | `_id` (video ID), `title`, `channelTitle`, `thumbnailUrl`, `durationSec`, `playable`, `fetchedAt` |
 | `rooms` | room | `name`, `avatar`, `pinAuth`, `createdAt` |
-| `room_queues` | room | `rev`, `applied` (ids of the last 200 commands), `items: [{ queueId, videoId }]`, `isPaused`, `isRepeat`, `volume`, `isMuted`, `progress`, `player` |
+| `room_queues` | room | `rev`, `applied` (ids of the last 200 commands), `items: [{ queueId, videoId }]`, `isPaused`, `isRepeat`, `volume`, `isMuted` |
+| `room_players` | room | `playerId`, `expiresAt`, `progress: { queueId, position, playing }`, `progressAt` |
 | `library` | room and video | `roomId`, `videoId`, `title`, `searchText`, `addedAt`, `isFavorite`, `lastPlayedAt` |
 | `playlists` | playlist | `roomId`, `name`, `videoIds`, `updatedAt` |
 | `sessions` | sign-in | hashed token, `kind` (room or admin), `roomId`, `secretId` (which PIN or password it was made with), `expiresAt` |
@@ -43,7 +44,7 @@ At start-up, and hourly while awake, the server refreshes videos not updated for
 
 A socket needs a valid room cookie and joins only that room.
 
-On connecting, or after `room:resync`, the server sends `room:snapshot`: the queue, its revision, the ids of the latest commands, the details of its videos and, from phase 3, the current player.
+On connecting, or after `room:resync`, the server sends `room:snapshot`: the queue, its revision, the ids of the latest commands, the details of its videos and the state of its player.
 
 ### Commands
 
@@ -67,24 +68,23 @@ A command about an item that is gone succeeds and changes nothing. Play now, Nex
 
 The server accepts only video IDs it already has in `videos`; search and links put them there. Until phase 4 there is no `videos` collection, and it accepts the fixed list `TEST_VIDEOS`.
 
-A change that could not be sent for 30 seconds is given up, with a message, rather than surprising the room later.
+A change that could not be sent for 30 seconds is given up, with a message, rather than surprising the room later. What the playing device reports is always sent, because it already happened.
+
+A video that ended, or could not be played, is reported by the player as `queue.remove`. It names the item, so it is also right when someone chose another video meanwhile.
 
 | Player message | Data |
 | --- | --- |
-| `player.claim` | `playerId`, `takeover`, `hidden`. Repeated every 20 seconds to keep the lease |
-| `player.release` | `playerId` |
-| `player.progress` | `queueId`, `position`, `duration`, `playing` |
-| `player.started` | `queueId`. Updates recently played |
-| `player.ended` | `queueId`. Ignored unless it is playing |
-| `player.failed` | `queueId`, `code`. Skips it and marks the video not playable |
+| `player:update` | `playerId`, `takeover`, `hidden`, `progress`. Asks for the lease or keeps it, every 20 seconds and whenever the progress changes unexpectedly. Answered with the player's state, or that another device has the lease |
+| `player:release` | `playerId` |
+
+Phase 4 adds what the library needs: that a video started (recently played), and that one cannot be played.
 
 ### Events
 
 | Event | Data |
 | --- | --- |
 | `queue:applied` | `rev`, the command, details of new videos |
-| `player:changed` | the current `playerId`, or null |
-| `player:progress` | position, duration, playing, age |
+| `player:state` | the current `playerId` or null, when its lease ends, and the progress with its age |
 | `room:devices` | count. Tabs sharing a sign-in count as one |
 | `room:updated` | the room's new name or avatar |
 | `room:closed` | PIN changed, or room deleted |

@@ -1,6 +1,7 @@
 import { Pause, Play, Repeat, SkipForward } from "lucide-react";
 import { run, useRoom } from "../../live/roomStore";
 import IconButton from "../../ui/IconButton";
+import Elapsed from "./Elapsed";
 import VideoLabel from "./VideoLabel";
 import Volume from "./Volume";
 
@@ -19,6 +20,7 @@ export default function NowPlaying() {
         {item && isPaused ? "Paused" : "Now playing"}
       </h2>
       {item ? <VideoLabel video={video} /> : <p>Nothing. Add a video to start.</p>}
+      {item && video && <Elapsed queueId={item.queueId} video={video} />}
       <div className="flex flex-wrap items-center gap-1">
         <IconButton
           icon={isPaused ? Play : Pause}

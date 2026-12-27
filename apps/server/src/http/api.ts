@@ -10,13 +10,14 @@ import {
 import express, { Router, type Request, type RequestHandler, type Response } from "express";
 import type { z } from "zod";
 import type { Config } from "../config.js";
+import type { Live } from "../live/live.js";
 import type { Admin } from "../services/admin.js";
 import { AppError, roomGone } from "../services/errors.js";
 import { publicRoom, type Rooms } from "../services/rooms.js";
 import { ADMIN_SESSION_MS, ROOM_SESSION_MS, type Sessions } from "../services/sessions.js";
 import { ADMIN_COOKIE, ROOM_COOKIE, readCookie } from "./cookies.js";
 
-export type Services = { rooms: Rooms; admin: Admin; sessions: Sessions };
+export type Services = { rooms: Rooms; admin: Admin; sessions: Sessions; live: Live };
 
 function parse<T extends z.ZodType>(schema: T, value: unknown): z.infer<T> {
   const result = schema.safeParse(value);
@@ -31,7 +32,7 @@ function idOf(req: Request) {
   return id.data;
 }
 
-export function createApi(config: Config, { rooms, admin, sessions }: Services) {
+export function createApi(config: Config, { rooms, admin, sessions, live }: Services) {
   const api = Router();
 
   const token = (req: Request, name: string) => readCookie(req.headers.cookie, name);
@@ -78,6 +79,13 @@ export function createApi(config: Config, { rooms, admin, sessions }: Services) 
       if (current) await rooms.leave(current);
       res.clearCookie(ROOM_COOKIE, cookie).status(204).end();
     });
+
+  // For a page that is closing: its live connection is already going away.
+  api.post("/player/release", async (req, res) => {
+    const found = await sessions.findRoom(token(req, ROOM_COOKIE));
+    if (found) await live.releasePlayer(found.room._id, req.body);
+    res.status(204).end();
+  });
 
   api
     .route("/rooms")

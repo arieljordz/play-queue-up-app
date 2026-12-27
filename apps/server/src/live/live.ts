@@ -1,9 +1,13 @@
 import type { Server as HttpServer } from "node:http";
 import {
+  playerRelease,
+  playerUpdate,
   queueCommand,
   type ClientToServer,
   type CommandReply,
   type LiveRefusal,
+  type PlayerReply,
+  type PlayerState,
   type Room,
   type RoomClosedReason,
   type ServerToClient,
@@ -12,6 +16,7 @@ import { Server, type Socket } from "socket.io";
 import type { Config } from "../config.js";
 import { ROOM_COOKIE, readCookie } from "../http/cookies.js";
 import { AppError } from "../services/errors.js";
+import type { Players } from "../services/players.js";
 import type { Queues } from "../services/queues.js";
 import type { Sessions } from "../services/sessions.js";
 import { addTrial } from "./trial.js";
@@ -25,9 +30,10 @@ const inRoom = (roomId: string) => `room:${roomId}`;
 const ofSession = (sessionId: string) => `session:${sessionId}`;
 const refuse = (reason: LiveRefusal) => new Error(reason);
 
+type Needs = { sessions: Sessions; queues: Queues; players: Players };
+
 /** The live connections. Each belongs to the room its cookie is signed in to. */
-type Needs = { sessions: Sessions; queues: Queues };
-export function createLive(http: HttpServer, config: Config, { sessions, queues }: Needs) {
+export function createLive(http: HttpServer, config: Config, { sessions, queues, players }: Needs) {
   const io: LiveServer = new Server(http, {
     path: "/api/live",
     serveClient: false,
@@ -78,9 +84,36 @@ export function createLive(http: HttpServer, config: Config, { sessions, queues 
     }
   };
 
+  const sendPlayer = (roomId: string) => (state: PlayerState) =>
+    void io.to(inRoom(roomId)).emit("player:state", state);
+
+  const updatePlayer = async (roomId: string, data: unknown): Promise<PlayerReply> => {
+    const update = playerUpdate.safeParse(data);
+    if (!update.success) return { ok: false, taken: false };
+    try {
+      const state = await players.update(roomId, update.data, sendPlayer(roomId));
+      return state ? { ok: true, state } : { ok: false, taken: true };
+    } catch (error) {
+      if (!(error instanceof AppError)) console.error("A player update failed", error);
+      return { ok: false, taken: false };
+    }
+  };
+
+  const releasePlayer = async (roomId: string, data: unknown) => {
+    const release = playerRelease.safeParse(data);
+    if (!release.success) return;
+    await players
+      .release(roomId, release.data.playerId, sendPlayer(roomId))
+      .catch((error) => console.error("Releasing a player failed", error));
+  };
+
   const sendSnapshot = async (socket: LiveSocket) => {
     try {
-      await queues.read(socket.data.roomId, (snapshot) => socket.emit("room:snapshot", snapshot));
+      const { roomId } = socket.data;
+      const player = await players.read(roomId);
+      await queues.read(roomId, (snapshot) =>
+        socket.emit("room:snapshot", { ...snapshot, player }),
+      );
     } catch (error) {
       console.error("Reading a queue failed", error);
       // The device connects again after a while, and then asks again.
@@ -95,6 +128,11 @@ export function createLive(http: HttpServer, config: Config, { sessions, queues 
       if (typeof reply === "function") reply(result);
     });
     socket.on("room:resync", () => void sendSnapshot(socket));
+    socket.on("player:update", async (data, reply) => {
+      const result = await updatePlayer(roomId, data);
+      if (typeof reply === "function") reply(result);
+    });
+    socket.on("player:release", (data) => void releasePlayer(roomId, data));
     socket.on("disconnect", () => sendDevices(roomId));
     await socket.join([inRoom(roomId), ofSession(sessionId)]);
     sendDevices(roomId);
@@ -108,6 +146,7 @@ export function createLive(http: HttpServer, config: Config, { sessions, queues 
 
   return {
     countDevices,
+    releasePlayer,
     updateRoom: (room: Room) => io.to(inRoom(room.id)).emit("room:updated", room),
     /** Signs every connected device out, telling them why. */
     closeRoom(roomId: string, reason: RoomClosedReason) {

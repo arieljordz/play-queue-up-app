@@ -1,4 +1,4 @@
-import type { Avatar, Queue } from "@pqu/shared";
+import type { Avatar, PlayerProgress, Queue } from "@pqu/shared";
 import { MongoClient } from "mongodb";
 import type { Secret } from "../services/secrets.js";
 
@@ -15,6 +15,14 @@ export type QueueDoc = Queue & {
   rev: number;
   /** Ids of the latest commands, oldest first. */
   applied: string[];
+};
+export type PlayerDoc = {
+  /** The room's id. */
+  _id: string;
+  playerId: string | null;
+  expiresAt: Date;
+  progress: PlayerProgress | null;
+  progressAt: Date;
 };
 export type SessionDoc = {
   /** Hash of the token in the cookie. */
@@ -46,6 +54,7 @@ export function openDb(uri: string, name: string) {
   const collections = {
     rooms: db.collection<RoomDoc>("rooms"),
     queues: db.collection<QueueDoc>("room_queues"),
+    players: db.collection<PlayerDoc>("room_players"),
     sessions: db.collection<SessionDoc>("sessions"),
     attempts: db.collection<AttemptDoc>("attempts"),
     settings: db.collection<SettingDoc>("settings"),

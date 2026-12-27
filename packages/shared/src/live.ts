@@ -1,4 +1,5 @@
 // Live messages between a room's devices and the server.
+import type { PlayerReply, PlayerState, PlayerUpdate } from "./player.js";
 import type { Queue, QueueCommand } from "./queue.js";
 import type { ErrorCode, Room } from "./rooms.js";
 import type { Video } from "./videos.js";
@@ -15,6 +16,7 @@ export type RoomSnapshot = {
   /** Ids of the latest commands that are already part of this queue. */
   applied: string[];
 };
+export type RoomSnapshotWithPlayer = RoomSnapshot & { player: PlayerState };
 
 /** One change to the queue. Each device applies it to its own copy. */
 export type QueueApplied = {
@@ -29,8 +31,10 @@ export type CommandReply =
 
 export type ServerToClient = {
   /** Sent on connecting, and when asked for with room:resync. */
-  "room:snapshot": (snapshot: RoomSnapshot) => void;
+  "room:snapshot": (snapshot: RoomSnapshotWithPlayer) => void;
   "queue:applied": (change: QueueApplied) => void;
+  /** Which device plays the room, and where it is. */
+  "player:state": (state: PlayerState) => void;
   /** How many devices are in the room. */
   "room:devices": (count: number) => void;
   /** The admin changed the name or avatar. */
@@ -42,6 +46,8 @@ export type ServerToClient = {
 export type ClientToServer = {
   "room:command": (command: QueueCommand, reply: (result: CommandReply) => void) => void;
   "room:resync": () => void;
+  "player:update": (update: PlayerUpdate, reply: (result: PlayerReply) => void) => void;
+  "player:release": (release: { playerId: string }) => void;
 };
 
 /** Why a connection was refused (the error's message). */

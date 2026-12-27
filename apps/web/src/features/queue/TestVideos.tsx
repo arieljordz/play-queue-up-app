@@ -19,9 +19,7 @@ export default function TestVideos() {
           Add all
         </Button>
       </div>
-      <p className="text-sm text-neutral-600 dark:text-neutral-400">
-        Search comes later, and nothing plays yet.
-      </p>
+      <p className="text-sm text-neutral-600 dark:text-neutral-400">Until search is built.</p>
       <ul>
         {TEST_VIDEOS.map((video) => (
           <li key={video.id} className="flex items-center gap-1 py-1">

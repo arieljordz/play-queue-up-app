@@ -52,6 +52,7 @@ export function useRoomConnection(
     socket.on("room:devices", connection.setDevices);
     socket.on("room:snapshot", connection.setSnapshot);
     socket.on("queue:applied", connection.applyChange);
+    socket.on("player:state", connection.setPlayer);
     socket.on("room:updated", onUpdated);
     socket.on("room:closed", onClosed);
     socket.connect();
@@ -64,6 +65,7 @@ export function useRoomConnection(
       socket.off("room:devices", connection.setDevices);
       socket.off("room:snapshot", connection.setSnapshot);
       socket.off("queue:applied", connection.applyChange);
+      socket.off("player:state", connection.setPlayer);
       socket.off("room:updated", onUpdated);
       socket.off("room:closed", onClosed);
       socket.disconnect();

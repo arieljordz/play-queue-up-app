@@ -4,7 +4,7 @@ import { z } from "zod";
 
 export const MAX_QUEUE = 1000;
 
-const queueId = z.string().regex(/^[a-z0-9]{12}$/);
+export const queueId = z.string().regex(/^[a-z0-9]{12}$/);
 const queueItem = z.object({ queueId, videoId: z.string().regex(/^[\w-]{11}$/) });
 const queueItems = z.array(queueItem).min(1).max(MAX_QUEUE);
 /** Lets a repeated command be recognized. */

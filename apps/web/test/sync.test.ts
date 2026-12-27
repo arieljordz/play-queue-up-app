@@ -66,6 +66,21 @@ describe("one device", () => {
   });
 });
 
+it("always sends what the player did while it was offline (P5)", () => {
+  const ended: QueueCommand = {
+    id: "e".repeat(12),
+    type: "queue.remove",
+    queueId: item(1).queueId,
+  };
+  const queue = { ...EMPTY_QUEUE, items: [item(1), item(2)] };
+  const snapshot = { rev: 9, queue, videos: [], applied: [] };
+  const offline = addLocal(onSnapshot(NEW_SYNC, snapshot, 0).sync, ended, 0, true);
+  expect(offline.shown.items).toEqual([item(2)]);
+  const back = onSnapshot(offline, snapshot, 60 * 60 * 1000);
+  expect(back).toMatchObject({ resend: [ended], givenUp: 0 });
+  expect(back.sync.shown.items).toEqual([item(2)]);
+});
+
 /**
  * Three devices and a server, with every message delayed, and connections that
  * drop and lose what was on its way. In the end all must show the same queue.
