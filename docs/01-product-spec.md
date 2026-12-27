@@ -24,6 +24,7 @@ Rule IDs (such as Q3) are used in the roadmap and should be used in test names.
 - **A1** One admin password for the app. Setting it the first time needs a setup code from the server's settings.
 - **A2** The admin creates, edits and deletes rooms, up to 20. Deleting a room deletes everything in it.
 - **A3** The admin is signed out after 1 hour, or on leaving the admin page. Wrong passwords have the same limits as R3.
+- **A4** The admin password is asked in a popup over the current page. Closing it changes nothing. The admin page opens only after signing in.
 
 ## Queue
 

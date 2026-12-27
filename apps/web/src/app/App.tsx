@@ -1,6 +1,7 @@
 import { QueryClientProvider } from "@tanstack/react-query";
 import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import { BrowserRouter, Link, Navigate, Outlet, Route, Routes, useLocation } from "react-router";
+import AdminLink from "../features/admin/AdminLink";
 import EnterScreen from "../features/rooms/EnterScreen";
 import RoomsScreen from "../features/rooms/RoomsScreen";
 import { queryClient } from "./api";
@@ -64,9 +65,9 @@ function Layout() {
         <span className="flex items-center">
           <MyNameButton />
           <ThemeButton />
-          <Link to="/admin" className="flex min-h-11 items-center px-1 underline sm:px-2">
+          <AdminLink className="flex min-h-11 items-center px-1 underline aria-[current]:font-semibold sm:px-2">
             Admin
-          </Link>
+          </AdminLink>
         </span>
       </header>
       <Notices />

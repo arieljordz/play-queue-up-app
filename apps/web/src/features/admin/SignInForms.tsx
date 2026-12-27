@@ -1,33 +1,41 @@
 import { MIN_PASSWORD, type AdminStatus } from "@pqu/shared";
 import { useMutation } from "@tanstack/react-query";
-import { useState, type FormEvent, type ReactNode } from "react";
+import { useRef, useState, type FormEvent, type ReactNode } from "react";
 import { ApiError, api, queryClient } from "../../app/api";
 import { adminQuery } from "../../app/queries";
 import Button from "../../ui/Button";
-import Field from "../../ui/Field";
 import Message from "../../ui/Message";
+import PasswordField from "../../ui/PasswordField";
 
 const signedIn = () =>
   queryClient.setQueryData<AdminStatus>(adminQuery.queryKey, { configured: true, signedIn: true });
 
 export function SignInForm() {
+  const field = useRef<HTMLInputElement>(null);
   const [password, setPassword] = useState("");
   const signIn = useMutation({
     mutationFn: () => api("POST", "/admin/session", { password }),
     onSuccess: signedIn,
-    onError: () => setPassword(""),
+    onError: () => {
+      setPassword("");
+      field.current?.focus(); // Ready for the next try.
+    },
   });
   return (
-    <SecretForm title="Admin" action="Sign in" onSubmit={signIn.mutate} {...signIn}>
-      <Field
+    <SecretForm action="Sign in" onSubmit={signIn.mutate} isPending={signIn.isPending}>
+      <PasswordField
+        ref={field}
         label="Admin password"
-        type="password"
         autoComplete="current-password"
         required
         autoFocus
+        error={signIn.error && <Problem error={signIn.error} />}
         value={password}
         onChange={(event) => setPassword(event.target.value)}
       />
+      <p className="text-sm text-muted">
+        You are signed out after an hour, or when you leave the admin page.
+      </p>
     </SecretForm>
   );
 }
@@ -40,11 +48,10 @@ export function SetupForm() {
     onSuccess: signedIn,
   });
   return (
-    <SecretForm title="Set the admin password" action="Save" onSubmit={setup.mutate} {...setup}>
-      <Field
+    <SecretForm action="Save" onSubmit={setup.mutate} {...setup}>
+      <PasswordField
         label="Setup code"
         hint="ADMIN_SETUP_CODE in the server's settings"
-        type="password"
         autoComplete="off"
         required
         autoFocus
@@ -65,9 +72,9 @@ export function ChangePasswordForm({ onDone }: { onDone: () => void }) {
   });
   return (
     <SecretForm action="Change password" onSubmit={change.mutate} {...change}>
-      <Field
+      <PasswordField
         label="Current password"
-        type="password"
+        autoFocus
         autoComplete="current-password"
         required
         value={current}
@@ -80,10 +87,9 @@ export function ChangePasswordForm({ onDone }: { onDone: () => void }) {
 
 function NewPasswordField(props: { value: string; onValue: (value: string) => void }) {
   return (
-    <Field
+    <PasswordField
       label="New password"
       hint={`At least ${MIN_PASSWORD} characters`}
-      type="password"
       autoComplete="new-password"
       required
       minLength={MIN_PASSWORD}
@@ -95,33 +101,40 @@ function NewPasswordField(props: { value: string; onValue: (value: string) => vo
 }
 
 type SecretFormProps = {
-  title?: string;
   action: string;
   onSubmit: () => void;
   isPending: boolean;
-  error: Error | null;
+  /** Not given when a field shows it. */
+  error?: Error | null;
   children: ReactNode;
 };
 
-function SecretForm({ title, action, onSubmit, isPending, error, children }: SecretFormProps) {
+function SecretForm({ action, onSubmit, isPending, error, children }: SecretFormProps) {
   const submit = (event: FormEvent) => {
     event.preventDefault();
     onSubmit();
   };
-  const left = error instanceof ApiError ? error.attemptsLeft : undefined;
   return (
     <form onSubmit={submit} className="space-y-4">
-      {title && <h1 className="text-2xl font-bold">{title}</h1>}
       {children}
       {error && (
         <Message>
-          {error.message}
-          {left !== undefined && `. ${left} ${left === 1 ? "try" : "tries"} left.`}
+          <Problem error={error} />
         </Message>
       )}
-      <Button type="submit" disabled={isPending}>
-        {action}
+      <Button type="submit" className="w-full" disabled={isPending}>
+        {isPending ? "Checking…" : action}
       </Button>
     </form>
+  );
+}
+
+function Problem({ error }: { error: Error }) {
+  const left = error instanceof ApiError ? error.attemptsLeft : undefined;
+  return (
+    <>
+      {error.message}
+      {left !== undefined && `. ${left} ${left === 1 ? "try" : "tries"} left.`}
+    </>
   );
 }

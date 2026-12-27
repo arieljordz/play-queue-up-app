@@ -14,10 +14,16 @@ import Button from "../../ui/Button";
 import Field from "../../ui/Field";
 import Message from "../../ui/Message";
 import PinField from "../../ui/PinField";
-import { AVATAR_ICONS } from "../rooms/avatars";
+import { AVATAR_ICONS, AVATAR_TILES } from "../rooms/avatars";
 
 /** Creates a room, or edits the given one. */
-export default function RoomForm({ room, onDone }: { room?: Room; onDone: () => void }) {
+export default function RoomForm({
+  room,
+  onDone,
+}: {
+  room?: Room;
+  onDone: (text: string) => void;
+}) {
   const [name, setName] = useState(room?.name ?? "");
   const [avatar, setAvatar] = useState(room?.avatar ?? AVATARS[0]);
   const [pin, setPin] = useState("");
@@ -32,7 +38,13 @@ export default function RoomForm({ room, onDone }: { room?: Room; onDone: () => 
     },
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: roomsQuery.queryKey });
-      onDone();
+      onDone(
+        !room
+          ? `${name.trim()} was created.`
+          : pin
+            ? `${name.trim()} was saved. Its devices need the new PIN.`
+            : `${name.trim()} was saved.`,
+      );
     },
   });
   const submit = (event: FormEvent) => {
@@ -52,11 +64,11 @@ export default function RoomForm({ room, onDone }: { room?: Room; onDone: () => 
       />
       <fieldset>
         <legend className="font-medium">Avatar</legend>
-        <div className="mt-1 grid grid-cols-6 gap-2">
+        <div className="mt-1 grid grid-cols-6 gap-3">
           {AVATARS.map((option) => (
             <label
               key={option}
-              className="flex min-h-11 cursor-pointer items-center justify-center rounded-lg text-2xl has-checked:bg-accent-soft has-checked:ring-2 has-checked:ring-accent has-focus-visible:outline-2"
+              className={`flex min-h-12 cursor-pointer items-center justify-center rounded-lg text-2xl ring-offset-2 ring-offset-surface has-checked:ring-3 has-checked:ring-ink has-focus-visible:outline-2 ${AVATAR_TILES[option]}`}
             >
               <input
                 type="radio"
@@ -83,8 +95,8 @@ export default function RoomForm({ room, onDone }: { room?: Room; onDone: () => 
         onValue={setPin}
       />
       {save.error && <Message>{save.error.message}</Message>}
-      <Button type="submit" disabled={save.isPending}>
-        Save
+      <Button type="submit" className="w-full" disabled={save.isPending}>
+        {save.isPending ? "Saving…" : room ? "Save" : "Create room"}
       </Button>
     </form>
   );

@@ -1,17 +1,21 @@
 import type { AdminStatus } from "@pqu/shared";
 import { useQuery } from "@tanstack/react-query";
+import { Lock } from "lucide-react";
 import { useEffect } from "react";
+import { useNavigate } from "react-router";
 import { queryClient } from "../../app/api";
 import { adminQuery } from "../../app/queries";
+import Empty from "../../ui/Empty";
 import LoadProblem from "../../ui/LoadProblem";
 import { useTitle } from "../../ui/useTitle";
+import AdminSignIn from "./AdminSignIn";
 import ManageRooms from "./ManageRooms";
-import { SetupForm, SignInForm } from "./SignInForms";
 import { signOut } from "./signOut";
 
 export default function AdminScreen() {
   useTitle("Admin");
   const status = useQuery(adminQuery);
+  const navigate = useNavigate();
   useSignOutOnLeaving();
 
   if (!status.data) {
@@ -21,8 +25,16 @@ export default function AdminScreen() {
       <p role="status">Loading…</p>
     );
   }
-  if (!status.data.configured) return <SetupForm />;
-  return status.data.signedIn ? <ManageRooms /> : <SignInForm />;
+  if (status.data.signedIn) return <ManageRooms />;
+  // Opened by its address, or the hour is over.
+  return (
+    <>
+      <Empty icon={Lock} title="Only for the admin">
+        Sign in to manage the rooms.
+      </Empty>
+      <AdminSignIn onClose={() => void navigate("/")} />
+    </>
+  );
 }
 
 let leaving: ReturnType<typeof setTimeout> | undefined;

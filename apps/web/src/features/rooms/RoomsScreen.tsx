@@ -6,6 +6,7 @@ import Empty from "../../ui/Empty";
 import LoadProblem from "../../ui/LoadProblem";
 import Message from "../../ui/Message";
 import { useTitle } from "../../ui/useTitle";
+import AdminLink from "../admin/AdminLink";
 import RoomAvatar from "./RoomAvatar";
 import { devicesText } from "./text";
 
@@ -40,9 +41,7 @@ export default function RoomsScreen() {
           {rooms.data.length === 0 && (
             <li className="col-span-full">
               <Empty icon={DoorOpen} title="There are no rooms yet">
-                <Link to="/admin" className="underline">
-                  Create one as admin
-                </Link>
+                <AdminLink className="underline">Create one as admin</AdminLink>
               </Empty>
             </li>
           )}
