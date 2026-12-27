@@ -36,7 +36,7 @@ Rule IDs (such as Q3) are used in the roadmap and should be used in test names.
 - **Q6** Next, remove, clear and shuffle. Shuffle leaves the playing item alone.
 - **Q7** Remove, clear and shuffle act at once and offer Undo. Only clear asks first.
 - **Q8** Repeat plays the current video again. Next still moves on.
-- **Q9** Pause, repeat, volume and mute belong to the room and work from any device. The volume button shows the level, and unfolds the slider and mute.
+- **Q9** Pause, repeat, volume and mute belong to the room and work from any device. The speaker opens a slider beside it under the mouse, with the keyboard, or by a tap. Clicking it mutes, and unmuting brings back the level from before.
 - **Q10** Every device shows the elapsed time and length of the playing video.
 - **Q11** A queue holds up to 1,000 items. Adding more keeps what fits and says how many were left out.
 - **Q12** Two people changing the queue at the same moment never lose each other's changes.

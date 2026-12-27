@@ -50,7 +50,13 @@ export default function NowPlaying() {
           <p className="text-sm text-muted">The first video you add starts by itself.</p>
         </div>
       )}
-      {item && video && <Elapsed queueId={item.queueId} video={video} />}
+      {/* The slider opens over the end of the progress bar, which gets shorter. */}
+      <div className="-my-1 flex items-center gap-1">
+        <div className="min-w-0 flex-1">
+          {item && video && <Elapsed queueId={item.queueId} video={video} />}
+        </div>
+        <Volume />
+      </div>
       <div className="flex flex-wrap items-center gap-1 @2xs:gap-2">
         <IconButton
           icon={isPaused ? Play : Pause}
@@ -72,7 +78,6 @@ export default function NowPlaying() {
           disabled={!ready}
           onClick={() => run({ type: "playback.set", isRepeat: !isRepeat })}
         />
-        <Volume />
       </div>
     </section>
   );

@@ -1,79 +1,126 @@
-import { ChevronDown, Volume1, Volume2, VolumeX } from "lucide-react";
-import { useEffect, useId, useRef, useState } from "react";
+import { Volume1, Volume2, VolumeX } from "lucide-react";
+import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { run, useRoom } from "../../live/roomStore";
-import IconButton from "../../ui/IconButton";
+import { useUnfold } from "./useUnfold";
 
 const SEND_MS = 150;
+/** Key presses closer together than this are one change. The level shows as long. */
+const KEYS_MS = 1000;
+/** For unmuting when nothing louder is remembered. */
+const FALLBACK = 50;
 
 /**
- * The player's volume, not this device's. A button that says how loud it is, and
- * unfolds the slider on a row of its own. Goes last in a row that wraps.
+ * The player's volume, not this device's (Q9). A speaker that opens a slider on its
+ * left, so that it never moves away from under the mouse. With a mouse or the
+ * keyboard the speaker mutes; a tap opens the slider, since fingers cannot hover.
  */
 export default function Volume() {
   const ready = useRoom((state) => state.ready);
   const { volume, isMuted } = useRoom((state) => state.sync.shown);
-  const [isOpen, setIsOpen] = useState(false);
-  const panel = useId();
+  const { isOpen, tap, root, props } = useUnfold();
   // While sliding: where the slider is. Sent once it rests for a moment.
   const [sliding, setSliding] = useState<number | null>(null);
-  const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
-  useEffect(() => () => clearTimeout(timer.current), []);
+  const [isDragging, setIsDragging] = useState(false);
+  const [isPressing, setIsPressing] = useState(false);
+  const sending = useRef<ReturnType<typeof setTimeout>>(undefined);
+  const pressing = useRef<ReturnType<typeof setTimeout>>(undefined);
+
+  const isSilent = sliding === null ? isMuted || volume === 0 : sliding === 0;
+  const shown = isSilent ? 0 : (sliding ?? volume);
+  const text = isSilent ? "Muted" : `${shown}%`;
+  const Icon = isSilent ? VolumeX : shown < 50 ? Volume1 : Volume2;
+
+  // What unmuting brings back after sliding to 0: the level from before that
+  // slide, not the last step on the way down.
+  const isChanging = isDragging || isPressing || sliding !== null;
+  const audible = useRef(FALLBACK);
+  useEffect(() => {
+    if (!isChanging && volume > 0) audible.current = volume;
+  }, [isChanging, volume]);
+
+  useEffect(
+    () => () => {
+      clearTimeout(sending.current);
+      clearTimeout(pressing.current);
+    },
+    [],
+  );
+  // A drag ends wherever it is let go, also outside.
+  useEffect(() => {
+    if (!isDragging) return;
+    const stop = () => setIsDragging(false);
+    window.addEventListener("pointerup", stop);
+    window.addEventListener("pointercancel", stop);
+    return () => {
+      window.removeEventListener("pointerup", stop);
+      window.removeEventListener("pointercancel", stop);
+    };
+  }, [isDragging]);
 
   const slide = (value: number) => {
     setSliding(value);
-    clearTimeout(timer.current);
-    timer.current = setTimeout(() => {
+    clearTimeout(sending.current);
+    sending.current = setTimeout(() => {
       run({ type: "playback.set", volume: value, isMuted: false });
       setSliding(null);
     }, SEND_MS);
   };
+  const press = () => {
+    if (tap()) return;
+    // What was just slid to must not arrive after this.
+    clearTimeout(sending.current);
+    setSliding(null);
+    if (!isSilent) run({ type: "playback.set", volume: shown, isMuted: true });
+    else run({ type: "playback.set", volume: volume || audible.current, isMuted: false });
+  };
 
-  const shown = sliding ?? volume;
-  const isSilent = shown === 0 || (isMuted && sliding === null);
-  const Icon = isSilent ? VolumeX : shown < 50 ? Volume1 : Volume2;
-  const level = isMuted && sliding === null ? "Muted" : `${shown}%`;
-
+  const isUnfolded = isOpen || isDragging;
   return (
-    <>
+    <div
+      ref={root}
+      {...props}
+      title={text}
+      className="relative flex shrink-0 flex-row-reverse items-center"
+    >
       <button
         type="button"
-        aria-label={`Volume: ${level}`}
-        title="Volume"
-        aria-expanded={isOpen}
-        aria-controls={panel}
-        onClick={() => setIsOpen(!isOpen)}
-        className={`ml-auto flex min-h-11 items-center gap-1.5 rounded-lg px-2 text-sm tabular-nums hover:bg-line aria-expanded:bg-raised ${isSilent ? "text-accent-ink" : ""}`}
+        aria-label={isSilent ? "Unmute" : "Mute"}
+        disabled={!ready}
+        onClick={press}
+        className={`flex size-11 shrink-0 items-center justify-center rounded-lg hover:bg-line disabled:opacity-40 ${isSilent ? "text-accent-ink" : ""}`}
       >
-        <Icon aria-hidden className="size-5 shrink-0" />
-        <span className="hidden @2xs:inline">{level}</span>
-        <ChevronDown
-          aria-hidden
-          className={`size-4 shrink-0 transition-transform ${isOpen ? "rotate-180" : ""}`}
-        />
+        <Icon aria-hidden className="size-5" />
       </button>
+      {/* Only its width closes, so the Tab key still finds the slider and opens it. */}
       <div
-        id={panel}
-        hidden={!isOpen}
-        className="flex w-full animate-appear items-center gap-2 rounded-lg bg-raised pr-3 [&[hidden]]:hidden"
+        className={`overflow-hidden transition-[width,opacity] duration-200 ${isUnfolded ? "w-22 pointer-coarse:w-26" : "w-0 opacity-0"}`}
       >
-        <IconButton
-          icon={isMuted ? VolumeX : Volume2}
-          label="Mute"
-          aria-pressed={isMuted}
-          disabled={!ready}
-          onClick={() => run({ type: "playback.set", isMuted: !isMuted })}
-        />
         <input
           type="range"
           aria-label="Volume"
+          aria-valuetext={text}
           min={0}
           max={100}
           value={shown}
           disabled={!ready}
           onChange={(event) => slide(event.target.valueAsNumber)}
-          className="h-11 min-w-0 flex-1 accent-accent"
+          onPointerDown={() => setIsDragging(true)}
+          onKeyDown={({ key }) => {
+            if (key === "Tab" || key === "Escape") return;
+            setIsPressing(true);
+            clearTimeout(pressing.current);
+            pressing.current = setTimeout(() => setIsPressing(false), KEYS_MS);
+          }}
+          style={{ "--fill": `${shown}%` } as CSSProperties}
+          className="volume-slider mx-1.5 block h-11 w-19 pointer-coarse:w-23"
         />
       </div>
-    </>
+      <span
+        aria-hidden
+        className={`pointer-events-none absolute right-11 bottom-9 rounded bg-ink px-1.5 py-0.5 text-xs font-semibold whitespace-nowrap text-page tabular-nums transition-opacity ${isDragging || isPressing ? "" : "opacity-0"}`}
+      >
+        {text}
+      </span>
+    </div>
   );
 }

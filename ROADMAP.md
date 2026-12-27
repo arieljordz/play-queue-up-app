@@ -153,7 +153,8 @@ Same layout and behavior, better looking.
 - [x] A new enter screen: the room, a name, and one box per PIN digit (R2, R7)
 - [x] Admin sign-in as a popup, and room cards on the admin page (A4)
 - [x] An icon on every button, and an ✕ to close popups (T8)
-- [x] The queue as two cards that fit any width, with the total time and a folding volume (Q9)
+- [x] The queue as two cards that fit any width, with the total time
+- [x] The old app's volume control: a speaker that opens a slider beside it (Q9)
 
 **Done when** nothing scrolls sideways or blocks a tap from 320 px phones to a TV, also on its side and while playing.
 

@@ -20,9 +20,11 @@ export default function Elapsed({ queueId, video }: { queueId: string; video: Vi
         value={seconds}
         max={length}
         // Chrome draws its own bar in green, whatever the accent color.
-        className="h-1.5 flex-1 appearance-none overflow-hidden rounded-full bg-line [&::-moz-progress-bar]:bg-accent [&::-webkit-progress-bar]:bg-line [&::-webkit-progress-value]:bg-accent"
+        className="h-1.5 w-0 min-w-0 flex-1 appearance-none overflow-hidden rounded-full bg-line [&::-moz-progress-bar]:bg-accent [&::-webkit-progress-bar]:bg-line [&::-webkit-progress-value]:bg-accent"
       />
-      {formatTime(seconds)} / {formatTime(length)}
+      <span className="whitespace-nowrap">
+        {formatTime(seconds)} / {formatTime(length)}
+      </span>
     </div>
   );
 }

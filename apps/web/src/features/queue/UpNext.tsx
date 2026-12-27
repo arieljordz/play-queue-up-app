@@ -63,7 +63,7 @@ export default function UpNext() {
             disabled={!ready}
             onClick={() => run({ type: "queue.setTurns", takeTurns: !takeTurns })}
           >
-            <Users aria-hidden className="size-4" />
+            <Users aria-hidden className="size-4 max-[22rem]:hidden" />
             Take turns
           </Chip>
           <IconButton
