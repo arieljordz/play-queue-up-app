@@ -1,3 +1,4 @@
+import { PIN_LENGTH } from "@pqu/shared";
 import type { ComponentProps } from "react";
 import Field from "./Field";
 
@@ -10,8 +11,8 @@ export default function PinField({
     <Field
       inputMode="numeric"
       autoComplete="off"
-      minLength={4}
-      maxLength={8}
+      minLength={PIN_LENGTH}
+      maxLength={PIN_LENGTH}
       onChange={(event) => onValue(event.target.value.replace(/\D/g, ""))}
       {...props}
     />

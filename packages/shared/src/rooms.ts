@@ -20,7 +20,8 @@ export const AVATARS = [
 ] as const;
 
 export const roomId = z.string().regex(/^[0-9a-f]{16}$/);
-export const pin = z.string().regex(/^\d{4,8}$/, "Use 4 to 8 digits");
+export const PIN_LENGTH = 4;
+export const pin = z.string().regex(new RegExp(`^\\d{${PIN_LENGTH}}$`), `Use ${PIN_LENGTH} digits`);
 const roomName = z
   .string()
   .trim()

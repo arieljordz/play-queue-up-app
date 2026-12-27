@@ -1,6 +1,7 @@
 import {
   AVATARS,
   MAX_ROOM_NAME,
+  PIN_LENGTH,
   type CreateRoomInput,
   type Room,
   type UpdateRoomInput,
@@ -74,8 +75,8 @@ export default function RoomForm({ room, onDone }: { room?: Room; onDone: () => 
         label={room ? "New PIN" : "PIN"}
         hint={
           room
-            ? "Leave empty to keep the current one. A new PIN signs every device out."
-            : "4 to 8 digits. It cannot be shown again later, only changed."
+            ? `${PIN_LENGTH} digits. Leave empty to keep the current one. A new PIN signs every device out.`
+            : `${PIN_LENGTH} digits. It cannot be shown again later, only changed.`
         }
         required={!room}
         value={pin}

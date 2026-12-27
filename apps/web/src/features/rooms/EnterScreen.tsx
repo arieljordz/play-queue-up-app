@@ -1,6 +1,7 @@
-import { MAX_PERSON_NAME, type Room } from "@pqu/shared";
+import { MAX_PERSON_NAME, PIN_LENGTH, type Room } from "@pqu/shared";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { useRef, useState, type FormEvent } from "react";
+import { ArrowLeft } from "lucide-react";
 import { Link, Navigate, useLocation, useParams } from "react-router";
 import { ApiError, api, queryClient } from "../../app/api";
 import { setMyName, useMyName } from "../../app/myName";
@@ -9,10 +10,10 @@ import Button from "../../ui/Button";
 import Field from "../../ui/Field";
 import LoadProblem from "../../ui/LoadProblem";
 import Message from "../../ui/Message";
-import PinField from "../../ui/PinField";
 import { useTitle } from "../../ui/useTitle";
 import { useFind } from "../find/findStore";
-import RoomLabel from "./RoomLabel";
+import PinBoxes from "./PinBoxes";
+import RoomAvatar from "./RoomAvatar";
 import { devicesText } from "./text";
 
 /** Asks for a room's PIN. Invite links open this screen. */
@@ -35,21 +36,24 @@ export default function EnterScreen() {
 
   const room = rooms.data.find((r) => r.id === id);
   return (
-    <div className="space-y-4">
+    <div className="mx-auto max-w-md space-y-4">
+      <Link to="/" className="inline-flex min-h-11 items-center gap-2 underline">
+        <ArrowLeft aria-hidden className="size-5" />
+        All rooms
+      </Link>
       {notice && <Message look="info">{notice}</Message>}
       {room ? (
-        <>
-          <h1>
-            <RoomLabel room={room}>{devicesText(room.devices)}</RoomLabel>
-          </h1>
+        <div className="space-y-6 sm:rounded-2xl sm:border sm:border-line sm:bg-surface sm:p-8">
+          <div className="flex flex-col items-center text-center">
+            <RoomAvatar avatar={room.avatar} className="size-24 rounded-2xl text-5xl" />
+            <h1 className="mt-3 max-w-full text-2xl font-bold wrap-break-word">{room.name}</h1>
+            <p className="text-sm text-muted">{devicesText(room.devices)}</p>
+          </div>
           <PinForm key={room.id} roomId={room.id} />
-        </>
+        </div>
       ) : (
         <p>This room no longer exists.</p>
       )}
-      <Link to="/" className="inline-flex min-h-11 items-center underline">
-        All rooms
-      </Link>
     </div>
   );
 }
@@ -58,8 +62,9 @@ function PinForm({ roomId }: { roomId: string }) {
   const pinField = useRef<HTMLInputElement>(null);
   const [pin, setPin] = useState("");
   const [name, setName] = useState(useMyName.getState().name);
+  const [knowsName] = useState(name !== "");
   const enter = useMutation({
-    mutationFn: () => api<{ room: Room }>("POST", "/session", { roomId, pin }),
+    mutationFn: (pin: string) => api<{ room: Room }>("POST", "/session", { roomId, pin }),
     // The screen above then moves on to the room.
     onSuccess: ({ room }) => {
       setMyName(name);
@@ -72,20 +77,35 @@ function PinForm({ roomId }: { roomId: string }) {
   });
   const submit = (event: FormEvent) => {
     event.preventDefault();
-    enter.mutate();
+    if (pin.length < PIN_LENGTH) pinField.current?.focus();
+    else if (!enter.isPending) enter.mutate(pin);
+  };
+  const type = (digits: string) => {
+    setPin(digits);
+    // The last digit enters. Not when a digit was only replaced or typed twice.
+    if (digits.length === PIN_LENGTH && pin.length < PIN_LENGTH) enter.mutate(digits);
   };
   const left = enter.error instanceof ApiError ? enter.error.attemptsLeft : undefined;
 
   return (
-    <form onSubmit={submit} className="space-y-4">
-      <PinField
+    <form onSubmit={submit} className="space-y-6">
+      <Field
+        // Asked only once: the device remembers it.
+        autoFocus={!knowsName}
+        enterKeyHint="next"
+        label="Your name (optional)"
+        hint="The room sees it on videos you add."
+        autoComplete="nickname"
+        maxLength={MAX_PERSON_NAME}
+        value={name}
+        onChange={(event) => setName(event.target.value)}
+      />
+      <PinBoxes
         ref={pinField}
-        label="PIN"
-        type="password"
-        required
-        autoFocus
+        autoFocus={knowsName}
+        readOnly={enter.isPending}
         value={pin}
-        onValue={setPin}
+        onValue={type}
         error={
           enter.error && (
             <>
@@ -95,18 +115,10 @@ function PinForm({ roomId }: { roomId: string }) {
           )
         }
       />
-      <Field
-        label="Your name (optional)"
-        hint="The room sees it on videos you add."
-        autoComplete="nickname"
-        maxLength={MAX_PERSON_NAME}
-        value={name}
-        onChange={(event) => setName(event.target.value)}
-      />
       <Button type="submit" className="w-full" disabled={enter.isPending}>
         {enter.isPending ? "Checking…" : "Enter"}
       </Button>
-      <p className="text-sm text-muted">
+      <p className="text-center text-sm text-muted">
         By entering you agree to the{" "}
         <a href="https://www.youtube.com/t/terms" className="underline">
           YouTube Terms of Service

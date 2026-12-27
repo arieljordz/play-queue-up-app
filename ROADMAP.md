@@ -150,6 +150,7 @@ Same layout and behavior, better looking.
 - [x] Moving a video with taps, in the queue and in playlists (T4)
 - [x] Shorter tops on phones, so that the queue and the search box come first
 - [x] A wrong PIN is explained at its box, which is ready for the next try
+- [x] A new enter screen: the room, a name, and one box per PIN digit (R2, R7)
 
 **Done when** nothing scrolls sideways or blocks a tap from 320 px phones to a TV, also on its side and while playing.
 

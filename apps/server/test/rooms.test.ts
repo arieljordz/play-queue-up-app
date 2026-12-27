@@ -18,6 +18,7 @@ describe("managing rooms", () => {
     { name: "x".repeat(31), avatar: "star", pin: "1234" },
     { name: "x", avatar: "unknown", pin: "1234" },
     { name: "x", avatar: "star", pin: "123" },
+    { name: "x", avatar: "star", pin: "12345" },
     { name: "x", avatar: "star", pin: "12a4" },
   ])("refuses %j", async (input) => {
     expect((await admin.send("POST", "/rooms", input)).status).toBe(400);
