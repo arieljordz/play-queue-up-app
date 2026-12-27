@@ -55,7 +55,9 @@ export default function FoundVideos({ videos, title, playlistName }: Props) {
             disabled={chosen.length === 0 || saving}
             onClick={save}
           >
-            Save to library
+            <span>
+              Save<span className="max-sm:sr-only"> to library</span>
+            </span>
           </Button>
           <Button
             look="plain"
@@ -63,7 +65,10 @@ export default function FoundVideos({ videos, title, playlistName }: Props) {
             disabled={chosen.length === 0}
             onClick={() => setPicking(true)}
           >
-            Add to playlist
+            <span>
+              <span className="max-sm:sr-only">Add to </span>
+              <span className="max-sm:capitalize">playlist</span>
+            </span>
           </Button>
           <Button
             icon={ListPlus}
@@ -73,7 +78,10 @@ export default function FoundVideos({ videos, title, playlistName }: Props) {
               selection.stop();
             }}
           >
-            Add to queue
+            <span>
+              <span className="max-sm:sr-only">Add to </span>
+              <span className="max-sm:capitalize">queue</span>
+            </span>
           </Button>
         </SelectionBar>
       )}

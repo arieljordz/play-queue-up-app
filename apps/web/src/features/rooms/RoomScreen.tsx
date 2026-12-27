@@ -52,12 +52,12 @@ function OpenRoom({ room }: { room: Room }) {
     <div
       // Tells the page around it to be wide.
       data-wide
-      className="flex flex-col gap-4 sm:gap-6 lg:grid lg:grid-cols-[minmax(0,1fr)_var(--side)] lg:gap-x-8 lg:gap-y-6"
+      className="flex flex-col gap-4 sm:gap-6 lg:grid lg:grid-cols-[minmax(0,1fr)_var(--side)] lg:gap-x-8 lg:gap-y-6 pane:h-full pane:grid-rows-[minmax(0,1fr)]"
     >
       {isWide && slot ? createPortal(<Header room={room} />, slot) : <Header room={room} />}
 
       {/* On wide screens it stays in view while the library scrolls, and scrolls by itself. */}
-      <div className="contents lg:sticky lg:top-4 lg:col-start-2 lg:row-start-1 lg:-m-1.5 lg:block lg:max-h-[calc(100dvh-2rem)] lg:space-y-6 lg:self-start lg:overflow-y-auto lg:p-1.5 lg:[scrollbar-color:var(--line)_transparent] lg:[scrollbar-width:thin]">
+      <div className="contents lg:sticky lg:top-4 lg:col-start-2 lg:row-start-1 lg:-m-1.5 lg:block lg:max-h-[calc(100dvh-2rem)] pane:max-h-full lg:space-y-6 lg:self-start lg:overflow-y-auto lg:p-1.5 lg:[scrollbar-width:thin]">
         {playing ? (
           // Stays in view while the list scrolls: YouTube asks for a visible player.
           <section
@@ -83,7 +83,7 @@ function OpenRoom({ room }: { room: Room }) {
         {(isWide || tab === "queue") && <QueueView />}
       </div>
 
-      <div className="contents lg:col-start-1 lg:row-start-1 lg:block lg:min-w-0 lg:space-y-6">
+      <div className="contents lg:col-start-1 lg:row-start-1 lg:block lg:min-w-0 lg:space-y-6 pane:flex pane:min-h-0 pane:flex-col pane:space-y-2">
         <nav
           aria-label="Room"
           className="fixed inset-x-0 bottom-0 z-10 flex border-t border-line bg-page pb-[env(safe-area-inset-bottom)] lg:static lg:gap-1 lg:border-t-0 lg:border-b lg:pb-0"
@@ -100,8 +100,15 @@ function OpenRoom({ room }: { room: Room }) {
             </Link>
           ))}
         </nav>
-        {tab === "find" && <FindView />}
-        {tab === "playlists" && <PlaylistsView />}
+        {/* The tabs stay above it. The key starts each page at its top. The space at the
+            end lets the last videos out from under a message. */}
+        <div
+          key={tab}
+          className="min-w-0 pane:-mx-2 pane:min-h-0 pane:flex-1 pane:scroll-pt-40 pane:overflow-y-auto pane:px-2 pane:pb-16 pane:[scrollbar-gutter:stable]"
+        >
+          {tab === "find" && <FindView />}
+          {tab === "playlists" && <PlaylistsView />}
+        </div>
       </div>
       {/* Above the tabs. Lets taps through where it is empty. */}
       <div className="pointer-events-none fixed inset-x-0 bottom-[calc(3.5rem+env(safe-area-inset-bottom))] z-10 lg:bottom-0 max-lg:short:bottom-[calc(2.75rem+env(safe-area-inset-bottom))]">

@@ -32,7 +32,7 @@ import VideoList from "./VideoList";
 const VIEWS = [
   { view: "all", label: "All", icon: Library },
   { view: "favorites", label: "Favorites", icon: Star },
-  { view: "recent", label: "Recently played", icon: History },
+  { view: "recent", label: "Recent", icon: History },
 ] as const;
 /** Queueing more than this asks first. */
 const MANY = 25;
@@ -41,41 +41,6 @@ const MANY = 25;
 export default function LibraryList({ q }: { q: string }) {
   const { view, sort } = useFind();
   const filter = { view, sort, q };
-  return (
-    <div className="space-y-3">
-      <div className="flex flex-wrap items-center gap-2">
-        {VIEWS.map((option) => (
-          <Chip
-            key={option.view}
-            aria-pressed={view === option.view}
-            onClick={() => setFind({ view: option.view })}
-          >
-            {/* On phones the three only fit on one row without. */}
-            <option.icon aria-hidden className="size-4 max-sm:hidden" />
-            {option.label}
-          </Chip>
-        ))}
-        <span className="ml-auto flex items-center gap-2">
-          {view !== "recent" && (
-            <select
-              aria-label="Sort by"
-              value={sort}
-              onChange={(event) => setFind({ sort: event.target.value as LibraryFilter["sort"] })}
-              className="min-h-11 rounded-lg border border-muted bg-page px-2"
-            >
-              <option value="added">Newest first</option>
-              <option value="title">By title</option>
-            </select>
-          )}
-          <LayoutSwitch />
-        </span>
-      </div>
-      <Videos filter={filter} />
-    </div>
-  );
-}
-
-function Videos({ filter }: { filter: LibraryFilter }) {
   const ready = useRoom((state) => state.ready);
   const library = useInfiniteQuery(libraryQuery(filter));
   const { data, error, refetch, hasNextPage, fetchNextPage, isFetching, isPlaceholderData } =
@@ -114,12 +79,8 @@ function Videos({ filter }: { filter: LibraryFilter }) {
     },
   });
 
-  if (!data) {
-    if (error) return <LoadProblem error={error} retry={refetch} />;
-    return <p role="status">Loading the library…</p>;
-  }
   return (
-    <div className="space-y-2">
+    <div className="space-y-1">
       {selection.ids ? (
         <SelectionBar selection={selection} onAll={() => selectAll.mutate()}>
           <Button
@@ -136,7 +97,10 @@ function Videos({ filter }: { filter: LibraryFilter }) {
             disabled={count === 0}
             onClick={() => setAsking("playlist")}
           >
-            Add to playlist
+            <span>
+              <span className="max-sm:sr-only">Add to </span>
+              <span className="max-sm:capitalize">playlist</span>
+            </span>
           </Button>
           <Button
             icon={ListPlus}
@@ -147,42 +111,84 @@ function Videos({ filter }: { filter: LibraryFilter }) {
               selection.stop();
             }}
           >
-            Add to queue
+            <span>
+              <span className="max-sm:sr-only">Add to </span>
+              <span className="max-sm:capitalize">queue</span>
+            </span>
           </Button>
         </SelectionBar>
       ) : (
-        <div className="flex min-h-11 items-center gap-2">
-          <p role="status" className="mr-auto text-sm">
-            {total > 0 && `${total.toLocaleString("en")} ${total === 1 ? "video" : "videos"}`}
-          </p>
-          {total > 0 && (
-            <>
-              <Button look="plain" icon={ListChecks} onClick={() => selection.set([])}>
-                Select
-              </Button>
-              <Button
-                look="plain"
-                icon={ListPlus}
-                disabled={!ready || queueAll.isPending}
-                onClick={() => {
-                  if (isPlaceholderData) return; // The count is still the previous list's.
-                  if (total > MANY) setAsking("queue");
-                  else queueAll.mutate();
-                }}
+        // One row where it fits, and else two. On phones it scrolls away with the list.
+        <div className="stick-under -mx-2 flex flex-wrap gap-x-6 gap-y-2 px-2 pb-2 max-lg:static!">
+          <div role="group" aria-label="Show" className="flex flex-wrap gap-2">
+            {VIEWS.map((option) => (
+              <Chip
+                key={option.view}
+                aria-pressed={view === option.view}
+                onClick={() => setFind({ view: option.view })}
               >
-                Queue all
-              </Button>
-            </>
-          )}
+                <option.icon aria-hidden className="size-4 max-[22rem]:hidden" />
+                <span>
+                  {option.label}
+                  {option.view === "recent" && <span className="max-sm:sr-only">ly played</span>}
+                </span>
+              </Chip>
+            ))}
+          </div>
+          <div className="flex flex-1 items-center gap-2 max-[22rem]:gap-1 max-sm:w-full max-sm:flex-none sm:min-w-max">
+            <p role="status" className="mr-auto text-sm leading-tight text-muted">
+              {total > 0 && `${total.toLocaleString("en")} ${total === 1 ? "video" : "videos"}`}
+            </p>
+            {view !== "recent" && (
+              <select
+                aria-label="Sort by"
+                value={sort}
+                onChange={(event) => setFind({ sort: event.target.value as LibraryFilter["sort"] })}
+                className="min-h-11 rounded-lg border border-muted bg-page px-2 max-[22rem]:px-0.5"
+              >
+                <option value="added">Newest</option>
+                <option value="title">A to Z</option>
+              </select>
+            )}
+            <LayoutSwitch />
+            {total > 0 && (
+              <>
+                <Button
+                  look="plain"
+                  icon={ListChecks}
+                  title="Select videos"
+                  className="max-sm:min-w-11"
+                  onClick={() => selection.set([])}
+                >
+                  <span className="max-sm:sr-only">Select</span>
+                </Button>
+                <Button
+                  look="plain"
+                  icon={ListPlus}
+                  title="Add all of these to the queue"
+                  className="max-sm:min-w-11"
+                  disabled={!ready || queueAll.isPending}
+                  onClick={() => {
+                    if (isPlaceholderData) return; // The count is still the previous list's.
+                    if (total > MANY) setAsking("queue");
+                    else queueAll.mutate();
+                  }}
+                >
+                  <span className="max-sm:sr-only">Queue all</span>
+                </Button>
+              </>
+            )}
+          </div>
         </div>
       )}
+      {!data && !error && <p role="status">Loading the library…</p>}
       <VideoList
         videos={videos}
         selection={selection}
         actions={(video) => <FavoriteButton video={video} />}
       />
-      {total === 0 && !isPlaceholderData && <Nothing filter={filter} />}
-      {error && <LoadProblem error={error} retry={fetchNextPage} />}
+      {data && total === 0 && !isPlaceholderData && <Nothing filter={filter} />}
+      {error && <LoadProblem error={error} retry={data ? fetchNextPage : refetch} />}
       {hasNextPage && !error && (
         <LoadMore key={videos.length} busy={isFetching} onMore={() => void fetchNextPage()} />
       )}
@@ -274,7 +280,9 @@ function LoadMore({ busy, onMore }: { busy: boolean; onMore: () => void }) {
       ([entry]) => {
         if (entry?.isIntersecting) more();
       },
-      { rootMargin: "600px" },
+      // The second is for when the list scrolls in its own box. Older browsers skip it,
+      // and load once the end is in view.
+      { rootMargin: "600px", scrollMargin: "600px" },
     );
     observer.observe(ref.current!);
     return () => observer.disconnect();

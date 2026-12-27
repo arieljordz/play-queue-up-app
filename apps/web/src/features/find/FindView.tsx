@@ -1,10 +1,11 @@
 import { parseLink, withWord } from "@pqu/shared";
 import { useQuery } from "@tanstack/react-query";
-import { Captions, MicVocal, Search } from "lucide-react";
-import { useDeferredValue, type FormEvent } from "react";
+import { Captions, MicVocal, Search, X } from "lucide-react";
+import { useDeferredValue, useEffect, useRef, type FormEvent } from "react";
 import { searchesLeftQuery } from "../../app/queries";
 import Button from "../../ui/Button";
 import Chip from "../../ui/Chip";
+import IconButton from "../../ui/IconButton";
 import Message from "../../ui/Message";
 import { setFind, useFind } from "./findStore";
 import LibraryList from "./LibraryList";
@@ -20,10 +21,22 @@ const WORDS = [
 
 /** One box: typing filters the library, Enter searches YouTube, and links are opened. */
 export default function FindView() {
-  const { text, search } = useFind();
+  const { text, search, view, sort } = useFind();
   const link = parseLink(text);
   const filter = useDeferredValue(text.trim());
   const { data: left } = useQuery(searchesLeftQuery);
+
+  const root = useRef<HTMLDivElement>(null);
+  const box = useRef<HTMLInputElement>(null);
+  // Something else is shown, so start at its top. Not on opening the page.
+  const shows = [filter, search, view, sort].join("\n");
+  const shown = useRef(shows);
+  useEffect(() => {
+    if (shown.current === shows) return;
+    shown.current = shows;
+    if (box.current!.getBoundingClientRect().top > root.current!.getBoundingClientRect().top + 20)
+      root.current!.scrollIntoView();
+  }, [shows]);
 
   const submit = (event: FormEvent) => {
     event.preventDefault();
@@ -31,18 +44,32 @@ export default function FindView() {
   };
 
   return (
-    <div className="space-y-4">
-      <form onSubmit={submit} role="search" className="flex gap-2">
-        <input
-          type="search"
-          aria-label="Search, or paste a YouTube link"
-          placeholder="Search or paste a link"
-          maxLength={2000}
-          enterKeyHint="search"
-          value={text}
-          onChange={(event) => setFind({ text: event.target.value, search: null })}
-          className="min-h-11 min-w-0 flex-1 rounded-lg border border-muted bg-transparent px-3 text-base"
-        />
+    <div ref={root} className="space-y-2">
+      <form onSubmit={submit} role="search" className="stick -mx-2 flex gap-2 px-2 py-2">
+        <div className="relative min-w-0 flex-1">
+          <input
+            ref={box}
+            type="search"
+            aria-label="Search, or paste a YouTube link"
+            placeholder="Search or paste a link"
+            maxLength={2000}
+            enterKeyHint="search"
+            value={text}
+            onChange={(event) => setFind({ text: event.target.value, search: null })}
+            className="min-h-11 w-full rounded-lg border border-muted bg-transparent pr-11 pl-3 text-base [&::-webkit-search-cancel-button]:hidden"
+          />
+          {text && (
+            <IconButton
+              icon={X}
+              label="Clear the search"
+              className="absolute top-0 right-0"
+              onClick={() => {
+                setFind({ text: "", search: null });
+                box.current!.focus();
+              }}
+            />
+          )}
+        </div>
         <Button
           type="submit"
           icon={Search}

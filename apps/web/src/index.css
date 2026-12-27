@@ -3,6 +3,9 @@
 /* A phone on its side: hardly any height. */
 @custom-variant short (@media (max-height: 30rem) and (min-width: 35rem));
 
+/* Beside the queue, with enough height for the list to scroll in a box of its own. */
+@custom-variant pane (@media (min-width: 64rem) and (min-height: 34rem));
+
 /* The only place that names colors (T5). Screens use these names, such as bg-surface. */
 :root {
   --page: #ffffff;
@@ -96,6 +99,35 @@ body {
   @apply bg-page text-ink;
 }
 
+/* Scroll bars that can be seen in both themes. Boxes that scroll take this over. */
+html {
+  scrollbar-color: var(--muted) transparent;
+}
+
+/* Find's search box, and what belongs right under it, stay in view over the list. */
+.stick,
+.stick-under {
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  background: var(--page);
+}
+.stick-under {
+  top: 3.75rem; /* the height of the search box with its padding */
+}
+/* Not where a video already stays there, or on a phone on its side. */
+@media (width < 64rem) {
+  html:has([data-docked]) :is(.stick, .stick-under) {
+    position: static;
+  }
+  @media (max-height: 30rem) {
+    .stick,
+    .stick-under {
+      position: static;
+    }
+  }
+}
+
 /* How wide the queue is, beside the library. */
 :root {
   --side: 26rem;
@@ -183,7 +215,7 @@ a:active {
 /* What takes the focus is not left behind the bars of a phone's screen. */
 @media (width < 64rem) {
   html {
-    scroll-padding-bottom: 9rem;
+    scroll-padding: 4.5rem 0 9rem;
   }
   html:has([data-docked]) {
     scroll-padding-top: 19rem;

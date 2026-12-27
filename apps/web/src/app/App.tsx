@@ -52,7 +52,7 @@ function Layout() {
   }, [pathname]);
 
   return (
-    <div className="mx-auto max-w-2xl space-y-4 p-4 sm:space-y-6 max-lg:has-data-wide:pb-[calc(11rem+env(safe-area-inset-bottom))] lg:has-data-roomy:max-w-6xl lg:has-data-wide:max-w-[150rem] lg:has-data-wide:pb-20 xl:has-data-wide:px-8">
+    <div className="mx-auto max-w-2xl space-y-4 p-4 sm:space-y-6 max-lg:has-data-wide:pb-[calc(11rem+env(safe-area-inset-bottom))] lg:has-data-roomy:max-w-6xl lg:has-data-wide:max-w-[150rem] lg:has-data-wide:pb-20 xl:has-data-wide:px-8 pane:has-data-wide:flex pane:has-data-wide:h-dvh pane:has-data-wide:flex-col pane:has-data-wide:pb-1">
       <header className="flex items-center justify-between lg:gap-6">
         <Link
           to="/"
@@ -71,13 +71,17 @@ function Layout() {
         </span>
       </header>
       <Notices />
-      <main ref={main} tabIndex={-1} className="outline-none">
+      <main
+        ref={main}
+        tabIndex={-1}
+        className="outline-none pane:has-data-wide:mb-1! pane:has-data-wide:min-h-0 pane:has-data-wide:flex-1"
+      >
         <Suspense fallback={<p role="status">Loading…</p>}>
           <Outlet context={slot} />
         </Suspense>
       </main>
       <footer className="text-sm">
-        <Link to="/about" className="inline-flex min-h-11 items-center underline">
+        <Link to="/about" className="inline-flex min-h-11 items-center underline pane:min-h-7">
           About and privacy
         </Link>
       </footer>
