@@ -41,7 +41,6 @@ it("is only for devices in a room", async () => {
     ["GET", "/find/left"],
     ["POST", "/find/link"],
     ["GET", "/library"],
-    ["POST", "/library/delete"],
   ] as const) {
     const { status, body } = await server.browser().send(method, url, undefined);
     expect([status, body.error.code]).toEqual([401, "ROOM_REQUIRED"]);

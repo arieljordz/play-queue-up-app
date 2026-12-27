@@ -68,7 +68,7 @@ describe("playlists (Y1)", () => {
 
   it("lose the videos that are deleted from the library (L4)", async () => {
     const { id } = (await create("Party", [A, B])).body;
-    await device.send("POST", "/library/delete", { videoIds: [A] });
+    await admin.send("POST", `/admin/rooms/${room.id}/library/delete`, { videoIds: [A] });
     expect(await videosOf(id)).toEqual([B]);
   });
 

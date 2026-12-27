@@ -1,5 +1,6 @@
 import { QueryClientProvider } from "@tanstack/react-query";
 import { lazy, Suspense, useEffect, useRef, useState } from "react";
+import { ShieldUser } from "lucide-react";
 import { BrowserRouter, Link, Navigate, Outlet, Route, Routes, useLocation } from "react-router";
 import AdminLink from "../features/admin/AdminLink";
 import EnterScreen from "../features/rooms/EnterScreen";
@@ -27,7 +28,7 @@ export default function App() {
               <Route path="/" element={<RoomsScreen />} />
               <Route path="/enter/:id" element={<EnterScreen />} />
               <Route path="/room/:tab?/:id?" element={<RoomScreen />} />
-              <Route path="/admin" element={<AdminScreen />} />
+              <Route path="/admin/:tab?/:room?" element={<AdminScreen />} />
               <Route path="/about" element={<AboutScreen />} />
               <Route path="/share" element={<ShareScreen />} />
               <Route path="*" element={<Navigate to="/" replace />} />
@@ -65,8 +66,12 @@ function Layout() {
         <span className="flex items-center">
           <MyNameButton />
           <ThemeButton />
-          <AdminLink className="flex min-h-11 items-center px-1 underline aria-[current]:font-semibold sm:px-2">
-            Admin
+          <AdminLink
+            aria-label="Admin"
+            title="Admin"
+            className="flex size-11 shrink-0 items-center justify-center rounded-lg hover:bg-line aria-[current]:bg-accent-soft aria-[current]:text-accent-ink"
+          >
+            <ShieldUser aria-hidden className="size-5" />
           </AdminLink>
         </span>
       </header>

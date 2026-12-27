@@ -62,6 +62,23 @@ export const libraryQuery = (filter: LibraryFilter) =>
     placeholderData: (previous) => previous,
   });
 
+/** Any room's library, for the admin (A5). */
+export const adminLibraryPath = (roomId: string) => `/admin/rooms/${roomId}/library`;
+export const adminLibraryQuery = (roomId: string, filter: LibraryFilter) =>
+  infiniteQueryOptions({
+    queryKey: ["admin-library", roomId, filter],
+    queryFn: ({ pageParam, signal }) =>
+      api<LibraryPage>(
+        "GET",
+        `${adminLibraryPath(roomId)}?${query({ ...filter, cursor: pageParam })}`,
+        undefined,
+        signal,
+      ),
+    initialPageParam: "",
+    getNextPageParam: (page) => page.next,
+    placeholderData: (previous) => previous,
+  });
+
 /** Ids of the room's favorites. Its key starts with "library", so it is renewed with it. */
 export const favoritesQuery = queryOptions({
   queryKey: ["library", "favorites"],

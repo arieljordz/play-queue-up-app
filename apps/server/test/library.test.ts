@@ -20,6 +20,8 @@ afterEach(() => server.stop());
 
 const IDS = TEST_VIDEOS.map((video) => video.id);
 const save = (videoIds: string[]) => device.send("POST", "/library", { videoIds });
+const remove = (videoIds: string[], roomId = room.id) =>
+  admin.send("POST", `/admin/rooms/${roomId}/library/delete`, { videoIds });
 const page = async (query = "", by = device): Promise<LibraryPage> =>
   (await by.send("GET", `/library?${query}`)).body;
 const titles = async (query = "") => (await page(query)).videos.map((video) => video.title);
@@ -90,7 +92,7 @@ describe("the library", () => {
     const set = (id: string, isFavorite: boolean) =>
       device.send("PATCH", `/library/${id}`, { isFavorite });
     await save([IDS[0]!]);
-    await device.send("POST", "/library/delete", { videoIds: [IDS[0]] });
+    await remove([IDS[0]!]);
     expect((await set(IDS[0]!, false)).status).toBe(404);
     expect((await page()).total).toBe(0);
     expect((await set(IDS[0]!, true)).status).toBe(204);
@@ -130,10 +132,12 @@ describe("the library", () => {
     expect((await device.send("GET", "/library?cursor=nonsense")).status).toBe(400);
   });
 
-  it("deletes videos (L4)", async () => {
+  it("lets only the admin delete videos (L4)", async () => {
     await save(IDS);
-    const { body } = await device.send("POST", "/library/delete", { videoIds: IDS.slice(0, 4) });
-    expect(body).toEqual({ deleted: 4 });
+    const videoIds = IDS.slice(0, 4);
+    expect((await device.send("POST", "/library/delete", { videoIds })).status).toBe(404);
+    expect((await page()).total).toBe(10);
+    expect((await remove(videoIds)).body).toEqual({ deleted: 4 });
     expect((await page()).total).toBe(6);
   });
 
@@ -143,7 +147,7 @@ describe("the library", () => {
     const guest = server.browser();
     await guest.enter(other.id);
     expect((await page("", guest)).total).toBe(0);
-    await guest.send("POST", "/library/delete", { videoIds: IDS });
+    await remove(IDS, other.id);
     expect((await page()).total).toBe(10);
     await admin.send("DELETE", `/rooms/${room.id}`);
     expect(await server.db.library.countDocuments()).toBe(0);
@@ -164,7 +168,7 @@ describe("the library", () => {
     expect(body).toEqual({ added: 1, already: 0, leftOut: 9 });
     const all = await device.send("GET", "/library/ids");
     expect(all.body.videoIds).toHaveLength(MAX_LIBRARY);
-    const { body: deleted } = await device.send("POST", "/library/delete", all.body);
+    const { body: deleted } = await remove(all.body.videoIds);
     expect(deleted).toEqual({ deleted: MAX_LIBRARY });
   });
 });

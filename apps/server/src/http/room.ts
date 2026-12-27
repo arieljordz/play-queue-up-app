@@ -1,7 +1,6 @@
 import {
   changePlaylistInput,
   createPlaylistInput,
-  deleteVideosInput,
   favoriteInput,
   libraryFilter,
   libraryQuery,
@@ -56,12 +55,6 @@ export function createRoomApi(roomOnly: RequestHandler, services: RoomServices) 
   });
   api.get("/library/ids", async (req, res) => {
     res.json({ videoIds: await library.ids(room(res), parse(libraryFilter, req.query)) });
-  });
-  api.post("/library/delete", async (req, res) => {
-    const { videoIds } = parse(deleteVideosInput, req.body);
-    const deleted = await library.delete(room(res), videoIds);
-    await playlists.removeVideos(room(res), videoIds);
-    res.json({ deleted });
   });
   api.patch("/library/:videoId", async (req, res) => {
     const { isFavorite } = parse(favoriteInput, req.body);

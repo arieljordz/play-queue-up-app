@@ -14,6 +14,7 @@ import type { Admin } from "../services/admin.js";
 import { AppError, roomGone } from "../services/errors.js";
 import { publicRoom, type Rooms } from "../services/rooms.js";
 import { ADMIN_SESSION_MS, ROOM_SESSION_MS, type Sessions } from "../services/sessions.js";
+import { createAdminLibraryApi } from "./adminLibrary.js";
 import { ADMIN_COOKIE, ROOM_COOKIE, readCookie } from "./cookies.js";
 import { parse } from "./parse.js";
 import { createRoomApi, type RoomServices } from "./room.js";
@@ -67,6 +68,7 @@ export function createApi(config: Config, services: Services) {
     next();
   };
   // Before the small limit below: these take long lists.
+  api.use(createAdminLibraryApi(adminOnly, services));
   api.use(createRoomApi(roomOnly, services));
 
   api.use(express.json({ limit: "20kb" }));

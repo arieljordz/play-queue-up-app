@@ -1,11 +1,11 @@
-import { useState, type MouseEvent, type ReactNode } from "react";
+import { useState, type ComponentProps, type MouseEvent } from "react";
 import { Link, useLocation, useNavigate } from "react-router";
 import AdminSignIn from "./AdminSignIn";
 
 /** Opens the sign-in right here (A4), so that someone who closes it loses nothing. */
-export default function AdminLink(props: { className?: string; children: ReactNode }) {
+export default function AdminLink(props: Omit<ComponentProps<typeof Link>, "to">) {
   const [isAsking, setIsAsking] = useState(false);
-  const isHere = useLocation().pathname === "/admin";
+  const isHere = /^\/admin(\/|$)/.test(useLocation().pathname);
   const navigate = useNavigate();
 
   const ask = (event: MouseEvent) => {

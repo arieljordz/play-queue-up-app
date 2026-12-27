@@ -9,9 +9,8 @@ import {
   Search,
   SearchX,
   Star,
-  Trash2,
 } from "lucide-react";
-import { useEffect, useEffectEvent, useRef, useState } from "react";
+import { useState } from "react";
 import { api } from "../../app/api";
 import { libraryQuery, query } from "../../app/queries";
 import { showToast, useRoom } from "../../live/roomStore";
@@ -25,6 +24,7 @@ import { addVideos } from "../queue/addVideos";
 import FavoriteButton from "./FavoriteButton";
 import { setFind, useFind } from "./findStore";
 import LayoutSwitch from "./LayoutSwitch";
+import LoadMore from "./LoadMore";
 import SelectionBar from "./SelectionBar";
 import { useSelection } from "./useSelection";
 import VideoList from "./VideoList";
@@ -46,7 +46,7 @@ export default function LibraryList({ q }: { q: string }) {
   const { data, error, refetch, hasNextPage, fetchNextPage, isFetching, isPlaceholderData } =
     library;
   const selection = useSelection();
-  const [asking, setAsking] = useState<"queue" | "delete" | "playlist" | null>(null);
+  const [asking, setAsking] = useState<"queue" | "playlist" | null>(null);
   // Nothing stays ticked that is not shown. The list itself stays while the next one loads.
   const shownFor = `${filter.view} ${filter.q}`;
   const [tickedFor, setTickedFor] = useState(shownFor);
@@ -69,28 +69,11 @@ export default function LibraryList({ q }: { q: string }) {
     onSuccess: ({ videoIds }) => selection.set(videoIds),
     onError: (problem) => showToast(problem.message),
   });
-  const remove = useMutation({
-    mutationFn: () =>
-      api<{ deleted: number }>("POST", "/library/delete", { videoIds: [...(selection.ids ?? [])] }),
-    onSuccess: ({ deleted }) => {
-      showToast(`Deleted ${deleted.toLocaleString("en")}`);
-      setAsking(null);
-      selection.stop();
-    },
-  });
 
   return (
     <div className="space-y-1">
       {selection.ids ? (
         <SelectionBar selection={selection} onAll={() => selectAll.mutate()}>
-          <Button
-            look="delete"
-            icon={Trash2}
-            disabled={count === 0}
-            onClick={() => setAsking("delete")}
-          >
-            Delete
-          </Button>
           <Button
             look="plain"
             icon={ListMusic}
@@ -226,23 +209,6 @@ export default function LibraryList({ q }: { q: string }) {
           }}
         />
       )}
-      {asking === "delete" && (
-        <Dialog
-          title={`Delete ${count.toLocaleString("en")} ${count === 1 ? "video" : "videos"}?`}
-          onClose={() => setAsking(null)}
-        >
-          <p>They leave this room&apos;s library and its playlists. This cannot be undone.</p>
-          {remove.error && <p role="alert">{remove.error.message}</p>}
-          <Button
-            look="danger"
-            icon={Trash2}
-            disabled={remove.isPending}
-            onClick={() => remove.mutate()}
-          >
-            {remove.isPending ? "Deleting…" : "Delete"}
-          </Button>
-        </Dialog>
-      )}
     </div>
   );
 }
@@ -267,29 +233,5 @@ function Nothing({ filter: { view, q } }: { filter: LibraryFilter }) {
     <Empty icon={Library} title="The library is empty">
       Search YouTube or paste a link above. What you add is kept here.
     </Empty>
-  );
-}
-
-/** Loads the next page when it comes into view. */
-function LoadMore({ busy, onMore }: { busy: boolean; onMore: () => void }) {
-  const ref = useRef<HTMLDivElement>(null);
-  const more = useEffectEvent(onMore);
-  useEffect(() => {
-    if (busy) return;
-    const observer = new IntersectionObserver(
-      ([entry]) => {
-        if (entry?.isIntersecting) more();
-      },
-      // The second is for when the list scrolls in its own box. Older browsers skip it,
-      // and load once the end is in view.
-      { rootMargin: "600px", scrollMargin: "600px" },
-    );
-    observer.observe(ref.current!);
-    return () => observer.disconnect();
-  }, [busy]);
-  return (
-    <div ref={ref} role="status">
-      Loading more…
-    </div>
   );
 }

@@ -4,8 +4,8 @@ import { useState } from "react";
 export type Selection = ReturnType<typeof useSelection>;
 
 /** Which videos of a list are ticked. Null ids: not selecting. */
-export function useSelection() {
-  const [ids, setIds] = useState<ReadonlySet<string> | null>(null);
+export function useSelection(first: ReadonlySet<string> | null = null) {
+  const [ids, setIds] = useState(first);
   return {
     ids,
     set: (next: Iterable<string>) => setIds(new Set(next)),

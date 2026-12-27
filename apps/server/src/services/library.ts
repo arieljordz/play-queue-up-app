@@ -132,6 +132,17 @@ export function createLibrary(db: Db, videos: Videos, changed: Changed) {
       return docs.map((doc) => doc.videoId);
     },
 
+    /** Which of these are in the library and known, the newest first: what to copy elsewhere. */
+    async newestFirst(roomId: string, videoIds: string[]): Promise<string[]> {
+      const docs = await db.library
+        .find({ roomId, videoId: { $in: videoIds } }, { projection: { videoId: 1 } })
+        .sort({ addedAt: -1, _id: -1 })
+        .toArray();
+      const ids = docs.map((doc) => doc.videoId);
+      const known = await videos.read(ids);
+      return ids.filter((id) => known.has(id));
+    },
+
     /** A favorite that was deleted from the library, but is still queued, is saved again (L6). */
     async setFavorite(roomId: string, videoId: string, isFavorite: boolean) {
       const set = async () => {

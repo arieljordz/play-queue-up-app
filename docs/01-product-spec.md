@@ -24,7 +24,8 @@ Rule IDs (such as Q3) are used in the roadmap and should be used in test names.
 - **A1** One admin password for the app. Setting it the first time needs a setup code from the server's settings.
 - **A2** The admin creates, edits and deletes rooms, up to 20. Deleting a room deletes everything in it.
 - **A3** The admin is signed out after 1 hour, or on leaving the admin page. Wrong passwords have the same limits as R3.
-- **A4** The admin password is asked in a popup over the current page. Closing it changes nothing. The admin page opens only after signing in.
+- **A4** The admin password is asked in a popup over the current page. Closing it changes nothing. The admin page opens only after signing in. A shield icon leads to it.
+- **A5** The admin page has two tabs, Rooms and Library. Library manages any room's library without entering the room: search, select, delete, copy to other rooms, and clear. Copying skips videos that are already there, adds what fits (L5), does not copy favorites, and says what happened in each room.
 
 ## Queue
 
@@ -76,7 +77,7 @@ One box does everything. How it works is in [architecture](02-architecture.md#fi
 - **L1** Views: all, favorites, and recently played.
 - **L2** Sort by title or by date added. Search matches every typed word in the title or channel, in any order.
 - **L3** Queue one video, or everything shown. More than 25 asks first.
-- **L4** Select and delete videos. They also leave the room's playlists.
+- **L4** Anyone in the room can select videos, to queue them or add them to a playlist. Only the admin deletes them (A5). They also leave the room's playlists.
 - **L5** Up to 20,000 videos per room. The list loads as it scrolls.
 - **L6** Queue items can be made favorites too, and every device shows it at once. If the video was deleted from the library, this saves it again.
 - **L7** Find shows videos as a list or a grid. Each device remembers its choice. Until then, wide screens show a grid and others a list.
@@ -106,7 +107,7 @@ These exist in the old app. Any can come back; say which.
 | Left out | Instead |
 | --- | --- |
 | Feature flags (10 switches) | Good defaults. Each switch doubles what must be tested |
-| Saved lists, sharing them between rooms, and "My Searches" | Import a playlist or channel straight into the library (F4) |
+| Saved lists, sharing them between rooms, and "My Searches" | Import a playlist or channel straight into the library (F4), and copy it to other rooms (A5) |
 | Import by title search, and oldest first | The normal search. These used the most quota |
 | Videos that only play on youtube.com, with their timer and second tab | They are not offered (F7) |
 | YouTube quota meters and cost estimates | A simple warning when searches run low (F8) |

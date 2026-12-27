@@ -16,6 +16,8 @@ Each phase ends with something that works on Render. Finish a phase's "done when
 | 9. Quick search | Karaoke and lyrics in one tap |
 | 10. Names | Who added what |
 | 11. Taking turns | One person cannot fill the queue |
+| 12. Easier on every screen | Comfortable from small phones to a TV |
+| 13. Admin tabs | The admin manages every room's library |
 
 Phases 7 to 11 are enhancements. They do not wait for the trials on real devices that are still open in phases 0 and 3.
 
@@ -158,6 +160,15 @@ Same layout and behavior, better looking.
 - [x] Find with its search box always at hand, fewer rows above the videos, and a scroll bar (T7, L8)
 
 **Done when** nothing scrolls sideways or blocks a tap from 320 px phones to a TV, also on its side and while playing.
+
+## Phase 13: Admin tabs
+
+- [x] A shield icon instead of the word "Admin" (A4)
+- [x] Rooms and Library as tabs, with the password and signing out above them (A5)
+- [x] Any room's library: search, select, delete, copy to other rooms, clear (A5)
+- [x] Only the admin deletes library videos (L4)
+
+**Done when** a device in a room cannot delete library videos, also not by calling the server itself, and videos copied to another room appear there without a reload.
 
 ## Later, if wanted
 

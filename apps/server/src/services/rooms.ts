@@ -44,6 +44,10 @@ export function createRooms(needs: Needs) {
       return docs.map((doc) => ({ ...publicRoom(doc), devices: live.countDevices(doc._id) }));
     },
 
+    /** Whether all of these different rooms exist. */
+    exist: async (ids: string[]) =>
+      (await db.rooms.countDocuments({ _id: { $in: ids } })) === ids.length,
+
     /** Checks the PIN. Returns the room and the token of the new sign-in. */
     async enter({ roomId, pin, address }: { roomId: string; pin: string; address: string }) {
       const doc = await db.rooms.findOne({ _id: roomId });

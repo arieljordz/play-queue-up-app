@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { MAX_ROOMS, roomId } from "./rooms.js";
 import { videoId, type Video } from "./videos.js";
 
 export const MAX_LIBRARY = 20_000;
@@ -18,6 +19,11 @@ export const libraryFilter = z.object({
 export const libraryQuery = libraryFilter.extend({ cursor: z.string().max(1000).optional() });
 export const saveVideosInput = z.object({ videoIds: z.array(videoId).min(1).max(MAX_LIST) });
 export const deleteVideosInput = z.object({ videoIds: z.array(videoId).min(1).max(MAX_LIBRARY) });
+/** From one room's library to those of other rooms. */
+export const copyVideosInput = z.object({
+  videoIds: z.array(videoId).min(1).max(MAX_LIBRARY),
+  roomIds: z.array(roomId).min(1).max(MAX_ROOMS),
+});
 export const favoriteInput = z.object({ isFavorite: z.boolean() });
 
 export const searchQuery = z.object({
@@ -37,6 +43,7 @@ export type LibraryFilter = z.infer<typeof libraryFilter>;
 export type LibraryVideo = Video & { isFavorite: boolean };
 export type LibraryPage = { videos: LibraryVideo[]; total: number; next: string | null };
 export type SaveResult = { added: number; already: number; leftOut: number };
+export type CopyResult = SaveResult & { roomId: string };
 
 export type SearchPage = { videos: Video[]; hasMore: boolean; searchesLeft: number };
 export type FoundLink =

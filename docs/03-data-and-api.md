@@ -106,6 +106,11 @@ All under `/api`. Lists come in pages with a `cursor`.
 | `POST /admin/session`, `GET`, `DELETE` | anyone | Admin sign-in, status, sign-out |
 | `PUT /admin/password` | admin | Change it |
 | `POST /rooms`, `PATCH /rooms/:id`, `DELETE` | admin | Manage rooms |
+| `GET /admin/rooms/:id/library?view=&sort=&q=&cursor=` | admin | Browse and search any room's library |
+| `GET /admin/rooms/:id/library/ids?view=&sort=&q=` | admin | IDs of everything shown, for "All" |
+| `POST /admin/rooms/:id/library/delete` | admin | Delete videos, also from playlists |
+| `POST /admin/rooms/:id/library/copy` | admin | Copy videos to other rooms. Returns what happened in each |
+| `DELETE /admin/rooms/:id/library` | admin | Clear the library, and empty the playlists |
 | `GET /find/left` | room | Searches left today |
 | `GET /find/search?q=&page=` | room | Search YouTube, through the cache. Also returns searches left |
 | `POST /find/link` | room | What a link leads to: a video, or the id of a list |
@@ -115,7 +120,6 @@ All under `/api`. Lists come in pages with a `cursor`.
 | `GET /library/ids?view=&sort=&q=` | room | IDs of everything shown, for "Select all" |
 | `POST /library` | room | Save videos |
 | `PATCH /library/:videoId` | room | Set favorite. Saves the video again if it was deleted (L6) |
-| `POST /library/delete` | room | Delete videos, also from playlists |
 | `GET /about` | anyone | The contact shown on the privacy page |
 | `GET /playlists`, `GET /playlists/:id`, `POST`, `DELETE /:id` | room | Playlists |
 | `PATCH /playlists/:id` | room | One change: `name`, `add` videos, `remove` one, or `move` one `before` another |

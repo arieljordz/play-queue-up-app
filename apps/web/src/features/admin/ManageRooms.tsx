@@ -1,8 +1,7 @@
 import { MAX_ROOMS, type RoomWithDevices } from "@pqu/shared";
 import { useMutation, useQuery } from "@tanstack/react-query";
-import { DoorOpen, KeyRound, LogOut, Pencil, Plus, Trash2 } from "lucide-react";
+import { DoorOpen, Pencil, Plus, Trash2 } from "lucide-react";
 import { useState } from "react";
-import { useNavigate } from "react-router";
 import { api, queryClient } from "../../app/api";
 import { roomsQuery } from "../../app/queries";
 import Button from "../../ui/Button";
@@ -13,20 +12,17 @@ import Message from "../../ui/Message";
 import RoomLabel from "../rooms/RoomLabel";
 import { devicesText } from "../rooms/text";
 import RoomForm from "./RoomForm";
-import { ChangePasswordForm } from "./SignInForms";
 
 type Open =
   | { dialog: "create" }
   | { dialog: "edit"; room: RoomWithDevices }
   | { dialog: "delete"; room: RoomWithDevices }
-  | { dialog: "password" }
   | null;
 
 export default function ManageRooms() {
   const rooms = useQuery(roomsQuery);
   const [open, setOpen] = useState<Open>(null);
   const [done, setDone] = useState("");
-  const navigate = useNavigate();
   const close = () => setOpen(null);
   const show = (next: Open) => {
     setDone("");
@@ -40,32 +36,23 @@ export default function ManageRooms() {
   const full = count >= MAX_ROOMS;
 
   return (
-    <div data-roomy className="space-y-6">
+    <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold">Manage rooms</h1>
+          <h2 className="text-xl font-semibold">Rooms</h2>
           {rooms.data && (
             <p className="text-sm text-muted">
               {count} of {MAX_ROOMS} rooms{full && ". Delete one to make another."}
             </p>
           )}
         </div>
-        <div className="flex flex-wrap gap-2">
-          <Button
-            icon={Plus}
-            onClick={() => show({ dialog: "create" })}
-            disabled={!rooms.data || full}
-          >
-            New room
-          </Button>
-          <Button look="plain" icon={KeyRound} onClick={() => show({ dialog: "password" })}>
-            Password
-          </Button>
-          {/* Leaving the page signs out. */}
-          <Button look="plain" icon={LogOut} onClick={() => void navigate("/")}>
-            Sign out
-          </Button>
-        </div>
+        <Button
+          icon={Plus}
+          onClick={() => show({ dialog: "create" })}
+          disabled={!rooms.data || full}
+        >
+          New room
+        </Button>
       </div>
       <p role="status" className="rounded-lg bg-raised p-3 empty:hidden">
         {done}
@@ -124,11 +111,6 @@ export default function ManageRooms() {
       {open?.dialog === "delete" && (
         <Dialog title={`Delete ${open.room.name}?`} onClose={close}>
           <DeleteRoom room={open.room} onDone={() => finish(`${open.room.name} was deleted.`)} />
-        </Dialog>
-      )}
-      {open?.dialog === "password" && (
-        <Dialog title="Change password" onClose={close}>
-          <ChangePasswordForm onDone={() => finish("The admin password was changed.")} />
         </Dialog>
       )}
     </div>
