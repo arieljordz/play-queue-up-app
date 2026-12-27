@@ -10,7 +10,8 @@ import Empty from "../../ui/Empty";
 import IconButton from "../../ui/IconButton";
 import RowMenu, { MoveAndRemove } from "../../ui/RowMenu";
 import SortableList from "../../ui/SortableList";
-import FavoriteButton from "../find/FavoriteButton";
+import { formatLong } from "../../ui/time";
+import FavoriteButton, { FavoriteChoice } from "../find/FavoriteButton";
 import VideoLabel, { videoTitle } from "./VideoLabel";
 
 const titleOf = ({ videoId }: QueueItem) => {
@@ -27,14 +28,35 @@ export default function UpNext() {
   const items = useRoom((state) => state.sync.shown.items);
   const takeTurns = useRoom((state) => state.sync.shown.takeTurns);
   const next = useMemo(() => items.slice(1), [items]);
+  const videos = useRoom((state) => state.videos);
+  const seconds = useMemo(
+    () => next.reduce((sum, { videoId }) => sum + (videos[videoId]?.durationSec ?? 0), 0),
+    [next, videos],
+  );
   const [clearing, setClearing] = useState(false);
 
   return (
-    <section aria-labelledby="up-next" className="space-y-2">
-      <div className="flex items-center justify-between gap-2">
-        <h2 id="up-next" className="font-semibold">
-          Up next{next.length > 0 && ` (${next.length.toLocaleString("en")})`}
-        </h2>
+    <section
+      aria-labelledby="up-next"
+      className="space-y-2 rounded-xl border border-line bg-surface p-2 sm:p-3"
+    >
+      <div className="flex items-center justify-between gap-2 pl-2">
+        <div className="min-w-0">
+          <h2 id="up-next" className="font-semibold">
+            Up next
+          </h2>
+          {next.length > 0 && (
+            <p className="text-xs text-muted">
+              <span className="inline-block whitespace-nowrap">
+                {next.length.toLocaleString("en")} {next.length === 1 ? "video" : "videos"}
+              </span>{" "}
+              <span className="inline-block whitespace-nowrap">
+                <span className="max-sm:hidden">· </span>
+                {formatLong(seconds)}
+              </span>
+            </p>
+          )}
+        </div>
         <span className="flex shrink-0">
           <Chip
             aria-pressed={takeTurns}
@@ -65,7 +87,7 @@ export default function UpNext() {
         </span>
       </div>
       {takeTurns && (
-        <p className="text-sm text-muted">
+        <p className="px-2 text-sm text-muted">
           Added videos are placed so that everyone&apos;s device gets a turn.
         </p>
       )}
@@ -129,7 +151,12 @@ function Row({ item, handle }: { item: QueueItem; handle: ReactNode }) {
           onPlay: () => run({ type: "queue.playNow", queueId: item.queueId }),
         }}
       />
-      {video && <FavoriteButton video={video} />}
+      {/* On phones the title needs the room, so the star is in the menu. */}
+      {video && (
+        <span className="max-sm:hidden">
+          <FavoriteButton video={video} />
+        </span>
+      )}
       <RowMenu title={title}>{(close) => <Choices item={item} close={close} />}</RowMenu>
     </>
   );
@@ -139,21 +166,25 @@ function Row({ item, handle }: { item: QueueItem; handle: ReactNode }) {
 function Choices({ item: { queueId }, close }: { item: QueueItem; close: () => void }) {
   const ready = useRoom((state) => state.ready);
   const items = useRoom((state) => state.sync.shown.items);
-  const video = items.find((item) => item.queueId === queueId);
+  const item = items.find((item) => item.queueId === queueId);
+  const video = useRoom((state) => item && state.videos[item.videoId]);
   return (
-    <MoveAndRemove
-      keys={items.slice(1).map(keyOf)}
-      itemKey={queueId}
-      firstLabel="Play next"
-      disabled={!ready}
-      onMove={move}
-      onRemove={() =>
-        run(
-          { type: "queue.remove", queueId },
-          { done: `Removed ${video ? titleOf(video) : "video"}` },
-        )
-      }
-      close={close}
-    />
+    <>
+      {video && <FavoriteChoice video={video} className="w-full sm:hidden" />}
+      <MoveAndRemove
+        keys={items.slice(1).map(keyOf)}
+        itemKey={queueId}
+        firstLabel="Play next"
+        disabled={!ready}
+        onMove={move}
+        onRemove={() =>
+          run(
+            { type: "queue.remove", queueId },
+            { done: `Removed ${item ? titleOf(item) : "video"}` },
+          )
+        }
+        close={close}
+      />
+    </>
   );
 }

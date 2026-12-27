@@ -5,3 +5,13 @@ export function formatTime(seconds: number) {
   const minutes = Math.floor(seconds / 60) % 60;
   return hours > 0 ? `${hours}:${String(minutes).padStart(2, "0")}:${s}` : `${minutes}:${s}`;
 }
+
+/** For a whole list, such as "4 h 5 min". */
+export function formatLong(seconds: number) {
+  const minutes = Math.max(1, Math.round(seconds / 60));
+  const hours = Math.floor(minutes / 60);
+  const rest = minutes % 60;
+  return [hours && `${hours.toLocaleString("en")} h`, (rest || !hours) && `${rest} min`]
+    .filter(Boolean)
+    .join(" ");
+}

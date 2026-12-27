@@ -20,14 +20,12 @@ export default function NowPlaying() {
   return (
     <section
       aria-labelledby="now-playing"
-      className="space-y-3 rounded-xl border border-l-4 border-line border-l-accent bg-surface p-4"
+      // Sizes inside follow the card's width, which is not the screen's.
+      className="@container space-y-3 rounded-xl border border-l-4 border-line border-l-accent bg-surface p-3 sm:p-4"
     >
       {item ? (
         <div className="flex items-start gap-3">
-          <VideoPicture
-            video={video}
-            className="w-24 min-[22rem]:w-28 sm:w-32 min-[100rem]:in-data-wide:w-52"
-          />
+          <VideoPicture video={video} className="w-24 @2xs:w-28 @sm:w-32 @md:w-40 @lg:w-52" />
           <div className="min-w-0 flex-1">
             <h2
               id="now-playing"
@@ -36,7 +34,7 @@ export default function NowPlaying() {
               {isMoving && <Bars />}
               {isPaused ? "Paused" : "Now playing"}
             </h2>
-            <p className="line-clamp-3 font-semibold wrap-anywhere min-[100rem]:in-data-wide:text-lg">
+            <p className="line-clamp-3 font-semibold wrap-anywhere @lg:text-lg">
               {video ? videoTitle(video) : "Loading…"}
             </p>
             {video && <p className="truncate text-sm text-muted">{videoDetails(video)}</p>}
@@ -53,7 +51,7 @@ export default function NowPlaying() {
         </div>
       )}
       {item && video && <Elapsed queueId={item.queueId} video={video} />}
-      <div className="flex flex-wrap items-center gap-2">
+      <div className="flex flex-wrap items-center gap-1 @2xs:gap-2">
         <IconButton
           icon={isPaused ? Play : Pause}
           label={isPaused ? "Play" : "Pause"}

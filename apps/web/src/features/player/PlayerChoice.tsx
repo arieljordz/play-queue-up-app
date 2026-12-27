@@ -17,7 +17,7 @@ export default function PlayerChoice({ onPlayHere }: { onPlayHere: (takeover: bo
     >
       <p
         role="status"
-        className={`flex-1 text-sm sm:min-w-40 sm:text-base ${isTaken ? "min-w-32" : "min-w-full"}`}
+        className={`flex-1 text-sm sm:text-base ${isTaken ? "min-w-32" : "min-w-full sm:max-lg:min-w-40 min-[100rem]:min-w-40"}`}
       >
         {isTaken ? "Another device or tab is playing." : "No device is playing this room."}
       </p>
