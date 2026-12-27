@@ -36,10 +36,10 @@ Each phase ends with something that works on Render. Finish a phase's "done when
 
 ## Phase 2: Live queue
 
-- [ ] Queue rules in `packages/shared`, written with their tests (Q1 to Q9, Q11)
-- [ ] Commands, saving with a revision check, events (Q12)
-- [ ] Browser store: instant response, waiting commands, resync
-- [ ] Queue screen with dragging, controls and Undo
+- [x] Queue rules in `packages/shared`, written with their tests (Q1 to Q9, Q11)
+- [x] Commands, saving with a revision check, events (Q12)
+- [x] Browser store: instant response, waiting commands, resync
+- [x] Queue screen with dragging, controls and Undo
 
 **Done when** random command sequences leave every device identical, two people adding at once both keep their videos, and a device that was offline catches up without a reload.
 

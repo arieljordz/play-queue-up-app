@@ -2,7 +2,7 @@
 
 Shared rooms where people line up YouTube videos from their phones and play them on one screen.
 
-**Status: phase 1.** Rooms, PINs and the admin page work locally. There is no queue or player yet. The [trials](docs/trials.md) on Render and on phones are still open. See the [roadmap](ROADMAP.md).
+**Status: phase 2.** Rooms, PINs, the admin page and the shared queue work locally. There is no player or search yet: the queue takes videos from a short test list. The [trials](docs/trials.md) on Render and on phones are still open. See the [roadmap](ROADMAP.md).
 
 This is a new app. It takes its idea from `yt-queue-app`, but shares no code, data or accounts with it.
 

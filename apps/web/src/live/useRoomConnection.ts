@@ -1,7 +1,8 @@
 import type { LiveRefusal, Room, RoomClosedReason } from "@pqu/shared";
-import { useEffect, useEffectEvent, useState } from "react";
+import { useEffect, useEffectEvent } from "react";
 import { queryClient } from "../app/api";
 import { sessionQuery } from "../app/queries";
+import { connection, resetRoom } from "./roomStore";
 import { socket } from "./socket";
 
 const RETRY_MS = 5000;
@@ -11,11 +12,10 @@ export function useRoomConnection(
   roomId: string,
   onSignedOut: (reason: RoomClosedReason | "unknown") => void,
 ) {
-  const [connected, setConnected] = useState(false);
-  const [devices, setDevices] = useState(0);
   const signedOut = useEffectEvent(onSignedOut);
 
   useEffect(() => {
+    resetRoom();
     let stopped = false;
     let timer: ReturnType<typeof setTimeout> | undefined;
 
@@ -31,12 +31,11 @@ export function useRoomConnection(
     };
 
     const onConnect = () => {
-      setConnected(true);
       // The room may have changed while this device was away.
       void queryClient.invalidateQueries({ queryKey: sessionQuery.queryKey });
     };
     const onDisconnect = (reason: string) => {
-      setConnected(false);
+      connection.lost();
       if (reason === "io server disconnect") timer = setTimeout(checkAndReconnect, 500);
     };
     const onRefused = (error: Error) => {
@@ -50,7 +49,9 @@ export function useRoomConnection(
     socket.on("connect", onConnect);
     socket.on("disconnect", onDisconnect);
     socket.on("connect_error", onRefused);
-    socket.on("room:devices", setDevices);
+    socket.on("room:devices", connection.setDevices);
+    socket.on("room:snapshot", connection.setSnapshot);
+    socket.on("queue:applied", connection.applyChange);
     socket.on("room:updated", onUpdated);
     socket.on("room:closed", onClosed);
     socket.connect();
@@ -60,12 +61,12 @@ export function useRoomConnection(
       socket.off("connect", onConnect);
       socket.off("disconnect", onDisconnect);
       socket.off("connect_error", onRefused);
-      socket.off("room:devices", setDevices);
+      socket.off("room:devices", connection.setDevices);
+      socket.off("room:snapshot", connection.setSnapshot);
+      socket.off("queue:applied", connection.applyChange);
       socket.off("room:updated", onUpdated);
       socket.off("room:closed", onClosed);
       socket.disconnect();
     };
   }, [roomId]);
-
-  return { connected, devices };
 }

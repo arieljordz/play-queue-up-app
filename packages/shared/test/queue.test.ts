@@ -1,0 +1,169 @@
+import {
+  applyAction,
+  createRandom,
+  EMPTY_QUEUE,
+  MAX_QUEUE,
+  queueCommand,
+  undoOf,
+  type Queue,
+  type QueueAction,
+  type QueueItem,
+} from "@pqu/shared";
+import { describe, expect, it } from "vitest";
+import { randomAction } from "./randomAction.js";
+
+const item = (name: string | number): QueueItem => ({
+  queueId: String(name).padStart(12, "0"),
+  videoId: "jNQXAC9IVRw",
+});
+const id = (name: string) => item(name).queueId;
+const queueOf = (names: string, changes: Partial<Queue> = {}): Queue => ({
+  ...EMPTY_QUEUE,
+  items: [...names].map(item),
+  ...changes,
+});
+const names = (queue: Queue) => queue.items.map((i) => i.queueId.replace(/^0+/, "")).join("");
+const after = (queue: Queue, ...actions: QueueAction[]) => actions.reduce(applyAction, queue);
+const add = (list: string): QueueAction => ({ type: "queue.add", items: [...list].map(item) });
+
+describe("adding (Q2, Q11)", () => {
+  it("goes to the end, also for a video that is queued already", () => {
+    expect(names(after(queueOf("ab"), add("cd")))).toBe("abcd");
+  });
+  it("does nothing the second time", () => {
+    const queue = queueOf("ab");
+    expect(after(queue, add("ab"))).toBe(queue);
+    expect(names(after(queue, add("bcc")))).toBe("abc");
+  });
+  it("keeps what fits", () => {
+    const items = Array.from({ length: MAX_QUEUE - 1 }, (_, i) => item(`1${i}`));
+    const full = after({ ...EMPTY_QUEUE, items }, add("ab"));
+    expect(full.items).toHaveLength(MAX_QUEUE);
+    expect(full.items.at(-1)).toEqual(item("a"));
+    expect(after(full, add("c"))).toBe(full);
+  });
+  it("starts an empty queue, and leaves a paused one paused", () => {
+    expect(after(queueOf("", { isPaused: true }), add("a")).isPaused).toBe(false);
+    expect(after(queueOf("a", { isPaused: true }), add("b")).isPaused).toBe(true);
+  });
+});
+
+describe("moving (Q1, Q4)", () => {
+  const move = (what: string, before: string | null): QueueAction => ({
+    type: "queue.move",
+    queueId: id(what),
+    beforeId: before && id(before),
+  });
+  it.each([
+    ["d", "b", "adbc"],
+    ["b", "d", "acbd"],
+    ["b", null, "acdb"],
+    ["d", "a", "adbc"], // Never in front of the playing one.
+    ["a", "c", "abcd"], // The playing one stays.
+    ["b", "c", "abcd"],
+    ["b", "b", "abcd"],
+    ["x", "b", "abcd"],
+    ["b", "x", "abcd"],
+  ])("%s before %s gives %s", (what, before, expected) => {
+    expect(names(after(queueOf("abcd"), move(what, before)))).toBe(expected);
+  });
+});
+
+describe("play now (Q5)", () => {
+  const play = (name: string): QueueAction => ({ type: "queue.playNow", queueId: id(name) });
+  it("moves to the front, and the interrupted video is next", () => {
+    expect(names(after(queueOf("abcd"), play("c")))).toBe("cabd");
+  });
+  it("continues a paused room", () => {
+    expect(after(queueOf("ab", { isPaused: true }), play("b")).isPaused).toBe(false);
+  });
+  it("does nothing for the playing or a missing item", () => {
+    const queue = queueOf("ab");
+    expect(after(queue, play("a"))).toBe(queue);
+    expect(after(queue, play("x"))).toBe(queue);
+  });
+});
+
+describe("next, remove, clear and shuffle (Q6, Q8)", () => {
+  const skip = (name: string): QueueAction => ({ type: "queue.skip", queueId: id(name) });
+  const shuffle = (seed: number): QueueAction => ({ type: "queue.shuffle", seed });
+
+  it("skips once, however often it is asked", () => {
+    expect(names(after(queueOf("abc"), skip("a"), skip("a")))).toBe("bc");
+  });
+  it("moves on with repeat too", () => {
+    expect(names(after(queueOf("abc", { isRepeat: true }), skip("a")))).toBe("bc");
+  });
+  it("removes any item, and clears all", () => {
+    const remove: QueueAction = { type: "queue.remove", queueId: id("b") };
+    expect(names(after(queueOf("abc"), remove, remove))).toBe("ac");
+    expect(names(after(queueOf("abc"), { type: "queue.clear" }))).toBe("");
+  });
+  it("shuffles everything but the playing item, the same way for the same seed", () => {
+    const queue = queueOf("abcdefgh");
+    const once = names(after(queue, shuffle(1)));
+    expect(once[0]).toBe("a");
+    expect([...once].sort().join("")).toBe("abcdefgh");
+    expect(names(after(queue, shuffle(1)))).toBe(once);
+    expect(names(after(queue, shuffle(2)))).not.toBe(once);
+  });
+});
+
+describe("undo (Q7)", () => {
+  const undo = (queue: Queue, action: QueueAction) => {
+    const back = undoOf(queue, action);
+    return back ? after(queue, action, back) : null;
+  };
+  it.each<QueueAction>([
+    { type: "queue.remove", queueId: id("a") },
+    { type: "queue.remove", queueId: id("c") },
+    { type: "queue.remove", queueId: id("e") },
+    { type: "queue.clear" },
+    { type: "queue.shuffle", seed: 5 },
+  ])("restores the order after $type $queueId", (action) => {
+    expect(names(undo(queueOf("abcde"), action)!)).toBe("abcde");
+  });
+  it("keeps what others did in between", () => {
+    const queue = queueOf("abcd");
+    const clear: QueueAction = { type: "queue.clear" };
+    expect(names(after(queue, clear, add("x"), undoOf(queue, clear)!))).toBe("abcdx");
+    const shuffle: QueueAction = { type: "queue.shuffle", seed: 3 };
+    expect(names(after(queue, shuffle, add("x"), undoOf(queue, shuffle)!))).toBe("abcdx");
+  });
+  it("puts an item next when the one before it was played meanwhile", () => {
+    const queue = queueOf("abcd");
+    const remove: QueueAction = { type: "queue.remove", queueId: id("b") };
+    const skip: QueueAction = { type: "queue.skip", queueId: id("a") };
+    expect(names(after(queue, remove, skip, undoOf(queue, remove)!))).toBe("cbd");
+  });
+  it("is not offered when nothing changed", () => {
+    expect(undoOf(EMPTY_QUEUE, { type: "queue.clear" })).toBeNull();
+    expect(undoOf(queueOf("ab"), { type: "queue.shuffle", seed: 1 })).toBeNull();
+  });
+});
+
+describe("controls (Q9)", () => {
+  it("change only what is given", () => {
+    const queue = after(queueOf("a"), { type: "playback.set", volume: 30, isMuted: true });
+    expect(queue).toEqual(queueOf("a", { volume: 30, isMuted: true }));
+    expect(after(queue, { type: "playback.set", volume: 30 })).toBe(queue);
+  });
+  it.each([-1, 101, 1.5])("refuse the volume %s", (volume) => {
+    const command = { id: id("a"), type: "playback.set", volume };
+    expect(queueCommand.safeParse(command).success).toBe(false);
+  });
+});
+
+it("never breaks the queue, whatever the order of actions", () => {
+  const random = createRandom(42);
+  let queue = EMPTY_QUEUE;
+  for (let i = 0; i < 5000; i += 1) {
+    const action = randomAction(random, queue);
+    const before = JSON.stringify(queue);
+    const next = applyAction(queue, action);
+    expect(JSON.stringify(queue)).toBe(before); // The old copy is left alone.
+    expect(new Set(next.items.map((x) => x.queueId)).size).toBe(next.items.length);
+    expect(next.items.length).toBeLessThanOrEqual(MAX_QUEUE);
+    queue = next;
+  }
+});

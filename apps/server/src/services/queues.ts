@@ -1,0 +1,86 @@
+import {
+  applyAction,
+  EMPTY_QUEUE,
+  type QueueApplied,
+  type QueueCommand,
+  type RoomSnapshot,
+} from "@pqu/shared";
+import { MongoServerError } from "mongodb";
+import type { Db, QueueDoc } from "../db/db.js";
+import { AppError, roomGone } from "./errors.js";
+import { createTurns } from "./turns.js";
+import { allKnown, videosOf } from "./videos.js";
+
+/** How many command ids are remembered, to recognize repeated ones. */
+const MAX_APPLIED = 200;
+const MAX_TRIES = 10;
+
+export type Queues = ReturnType<typeof createQueues>;
+
+/**
+ * Each room's queue. Everything about one room happens in turn, so devices hear
+ * about changes in the order they were saved. The revision check when saving also
+ * covers a second server, as during a deploy.
+ */
+export function createQueues(db: Db) {
+  const inTurn = createTurns();
+
+  const load = async (roomId: string): Promise<QueueDoc> =>
+    (await db.queues.findOne({ _id: roomId })) ?? {
+      _id: roomId,
+      rev: 0,
+      applied: [],
+      ...EMPTY_QUEUE,
+    };
+
+  /** Saves, unless someone else saved first. */
+  const save = async (doc: QueueDoc) => {
+    if (doc.rev > 1) {
+      const result = await db.queues.replaceOne({ _id: doc._id, rev: doc.rev - 1 }, doc);
+      return result.matchedCount === 1;
+    }
+    // The room may have been deleted while this waited for its turn.
+    if (!(await db.rooms.findOne({ _id: doc._id }, { projection: { _id: 1 } }))) throw roomGone();
+    try {
+      await db.queues.insertOne(doc);
+      return true;
+    } catch (error) {
+      if (error instanceof MongoServerError && error.code === 11000) return false;
+      throw error;
+    }
+  };
+
+  return {
+    /** Hands over the current queue, before any later change is announced. */
+    read: (roomId: string, use: (snapshot: RoomSnapshot) => void) =>
+      inTurn(roomId, async () => {
+        const { rev, applied, items, isPaused, isRepeat, volume, isMuted } = await load(roomId);
+        const queue = { items, isPaused, isRepeat, volume, isMuted };
+        use({ rev, applied, queue, videos: videosOf(items) });
+      }),
+
+    /** Carries out a command once, and announces it. Returns the revision after it. */
+    run: (roomId: string, command: QueueCommand, announce: (change: QueueApplied) => void) =>
+      inTurn(roomId, async () => {
+        const added = "items" in command ? command.items : [];
+        if (!allKnown(added)) {
+          throw new AppError(400, "INVALID", "This video is not available");
+        }
+        for (let tries = 0; tries < MAX_TRIES; tries += 1) {
+          const doc = await load(roomId);
+          if (doc.applied.includes(command.id)) return doc.rev;
+          const next = applyAction(doc, command) as QueueDoc;
+          if (next === doc) return doc.rev;
+          const rev = doc.rev + 1;
+          const applied = [...doc.applied, command.id].slice(-MAX_APPLIED);
+          if (!(await save({ ...next, rev, applied }))) continue;
+          announce({ rev, command, videos: videosOf(added) });
+          return rev;
+        }
+        throw new Error(`Could not save the queue of room ${roomId}`);
+      }),
+
+    /** Deletes a deleted room's queue. */
+    remove: (roomId: string) => inTurn(roomId, () => db.queues.deleteOne({ _id: roomId })),
+  };
+}

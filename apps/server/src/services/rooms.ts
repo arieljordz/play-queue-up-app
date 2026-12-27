@@ -9,6 +9,7 @@ import {
 import type { Db, RoomDoc } from "../db/db.js";
 import type { Live } from "../live/live.js";
 import type { Attempts } from "./attempts.js";
+import type { Queues } from "./queues.js";
 import { AppError, roomGone } from "./errors.js";
 import { hashSecret, secretMatches } from "./secrets.js";
 import type { Sessions } from "./sessions.js";
@@ -19,9 +20,9 @@ export const publicRoom = ({ _id, name, avatar }: RoomDoc): Room => ({ id: _id, 
 
 export type Rooms = ReturnType<typeof createRooms>;
 
-type Needs = { db: Db; sessions: Sessions; attempts: Attempts; live: Live };
+type Needs = { db: Db; sessions: Sessions; attempts: Attempts; queues: Queues; live: Live };
 
-export function createRooms({ db, sessions, attempts, live }: Needs) {
+export function createRooms({ db, sessions, attempts, queues, live }: Needs) {
   const inTurn = createTurns();
 
   return {
@@ -93,6 +94,7 @@ export function createRooms({ db, sessions, attempts, live }: Needs) {
       live.closeRoom(roomId, "deleted");
       await Promise.all([
         sessions.endAllInRoom(roomId),
+        queues.remove(roomId),
         db.attempts.deleteOne({ _id: `room:${roomId}` }),
       ]);
       if (deletedCount === 0) throw roomGone();

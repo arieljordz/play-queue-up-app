@@ -1,12 +1,15 @@
 import { QueryClientProvider } from "@tanstack/react-query";
+import { lazy, Suspense } from "react";
 import { BrowserRouter, Link, Navigate, Route, Routes } from "react-router";
-import AdminScreen from "../features/admin/AdminScreen";
 import EnterScreen from "../features/rooms/EnterScreen";
-import RoomScreen from "../features/rooms/RoomScreen";
 import RoomsScreen from "../features/rooms/RoomsScreen";
-import LiveTrial from "../features/trials/LiveTrial";
-import PlayerTrial from "../features/trials/PlayerTrial";
 import { queryClient } from "./api";
+
+// Loaded when opened, so the first screen appears sooner.
+const RoomScreen = lazy(() => import("../features/rooms/RoomScreen"));
+const AdminScreen = lazy(() => import("../features/admin/AdminScreen"));
+const LiveTrial = lazy(() => import("../features/trials/LiveTrial"));
+const PlayerTrial = lazy(() => import("../features/trials/PlayerTrial"));
 
 export default function App() {
   return (
@@ -23,15 +26,17 @@ export default function App() {
             </Link>
           </header>
           <main>
-            <Routes>
-              <Route path="/" element={<RoomsScreen />} />
-              <Route path="/enter/:id" element={<EnterScreen />} />
-              <Route path="/room" element={<RoomScreen />} />
-              <Route path="/admin" element={<AdminScreen />} />
-              <Route path="/trial/live" element={<LiveTrial />} />
-              <Route path="/trial/player" element={<PlayerTrial />} />
-              <Route path="*" element={<Navigate to="/" replace />} />
-            </Routes>
+            <Suspense fallback={<p role="status">Loading…</p>}>
+              <Routes>
+                <Route path="/" element={<RoomsScreen />} />
+                <Route path="/enter/:id" element={<EnterScreen />} />
+                <Route path="/room" element={<RoomScreen />} />
+                <Route path="/admin" element={<AdminScreen />} />
+                <Route path="/trial/live" element={<LiveTrial />} />
+                <Route path="/trial/player" element={<PlayerTrial />} />
+                <Route path="*" element={<Navigate to="/" replace />} />
+              </Routes>
+            </Suspense>
           </main>
         </div>
       </BrowserRouter>

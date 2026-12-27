@@ -4,10 +4,12 @@ import { useState } from "react";
 import { Navigate } from "react-router";
 import { api, queryClient } from "../../app/api";
 import { sessionQuery } from "../../app/queries";
+import { useRoom } from "../../live/roomStore";
 import { useRoomConnection } from "../../live/useRoomConnection";
 import Button from "../../ui/Button";
 import LoadProblem from "../../ui/LoadProblem";
 import Message from "../../ui/Message";
+import QueueView from "../queue/QueueView";
 import InviteDialog from "./InviteDialog";
 import RoomLabel from "./RoomLabel";
 import { devicesText } from "./text";
@@ -50,7 +52,9 @@ export default function RoomScreen() {
 type Props = { room: Room; onSignedOut: (reason: SignedOut["reason"]) => void };
 
 function OpenRoom({ room, onSignedOut }: Props) {
-  const { connected, devices } = useRoomConnection(room.id, onSignedOut);
+  useRoomConnection(room.id, onSignedOut);
+  const ready = useRoom((state) => state.ready);
+  const devices = useRoom((state) => state.devices);
   const [inviting, setInviting] = useState(false);
   const leave = useMutation({
     mutationFn: () => api("DELETE", "/session"),
@@ -65,7 +69,7 @@ function OpenRoom({ room, onSignedOut }: Props) {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="min-w-0">
           <RoomLabel room={room}>
-            <span role="status">{connected ? devicesText(devices) : "Connecting…"}</span>
+            <span role="status">{ready ? devicesText(devices) : "Connecting…"}</span>
           </RoomLabel>
         </h1>
         <div className="flex gap-2">
@@ -76,9 +80,7 @@ function OpenRoom({ room, onSignedOut }: Props) {
         </div>
       </div>
       {leave.error && <Message>{leave.error.message}</Message>}
-      <p className="rounded-xl bg-neutral-100 p-6 text-center dark:bg-neutral-900">
-        The queue is not built yet. It will be here.
-      </p>
+      <QueueView />
       {inviting && <InviteDialog room={room} onClose={() => setInviting(false)} />}
     </div>
   );

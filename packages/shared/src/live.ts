@@ -1,9 +1,36 @@
 // Live messages between a room's devices and the server.
-import type { Room } from "./rooms.js";
+import type { Queue, QueueCommand } from "./queue.js";
+import type { ErrorCode, Room } from "./rooms.js";
+import type { Video } from "./videos.js";
 
 export type RoomClosedReason = "pin-changed" | "deleted";
 
+/** Everything a device needs to show the room. */
+export type RoomSnapshot = {
+  /** Goes up by one with every change to the queue. */
+  rev: number;
+  queue: Queue;
+  /** Details of the queue's videos. */
+  videos: Video[];
+  /** Ids of the latest commands that are already part of this queue. */
+  applied: string[];
+};
+
+/** One change to the queue. Each device applies it to its own copy. */
+export type QueueApplied = {
+  rev: number;
+  command: QueueCommand;
+  /** Details of the videos it brings in. */
+  videos: Video[];
+};
+
+export type CommandReply =
+  { ok: true; rev: number } | { ok: false; code: ErrorCode; message: string };
+
 export type ServerToClient = {
+  /** Sent on connecting, and when asked for with room:resync. */
+  "room:snapshot": (snapshot: RoomSnapshot) => void;
+  "queue:applied": (change: QueueApplied) => void;
   /** How many devices are in the room. */
   "room:devices": (count: number) => void;
   /** The admin changed the name or avatar. */
@@ -12,7 +39,10 @@ export type ServerToClient = {
   "room:closed": (reason: RoomClosedReason) => void;
 };
 
-export type ClientToServer = Record<string, never>;
+export type ClientToServer = {
+  "room:command": (command: QueueCommand, reply: (result: CommandReply) => void) => void;
+  "room:resync": () => void;
+};
 
 /** Why a connection was refused (the error's message). */
 export type LiveRefusal = "SIGNED_OUT" | "UNAVAILABLE";

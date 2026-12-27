@@ -8,7 +8,7 @@ A design to build from. If something changes while building, update this file in
 | --- | --- | --- |
 | `videos` | YouTube video | `_id` (video ID), `title`, `channelTitle`, `thumbnailUrl`, `durationSec`, `playable`, `fetchedAt` |
 | `rooms` | room | `name`, `avatar`, `pinAuth`, `createdAt` |
-| `room_queues` | room | `rev`, `items: [{ queueId, videoId }]`, `isPaused`, `isRepeat`, `volume`, `isMuted`, `progress`, `player` |
+| `room_queues` | room | `rev`, `applied` (ids of the last 200 commands), `items: [{ queueId, videoId }]`, `isPaused`, `isRepeat`, `volume`, `isMuted`, `progress`, `player` |
 | `library` | room and video | `roomId`, `videoId`, `title`, `searchText`, `addedAt`, `isFavorite`, `lastPlayedAt` |
 | `playlists` | playlist | `roomId`, `name`, `videoIds`, `updatedAt` |
 | `sessions` | sign-in | hashed token, `kind` (room or admin), `roomId`, `secretId` (which PIN or password it was made with), `expiresAt` |
@@ -43,11 +43,11 @@ At start-up, and hourly while awake, the server refreshes videos not updated for
 
 A socket needs a valid room cookie and joins only that room.
 
-On connecting, or after `room:resync`, the server sends `room:snapshot`: the queue, its revision, the details of its videos, the current player and the device count.
+On connecting, or after `room:resync`, the server sends `room:snapshot`: the queue, its revision, the ids of the latest commands, the details of its videos and, from phase 3, the current player.
 
 ### Commands
 
-Each is answered with `{ ok: true, rev }` or `{ ok: false, code, message }`.
+Sent as `room:command`, each with its own `id`. A command whose id is among the room's latest is not carried out again, so sending one twice is safe. Each is answered with `{ ok: true, rev }` or `{ ok: false, code, message }`.
 
 | Command | Data | Rules |
 | --- | --- | --- |
@@ -59,11 +59,15 @@ Each is answered with `{ ok: true, rev }` or `{ ok: false, code, message }`.
 | `queue.clear` | | Q6 |
 | `queue.shuffle` | `seed` | Q6. The seed gives everyone the same order |
 | `queue.replace` | `items` | Y2 and its Undo |
-| `queue.insert` | `items`, `afterId` or null for the front | Undo of remove and clear |
+| `queue.insert` | `items`, `afterId` or null for the front | Undo of remove and clear. If the item before was played meanwhile, they come next |
 | `queue.reorder` | `queueIds` | Undo of shuffle. Unlisted items go last |
 | `playback.set` | any of `isPaused`, `isRepeat`, `volume`, `isMuted` | Q9 |
 
-A command about an item that is gone succeeds and changes nothing. The server accepts only video IDs it already has in `videos`; search and links put them there.
+A command about an item that is gone succeeds and changes nothing. Play now, Next, and adding to an empty queue also end a pause.
+
+The server accepts only video IDs it already has in `videos`; search and links put them there. Until phase 4 there is no `videos` collection, and it accepts the fixed list `TEST_VIDEOS`.
+
+A change that could not be sent for 30 seconds is given up, with a message, rather than surprising the room later.
 
 | Player message | Data |
 | --- | --- |
