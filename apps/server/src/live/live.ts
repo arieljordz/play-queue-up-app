@@ -22,7 +22,6 @@ import type { Players } from "../services/players.js";
 import type { Queues } from "../services/queues.js";
 import type { Sessions } from "../services/sessions.js";
 import type { Videos } from "../services/videos.js";
-import { addTrial } from "./trial.js";
 
 type SocketData = { roomId: string; sessionId: string };
 export type LiveServer = Server<ClientToServer, ServerToClient, Record<string, never>, SocketData>;
@@ -46,7 +45,6 @@ export function createLive(http: HttpServer, config: Config, needs: Needs) {
     allowRequest: (req, done) =>
       done(null, config.origin === null || originOf(req.headers) === config.origin),
   });
-  addTrial(io);
 
   /** Tabs of the same browser share a sign-in, and count as one device. */
   const countDevices = (roomId: string) => {

@@ -14,6 +14,8 @@ Button and field names may differ slightly from what Render shows.
 
 In Render: **New > Web Service**, then choose the repository.
 
+This one service is the whole app: it also serves the pages. Do not create a Static Site for the frontend. If the form asks for a Publish Directory, it is the wrong one; the right one asks for a Start Command.
+
 | Field | Value |
 | --- | --- |
 | Language | Node |
@@ -95,6 +97,7 @@ It refuses a database that has anything in it, so it never overwrites the live o
 
 | Problem | Likely cause |
 | --- | --- |
+| `Publish directory … does not exist`, or every page says `Not Found` | It was created as a Static Site. Delete it and create a Web Service |
 | Build cannot find `vite` or `tsc` | `--include=dev` is missing |
 | Build cannot find `@pqu/shared` | Root Directory is not empty |
 | Starts, but everything reports a database error | Atlas network access, or `MONGODB_URI` |

@@ -1,13 +1,11 @@
 import { writeFile } from "node:fs/promises";
 import path from "node:path";
-import type { TrialClientToServer, TrialServerToClient } from "@pqu/shared";
-import { io, type Socket } from "socket.io-client";
+import { io } from "socket.io-client";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { readConfig } from "../src/config.js";
 import { startServer } from "../src/server.js";
-import { ORIGIN, startTestServer } from "./helpers.js";
+import { ORIGIN, startTestServer, type Client } from "./helpers.js";
 
-type TrialClient = Socket<TrialServerToClient, TrialClientToServer>;
 let server: Awaited<ReturnType<typeof startTestServer>>;
 let base: string;
 
@@ -64,53 +62,48 @@ describe("pages", () => {
   });
 });
 
-describe("the trial connection", () => {
-  const connect = (origin?: string, url = base): TrialClient =>
-    io(`${url}/trial`, {
+describe("the live connection", () => {
+  let cookie: string;
+  beforeAll(async () => {
+    const browser = server.browser();
+    await browser.setUpAdmin();
+    await browser.enter((await browser.createRoom()).id);
+    cookie = browser.cookieHeader;
+  });
+  // Signed in to a room, so only the origin can be the reason for a refusal.
+  const connect = (origin?: string, url = base): Client =>
+    io(url, {
       path: "/api/live",
       transports: ["websocket"],
       forceNew: true,
       reconnectionDelay: 50,
-      extraHeaders: origin ? { origin } : {},
+      extraHeaders: { cookie, ...(origin && { origin }) },
     });
-  const hello = (client: TrialClient) =>
-    new Promise<{ instanceId: string }>((resolve) => client.once("server:hello", resolve));
-
-  it("passes a ping to the other device, not back to the sender", async () => {
-    const [a, b] = [connect(ORIGIN), connect(ORIGIN)];
-    await Promise.all([hello(a), hello(b)]);
-    let echoed = false;
-    a.on("trial:ping", () => (echoed = true));
-    const received = new Promise((resolve) => b.once("trial:ping", resolve));
-    expect(await a.emitWithAck("trial:ping", { deviceId: "aaaa", seq: 1 })).toEqual({ ok: true });
-    expect(await received).toEqual({ deviceId: "aaaa", seq: 1 });
-    expect(echoed).toBe(false);
-    expect(await a.emitWithAck("trial:ping", { deviceId: "<b>", seq: 1 })).toEqual({ ok: false });
-    a.disconnect();
-    b.disconnect();
-  });
+  const snapshot = (client: Client) =>
+    new Promise((resolve) => client.once("room:snapshot", resolve));
 
   it.each([
-    ["another site", "https://evil.example"],
-    ["no origin", undefined],
-  ])("refuses a connection from %s", async (_name, origin) => {
+    ["another site", "https://evil.example", "refused"],
+    ["no origin", undefined, "refused"],
+    ["the app itself", ORIGIN, "connected"],
+  ])("from %s", async (_name, origin, expected) => {
     const client = connect(origin);
     const result = await new Promise((resolve) => {
       client.once("connect", () => resolve("connected"));
       client.once("connect_error", () => resolve("refused"));
     });
     client.disconnect();
-    expect(result).toBe("refused");
+    expect(result).toBe(expected);
   });
 
-  it("reconnects by itself after a restart", async () => {
+  it("comes back by itself after a restart, with the queue", async () => {
     const first = await startServer(server.config);
     const client = connect(ORIGIN, `http://localhost:${first.port}`);
-    const before = await hello(client);
-    const again = hello(client);
+    await snapshot(client);
+    const again = snapshot(client);
     await first.close();
     const second = await startServer({ ...server.config, port: first.port });
-    expect((await again).instanceId).not.toBe(before.instanceId);
+    expect(await again).toMatchObject({ queue: { items: [] } });
     client.disconnect();
     await second.close();
   });

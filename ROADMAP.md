@@ -18,9 +18,9 @@ Each phase ends with something that works on Render. Finish a phase's "done when
 - [x] TypeScript, linting, tests, and automatic checks on every push
 - [x] The server serves the web app and `/api/health`
 - [x] `.env.example`
-- [ ] Deploy by hand with the [Render guide](docs/04-deploy-to-render.md), and correct the guide where needed
-- [ ] **Trial 1:** two devices exchange live messages on Render, also after a restart
-- [ ] **Trial 2:** a bare player plays three videos in a row in a background tab, and is tried on a real iPhone and Android phone
+- [x] Deploy by hand with the [Render guide](docs/04-deploy-to-render.md), and correct the guide where needed
+- [ ] **Trial 1:** two devices in a room follow each other on Render, also after a restart
+- [ ] **Trial 2:** the player plays three videos in a row in a background tab, and is tried on a real iPhone and Android phone
 
 **Done when** both trials have written [results](docs/trials.md). If one fails, change the design first.
 

@@ -13,8 +13,6 @@ const RoomScreen = lazy(() => import("../features/rooms/RoomScreen"));
 const AdminScreen = lazy(() => import("../features/admin/AdminScreen"));
 const AboutScreen = lazy(() => import("../features/about/AboutScreen"));
 const ShareScreen = lazy(() => import("../features/find/ShareScreen"));
-const LiveTrial = lazy(() => import("../features/trials/LiveTrial"));
-const PlayerTrial = lazy(() => import("../features/trials/PlayerTrial"));
 
 export default function App() {
   return (
@@ -30,8 +28,6 @@ export default function App() {
               <Route path="/admin" element={<AdminScreen />} />
               <Route path="/about" element={<AboutScreen />} />
               <Route path="/share" element={<ShareScreen />} />
-              <Route path="/trial/live" element={<LiveTrial />} />
-              <Route path="/trial/player" element={<PlayerTrial />} />
               <Route path="*" element={<Navigate to="/" replace />} />
             </Route>
           </Routes>
