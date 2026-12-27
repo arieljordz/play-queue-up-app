@@ -15,6 +15,7 @@ import RowMenu, { MoveAndRemove } from "../../ui/RowMenu";
 import SortableList from "../../ui/SortableList";
 import { addVideos, playVideos } from "../queue/addVideos";
 import VideoLabel, { videoTitle } from "../queue/VideoLabel";
+import Cover from "./Cover";
 import NameForm from "./NameForm";
 
 const keyOf = (video: Video) => video.id;
@@ -82,47 +83,58 @@ function Opened({ playlist: { id, name, videos } }: { playlist: Playlist }) {
   );
 
   return (
-    <>
-      <div className="flex items-center gap-1">
-        <h2 className="min-w-0 flex-1 text-lg font-semibold break-words">{name}</h2>
-        <IconButton icon={Pencil} label="Rename" onClick={() => setOpen("rename")} />
-        <IconButton
-          icon={Trash2}
-          label="Delete playlist"
-          className="text-accent-ink"
-          onClick={() => setOpen("delete")}
+    // On very wide screens the cover and buttons stay beside the list.
+    <div className="space-y-4 min-[100rem]:grid min-[100rem]:grid-cols-[18rem_minmax(0,1fr)] min-[100rem]:gap-8 min-[100rem]:space-y-0">
+      <div className="space-y-4 min-[100rem]:sticky min-[100rem]:top-4 min-[100rem]:self-start">
+        <div className="hidden overflow-hidden rounded-xl min-[100rem]:block">
+          <Cover urls={videos.slice(0, 4).map((video) => video.thumbnailUrl)} />
+        </div>
+        <div className="flex items-center gap-1">
+          <h2 className="min-w-0 flex-1 text-lg font-semibold break-words">{name}</h2>
+          <IconButton icon={Pencil} label="Rename" onClick={() => setOpen("rename")} />
+          <IconButton
+            icon={Trash2}
+            label="Delete playlist"
+            className="text-accent-ink"
+            onClick={() => setOpen("delete")}
+          />
+        </div>
+        <div className="flex flex-wrap gap-2">
+          <Button disabled={!ready || playable.length === 0} onClick={() => playVideos(playable)}>
+            Play
+          </Button>
+          <Button
+            look="plain"
+            disabled={!ready || playable.length === 0}
+            onClick={() => addVideos(playable)}
+          >
+            Add to queue
+          </Button>
+        </div>
+        <p className="text-sm text-muted">
+          {videos.length.toLocaleString("en")} {videos.length === 1 ? "video" : "videos"}
+        </p>
+      </div>
+      <div>
+        {videos.length === 0 && (
+          <Empty icon={ListMusic} title="This playlist is empty">
+            In{" "}
+            <Link to="/room/find" className="underline">
+              Find
+            </Link>
+            , press Select, tick videos, and choose “Add to playlist”.
+          </Empty>
+        )}
+        <SortableList
+          id="playlist"
+          items={videos}
+          keyOf={keyOf}
+          titleOf={videoTitle}
+          disabled={false}
+          onMove={move}
+          renderRow={row}
         />
       </div>
-      <div className="flex flex-wrap gap-2">
-        <Button disabled={!ready || playable.length === 0} onClick={() => playVideos(playable)}>
-          Play
-        </Button>
-        <Button
-          look="plain"
-          disabled={!ready || playable.length === 0}
-          onClick={() => addVideos(playable)}
-        >
-          Add to queue
-        </Button>
-      </div>
-      {videos.length === 0 && (
-        <Empty icon={ListMusic} title="This playlist is empty">
-          In{" "}
-          <Link to="/room/find" className="underline">
-            Find
-          </Link>
-          , press Select, tick videos, and choose “Add to playlist”.
-        </Empty>
-      )}
-      <SortableList
-        id="playlist"
-        items={videos}
-        keyOf={keyOf}
-        titleOf={videoTitle}
-        disabled={false}
-        onMove={move}
-        renderRow={row}
-      />
       {open === "rename" && (
         <Dialog title="Rename playlist" onClose={() => setOpen(null)}>
           <NameForm
@@ -142,7 +154,7 @@ function Opened({ playlist: { id, name, videos } }: { playlist: Playlist }) {
           </Button>
         </Dialog>
       )}
-    </>
+    </div>
   );
 }
 

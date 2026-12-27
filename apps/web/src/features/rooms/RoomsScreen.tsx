@@ -17,11 +17,11 @@ export default function RoomsScreen() {
   const notice = (useLocation().state as { notice?: string } | null)?.notice;
 
   return (
-    <div className="space-y-4">
+    <div data-roomy className="space-y-4">
       <h1 className="text-2xl font-bold">Choose a room</h1>
       {notice && <Message look="info">{notice}</Message>}
       {rooms.data ? (
-        <ul className="grid grid-cols-2 gap-4 sm:grid-cols-3">
+        <ul className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4 lg:gap-6">
           {rooms.data.map((room) => (
             <li key={room.id}>
               <Link to={`/enter/${room.id}`} className="group block rounded-xl text-center">

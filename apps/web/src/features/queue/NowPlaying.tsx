@@ -24,7 +24,10 @@ export default function NowPlaying() {
     >
       {item ? (
         <div className="flex items-start gap-3">
-          <VideoPicture video={video} className="w-24 min-[22rem]:w-28 sm:w-32" />
+          <VideoPicture
+            video={video}
+            className="w-24 min-[22rem]:w-28 sm:w-32 min-[100rem]:in-data-wide:w-52"
+          />
           <div className="min-w-0 flex-1">
             <h2
               id="now-playing"
@@ -33,7 +36,7 @@ export default function NowPlaying() {
               {isMoving && <Bars />}
               {isPaused ? "Paused" : "Now playing"}
             </h2>
-            <p className="line-clamp-3 font-semibold wrap-anywhere">
+            <p className="line-clamp-3 font-semibold wrap-anywhere min-[100rem]:in-data-wide:text-lg">
               {video ? videoTitle(video) : "Loading…"}
             </p>
             {video && <p className="truncate text-sm text-muted">{videoDetails(video)}</p>}

@@ -9,6 +9,7 @@ import Button from "../../ui/Button";
 import Dialog from "../../ui/Dialog";
 import Empty from "../../ui/Empty";
 import LoadProblem from "../../ui/LoadProblem";
+import Cover from "./Cover";
 import NameForm from "./NameForm";
 import OnePlaylist from "./OnePlaylist";
 
@@ -16,31 +17,6 @@ import OnePlaylist from "./OnePlaylist";
 export default function PlaylistsView() {
   const { id } = useParams();
   return id ? <OnePlaylist key={id} id={id} /> : <AllPlaylists />;
-}
-
-/** Four pictures, or one when there are fewer. */
-function Cover({ urls }: { urls: string[] }) {
-  if (urls.length === 0) {
-    return (
-      <span className="flex aspect-video items-center justify-center bg-raised text-muted">
-        <ListMusic aria-hidden className="size-8" />
-      </span>
-    );
-  }
-  const shown = urls.length < 4 ? urls.slice(0, 1) : urls;
-  return (
-    <span className={`grid aspect-video bg-raised ${shown.length > 1 ? "grid-cols-2" : ""}`}>
-      {shown.map((url) => (
-        <img
-          key={url}
-          src={url}
-          alt=""
-          loading="lazy"
-          className="aspect-video w-full object-cover"
-        />
-      ))}
-    </span>
-  );
 }
 
 function AllPlaylists() {
@@ -67,7 +43,7 @@ function AllPlaylists() {
           Make one here, or select videos in Find and add them to a playlist.
         </Empty>
       )}
-      <ul className="grid grid-cols-2 gap-4 sm:grid-cols-3">
+      <ul className="grid grid-cols-2 gap-4 sm:grid-cols-3 xl:grid-cols-[repeat(auto-fill,minmax(14rem,1fr))]">
         {data.map(({ id, name, count, thumbnailUrls }) => (
           <li key={id}>
             <Link

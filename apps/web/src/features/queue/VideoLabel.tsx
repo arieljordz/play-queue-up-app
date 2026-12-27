@@ -39,7 +39,7 @@ type Props = {
 export default function VideoLabel({ video, addedBy, play }: Props) {
   const title = video ? videoTitle(video) : "Loading…";
   const details = video && videoDetails(video);
-  const picture = <VideoPicture video={video} className="w-20" />;
+  const picture = <VideoPicture video={video} className="w-20 min-[100rem]:w-28" />;
   return (
     <span className="flex min-w-0 flex-1 items-center gap-3">
       {play ? (

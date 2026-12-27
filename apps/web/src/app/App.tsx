@@ -1,5 +1,5 @@
 import { QueryClientProvider } from "@tanstack/react-query";
-import { lazy, Suspense, useEffect, useRef } from "react";
+import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import { BrowserRouter, Link, Navigate, Outlet, Route, Routes, useLocation } from "react-router";
 import EnterScreen from "../features/rooms/EnterScreen";
 import RoomsScreen from "../features/rooms/RoomsScreen";
@@ -41,6 +41,8 @@ export default function App() {
 /** Every page but the full player. */
 function Layout() {
   const main = useRef<HTMLElement>(null);
+  // Where a wide room puts its name and buttons, instead of in a second row.
+  const [slot, setSlot] = useState<HTMLElement | null>(null);
   const { pathname } = useLocation();
   // The link that was pressed may be gone. Without this, a keyboard or screen reader
   // would start again at the top.
@@ -49,8 +51,8 @@ function Layout() {
   }, [pathname]);
 
   return (
-    <div className="mx-auto max-w-2xl space-y-4 p-4 sm:space-y-6 max-lg:has-data-wide:pb-[calc(11rem+env(safe-area-inset-bottom))] lg:has-data-wide:max-w-6xl lg:has-data-wide:pb-20">
-      <header className="flex items-center justify-between">
+    <div className="mx-auto max-w-2xl space-y-4 p-4 sm:space-y-6 max-lg:has-data-wide:pb-[calc(11rem+env(safe-area-inset-bottom))] lg:has-data-roomy:max-w-6xl lg:has-data-wide:max-w-[150rem] lg:has-data-wide:pb-20 xl:has-data-wide:px-8">
+      <header className="flex items-center justify-between lg:gap-6">
         <Link
           to="/"
           className="flex min-h-11 items-center gap-1.5 font-bold whitespace-nowrap sm:gap-2 sm:text-lg"
@@ -58,6 +60,7 @@ function Layout() {
           <img src="/icon.svg" alt="" className="size-7 sm:size-8" />
           Play Queue Up
         </Link>
+        <div ref={setSlot} className="min-w-0 flex-1 empty:hidden" />
         <span className="flex items-center">
           <MyNameButton />
           <ThemeButton />
@@ -69,7 +72,7 @@ function Layout() {
       <Notices />
       <main ref={main} tabIndex={-1} className="outline-none">
         <Suspense fallback={<p role="status">Loading…</p>}>
-          <Outlet />
+          <Outlet context={slot} />
         </Suspense>
       </main>
       <footer className="text-sm">

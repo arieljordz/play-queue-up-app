@@ -93,7 +93,7 @@ One box does everything. How it works is in [architecture](02-architecture.md#fi
 - **T4** Usable with a keyboard and screen reader, including reordering. Whatever dragging does can also be done with taps.
 - **T5** The colors of the old app, as shared names in `apps/web/src/index.css`. Red marks what is active, playing or focused. Solid red buttons are only for confirming something destructive.
 - **T6** On phones, Find and Playlists show the playing video above the tabs, with pause and next.
-- **T7** On wide screens the queue stays in view while the library scrolls.
+- **T7** On wide screens the queue stays in view while the library scrolls. The room uses the full width, with videos as tiles once there is room for them.
 
 ## Left out on purpose
 

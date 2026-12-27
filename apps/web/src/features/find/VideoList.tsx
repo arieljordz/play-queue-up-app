@@ -3,8 +3,9 @@ import { Plus } from "lucide-react";
 import type { ReactNode } from "react";
 import { useRoom } from "../../live/roomStore";
 import IconButton from "../../ui/IconButton";
+import { useIsRoomy } from "../../ui/useIsWide";
 import { addVideos } from "../queue/addVideos";
-import VideoLabel, { videoTitle } from "../queue/VideoLabel";
+import VideoLabel, { videoDetails, VideoPicture, videoTitle } from "../queue/VideoLabel";
 import type { Selection } from "./useSelection";
 
 type Props<T> = {
@@ -14,41 +15,86 @@ type Props<T> = {
   actions?: (video: T) => ReactNode;
 };
 
-/** Videos to add to the queue, or to tick. */
+/** Videos to add to the queue, or to tick: rows, or tiles where there is room (T7). */
 export default function VideoList<T extends Video>({ videos, selection, actions }: Props<T>) {
   const ready = useRoom((state) => state.ready);
+  const isRoomy = useIsRoomy();
+  const Item = isRoomy ? Tile : Row;
   return (
-    <ul>
+    <ul
+      className={isRoomy ? "-mx-2 grid grid-cols-[repeat(auto-fill,minmax(14rem,1fr))] gap-1" : ""}
+    >
       {videos.map((video) => (
-        // The browser skips drawing rows that are out of view, so long lists stay fast.
+        // The browser skips drawing what is out of view, so long lists stay fast.
         <li
           key={video.id}
-          className="[contain-intrinsic-size:auto_3.5rem] [content-visibility:auto]"
+          className={`[content-visibility:auto] ${isRoomy ? "[contain-intrinsic-size:auto_15rem]" : "[contain-intrinsic-size:auto_3.5rem]"}`}
         >
           {selection.ids ? (
-            <label className="flex min-h-14 cursor-pointer items-center gap-3 py-1">
-              <input
-                type="checkbox"
-                checked={selection.ids.has(video.id)}
-                onChange={() => selection.toggle(video.id)}
-                className="size-5 shrink-0 accent-accent"
-              />
-              <VideoLabel video={video} />
-            </label>
+            <Item
+              video={video}
+              tick={
+                <input
+                  type="checkbox"
+                  checked={selection.ids.has(video.id)}
+                  onChange={() => selection.toggle(video.id)}
+                  className="size-5 shrink-0 accent-accent"
+                />
+              }
+            />
           ) : (
-            <div className="flex min-h-14 items-center gap-1 py-1">
-              <VideoLabel video={video} />
-              {actions?.(video)}
-              <IconButton
-                icon={Plus}
-                label={`Add ${videoTitle(video)} to the queue`}
-                disabled={!ready || !video.playable}
-                onClick={() => addVideos([video])}
-              />
-            </div>
+            <Item
+              video={video}
+              buttons={
+                <>
+                  {actions?.(video)}
+                  <IconButton
+                    icon={Plus}
+                    label={`Add ${videoTitle(video)} to the queue`}
+                    disabled={!ready || !video.playable}
+                    onClick={() => addVideos([video])}
+                  />
+                </>
+              }
+            />
           )}
         </li>
       ))}
     </ul>
+  );
+}
+
+/** With a tick, all of it can be pressed to tick it. */
+type ItemProps = { video: Video; tick?: ReactNode; buttons?: ReactNode };
+
+function Row({ video, tick, buttons }: ItemProps) {
+  const Box = tick ? "label" : "div";
+  return (
+    <Box className={`flex min-h-14 items-center py-1 ${tick ? "cursor-pointer gap-3" : "gap-1"}`}>
+      {tick}
+      <VideoLabel video={video} />
+      {buttons}
+    </Box>
+  );
+}
+
+function Tile({ video, tick, buttons }: ItemProps) {
+  const Box = tick ? "label" : "div";
+  return (
+    <Box
+      className={`relative flex h-full flex-col rounded-xl p-2 hover:bg-hover ${tick ? "cursor-pointer has-checked:bg-accent-soft" : ""}`}
+    >
+      <VideoPicture video={video} className="w-full rounded-lg!" />
+      {tick && (
+        <span className="absolute top-3.5 left-3.5 flex rounded-md bg-surface p-1.5">{tick}</span>
+      )}
+      <span className="mt-2 line-clamp-2 text-sm font-medium wrap-anywhere" title={video.title}>
+        {videoTitle(video)}
+      </span>
+      <span className="mt-auto flex min-h-11 items-center">
+        <span className="min-w-0 flex-1 truncate text-xs text-muted">{videoDetails(video)}</span>
+        {buttons}
+      </span>
+    </Box>
   );
 }

@@ -2,12 +2,12 @@ import type { Room } from "@pqu/shared";
 import { useMutation } from "@tanstack/react-query";
 import { ListMusic, ListVideo, LogOut, QrCode, Search, type LucideIcon } from "lucide-react";
 import { useState } from "react";
-import { Link, useParams } from "react-router";
+import { createPortal } from "react-dom";
+import { Link, useOutletContext, useParams } from "react-router";
 import { api, queryClient } from "../../app/api";
 import { sessionQuery } from "../../app/queries";
-import { useRoom } from "../../live/roomStore";
+import { showToast, useRoom } from "../../live/roomStore";
 import Button from "../../ui/Button";
-import Message from "../../ui/Message";
 import { useIsWide } from "../../ui/useIsWide";
 import { useTitle } from "../../ui/useTitle";
 import FindView from "../find/FindView";
@@ -40,6 +40,7 @@ const TABS: Tab[] = [
  */
 function OpenRoom({ room }: { room: Room }) {
   const isWide = useIsWide();
+  const slot = useOutletContext<HTMLElement | null>();
   const { tab: wanted } = useParams();
   const asked = TABS.find(({ name }) => name === wanted)?.name ?? "queue";
   const tab = isWide && asked === "queue" ? "find" : asked;
@@ -51,12 +52,12 @@ function OpenRoom({ room }: { room: Room }) {
     <div
       // Tells the page around it to be wide.
       data-wide
-      className="flex flex-col gap-4 sm:gap-6 lg:grid lg:grid-cols-[minmax(0,1fr)_26rem] lg:gap-x-8 lg:gap-y-6"
+      className="flex flex-col gap-4 sm:gap-6 lg:grid lg:grid-cols-[minmax(0,1fr)_var(--side)] lg:gap-x-8 lg:gap-y-6"
     >
-      <Header room={room} />
+      {isWide && slot ? createPortal(<Header room={room} />, slot) : <Header room={room} />}
 
       {/* On wide screens it stays in view while the library scrolls, and scrolls by itself. */}
-      <div className="contents lg:sticky lg:top-4 lg:col-start-2 lg:row-start-2 lg:-m-1.5 lg:block lg:max-h-[calc(100dvh-2rem)] lg:space-y-6 lg:self-start lg:overflow-y-auto lg:p-1.5 lg:[scrollbar-width:thin]">
+      <div className="contents lg:sticky lg:top-4 lg:col-start-2 lg:row-start-1 lg:-m-1.5 lg:block lg:max-h-[calc(100dvh-2rem)] lg:space-y-6 lg:self-start lg:overflow-y-auto lg:p-1.5 lg:[scrollbar-color:var(--line)_transparent] lg:[scrollbar-width:thin]">
         {playing ? (
           // Stays in view while the list scrolls: YouTube asks for a visible player.
           <section
@@ -82,7 +83,7 @@ function OpenRoom({ room }: { room: Room }) {
         {(isWide || tab === "queue") && <QueueView />}
       </div>
 
-      <div className="contents lg:col-start-1 lg:row-start-2 lg:block lg:min-w-0 lg:space-y-6">
+      <div className="contents lg:col-start-1 lg:row-start-1 lg:block lg:min-w-0 lg:space-y-6">
         <nav
           aria-label="Room"
           className="fixed inset-x-0 bottom-0 z-10 flex border-t border-line bg-page pb-[env(safe-area-inset-bottom)] lg:static lg:gap-1 lg:border-t-0 lg:border-b lg:pb-0"
@@ -105,7 +106,7 @@ function OpenRoom({ room }: { room: Room }) {
       {/* Above the tabs. Lets taps through where it is empty. */}
       <div className="pointer-events-none fixed inset-x-0 bottom-[calc(3.5rem+env(safe-area-inset-bottom))] z-10 lg:bottom-0 max-lg:short:bottom-[calc(2.75rem+env(safe-area-inset-bottom))]">
         {/* Beside the queue on wide screens, and beside the video on a phone on its side (P10). */}
-        <div className="mx-auto max-w-2xl px-4 pb-3 lg:max-w-6xl lg:pr-[30rem] max-lg:short:pl-[23.75rem]">
+        <div className="mx-auto max-w-2xl px-4 pb-3 lg:max-w-[150rem] lg:pr-[calc(var(--side)+3rem)] xl:pr-[calc(var(--side)+4rem)] xl:pl-8 max-lg:short:pl-[23.75rem]">
           <ToastBar />
         </div>
         {!isWide && tab !== "queue" && <MiniPlayer />}
@@ -124,10 +125,11 @@ function Header({ room }: { room: Room }) {
       queryClient.setQueryData(sessionQuery.queryKey, null);
       void queryClient.invalidateQueries({ queryKey: ["rooms"] });
     },
+    onError: (error) => showToast(error.message),
   });
   return (
-    <div className="space-y-3 lg:col-span-2">
-      <div className="flex items-center justify-between gap-3">
+    <>
+      <div className="flex items-center justify-between gap-3 lg:border-l lg:border-line lg:pl-6">
         <h1 className="min-w-0">
           <RoomLabel room={room}>
             <span role="status">{ready ? devicesText(devices) : "Connecting…"}</span>
@@ -154,8 +156,7 @@ function Header({ room }: { room: Room }) {
           </Button>
         </div>
       </div>
-      {leave.error && <Message>{leave.error.message}</Message>}
       {inviting && <InviteDialog room={room} onClose={() => setInviting(false)} />}
-    </div>
+    </>
   );
 }

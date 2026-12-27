@@ -96,6 +96,21 @@ body {
   @apply bg-page text-ink;
 }
 
+/* How wide the queue is, beside the library. */
+:root {
+  --side: 26rem;
+}
+@media (width >= 80rem) {
+  :root {
+    --side: 30rem;
+  }
+}
+@media (width >= 100rem) {
+  :root {
+    --side: 36rem;
+  }
+}
+
 /* What can be pressed looks like it, and answers at once. */
 a,
 button,
