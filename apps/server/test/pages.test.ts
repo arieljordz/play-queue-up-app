@@ -1,49 +1,19 @@
-import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
-import { tmpdir } from "node:os";
-import path from "node:path";
-import type { ClientToServer, ServerHello, ServerToClient } from "@pqu/shared";
+import type { TrialClientToServer, TrialServerToClient } from "@pqu/shared";
 import { io, type Socket } from "socket.io-client";
-import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
-import { readConfig, type Config } from "../src/config.js";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { readConfig } from "../src/config.js";
 import { startServer } from "../src/server.js";
+import { ORIGIN, startTestServer } from "./helpers.js";
 
-const ORIGIN = "https://queue.example";
-type Client = Socket<ServerToClient, ClientToServer>;
-
-let webDir: string;
-let config: Config;
-let server: Awaited<ReturnType<typeof startServer>>;
+type TrialClient = Socket<TrialServerToClient, TrialClientToServer>;
+let server: Awaited<ReturnType<typeof startTestServer>>;
 let base: string;
-const clients: Client[] = [];
 
 beforeAll(async () => {
-  webDir = await mkdtemp(path.join(tmpdir(), "pqu-web-"));
-  await mkdir(path.join(webDir, "assets"));
-  await writeFile(path.join(webDir, "index.html"), "<title>app</title>");
-  await writeFile(path.join(webDir, "assets", "a.js"), "1");
-  config = { port: 0, production: true, origin: ORIGIN, webDir };
-  server = await startServer(config);
-  base = `http://localhost:${server.port}`;
+  server = await startTestServer({ production: true });
+  base = server.base;
 });
-afterEach(() => clients.splice(0).forEach((c) => c.disconnect()));
-afterAll(async () => {
-  await server.close();
-  await rm(webDir, { recursive: true });
-});
-
-function connect(origin?: string, transports = ["websocket"]): Client {
-  const client: Client = io(base, {
-    path: "/api/live",
-    transports,
-    forceNew: true,
-    reconnectionDelay: 50,
-    extraHeaders: origin ? { origin } : {},
-  });
-  clients.push(client);
-  return client;
-}
-const hello = (client: Client) =>
-  new Promise<ServerHello>((resolve) => client.once("server:hello", resolve));
+afterAll(() => server.stop());
 
 describe("pages", () => {
   it("answers the health check", async () => {
@@ -70,13 +40,34 @@ describe("pages", () => {
     expect(await res.json()).toMatchObject({ error: { code: "NOT_FOUND" } });
   });
 
+  it("answers a broken body with a JSON error", async () => {
+    const res = await fetch(`${base}/api/session`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: "{",
+    });
+    expect(res.status).toBe(400);
+    expect(await res.json()).toMatchObject({ error: { code: "INVALID" } });
+  });
+
   it("sends the referrer YouTube's player needs", async () => {
     const res = await fetch(base);
     expect(res.headers.get("referrer-policy")).toBe("strict-origin-when-cross-origin");
   });
 });
 
-describe("live connection", () => {
+describe("the trial connection", () => {
+  const connect = (origin?: string, url = base): TrialClient =>
+    io(`${url}/trial`, {
+      path: "/api/live",
+      transports: ["websocket"],
+      forceNew: true,
+      reconnectionDelay: 50,
+      extraHeaders: origin ? { origin } : {},
+    });
+  const hello = (client: TrialClient) =>
+    new Promise<{ instanceId: string }>((resolve) => client.once("server:hello", resolve));
+
   it("passes a ping to the other device, not back to the sender", async () => {
     const [a, b] = [connect(ORIGIN), connect(ORIGIN)];
     await Promise.all([hello(a), hello(b)]);
@@ -86,12 +77,9 @@ describe("live connection", () => {
     expect(await a.emitWithAck("trial:ping", { deviceId: "aaaa", seq: 1 })).toEqual({ ok: true });
     expect(await received).toEqual({ deviceId: "aaaa", seq: 1 });
     expect(echoed).toBe(false);
-  });
-
-  it("refuses a malformed ping", async () => {
-    const a = connect(ORIGIN);
-    await hello(a);
     expect(await a.emitWithAck("trial:ping", { deviceId: "<b>", seq: 1 })).toEqual({ ok: false });
+    a.disconnect();
+    b.disconnect();
   });
 
   it.each([
@@ -99,27 +87,21 @@ describe("live connection", () => {
     ["no origin", undefined],
   ])("refuses a connection from %s", async (_name, origin) => {
     const client = connect(origin);
-    const outcome = await new Promise((resolve) => {
+    const result = await new Promise((resolve) => {
       client.once("connect", () => resolve("connected"));
       client.once("connect_error", () => resolve("refused"));
     });
-    expect(outcome).toBe("refused");
+    client.disconnect();
+    expect(result).toBe("refused");
   });
 
   it("reconnects by itself after a restart", async () => {
-    const first = await startServer(config);
-    const client: Client = io(`http://localhost:${first.port}`, {
-      path: "/api/live",
-      transports: ["websocket"],
-      forceNew: true,
-      reconnectionDelay: 50,
-      extraHeaders: { origin: ORIGIN },
-    });
-    clients.push(client);
+    const first = await startServer(server.config);
+    const client = connect(ORIGIN, `http://localhost:${first.port}`);
     const before = await hello(client);
     const again = hello(client);
     await first.close();
-    const second = await startServer({ ...config, port: first.port });
+    const second = await startServer({ ...server.config, port: first.port });
     expect((await again).instanceId).not.toBe(before.instanceId);
     client.disconnect();
     await second.close();
@@ -127,11 +109,20 @@ describe("live connection", () => {
 });
 
 describe("readConfig", () => {
-  it("needs an address in production", () => {
-    expect(() => readConfig({ NODE_ENV: "production" })).toThrow("APP_ORIGIN");
+  const env = {
+    NODE_ENV: "production",
+    RENDER_EXTERNAL_URL: "https://a.onrender.com",
+    MONGODB_URI: "mongodb://db",
+  };
+  it("needs an address and a database in production", () => {
+    expect(() => readConfig({ ...env, RENDER_EXTERNAL_URL: "" })).toThrow("APP_ORIGIN");
+    expect(() => readConfig({ ...env, MONGODB_URI: "" })).toThrow("MONGODB_URI");
+  });
+  it("follows PORT in production only", () => {
+    expect(readConfig({ ...env, PORT: "10000" }).port).toBe(10000);
+    expect(readConfig({ PORT: "5173" }).port).toBe(3001);
   });
   it("prefers APP_ORIGIN over Render's address, without a final slash", () => {
-    const env = { NODE_ENV: "production", RENDER_EXTERNAL_URL: "https://a.onrender.com" };
     expect(readConfig(env).origin).toBe("https://a.onrender.com");
     expect(readConfig({ ...env, APP_ORIGIN: "https://b.example/" }).origin).toBe(
       "https://b.example",

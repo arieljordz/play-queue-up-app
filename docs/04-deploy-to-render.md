@@ -30,27 +30,35 @@ In Render: **New > Web Service**, then choose the repository.
 
 ## 3. Environment variables
 
-**For phase 0, only `NODE_ENV` is needed.** MongoDB, YouTube and the setup code come with later phases.
+**Local development and the live site share one database.** Rooms, PINs and the admin password are the same in both, and deleting a room locally deletes it on the live site. The automated tests are separate: they use a temporary database.
+
+`YOUTUBE_API_KEY` is not used until phase 4. The service does not start without `MONGODB_URI`.
 
 | Name | Value |
 | --- | --- |
 | `NODE_ENV` | `production` |
-| `MONGODB_URI` | From Atlas |
-| `MONGODB_DB` | `play-queue-up` |
+| `MONGODB_URI` | The same as in the local `.env` |
+| `MONGODB_DB` | `play-queue-up-db` |
 | `YOUTUBE_API_KEY` | The key from step 1 |
-| `ADMIN_SETUP_CODE` | A long random text |
+| `ADMIN_SETUP_CODE` | Leave out when the database already has an admin password. Otherwise a long random text |
 | `APP_ORIGIN` | Only with your own domain: its address, such as `https://queue.example.com`. Otherwise leave it out, and the service uses its `onrender.com` address |
 
 Do not set `PORT`; Render does.
 
 ## 4. First deploy
 
-In phase 0, deploy and then follow the [trials](trials.md). The steps below apply from phase 1.
-
 1. Deploy, and wait for the health check to pass.
-2. Open the site's admin page, enter the setup code, and choose the admin password.
-3. Remove `ADMIN_SETUP_CODE` from Render.
-4. Create a room, enter it on two devices, and play a video.
+2. Open the site's admin page and sign in. With a new database, enter the setup code and choose the admin password first.
+3. Remove `ADMIN_SETUP_CODE` from Render, if you set it.
+4. Create a room and enter it on two devices. Both should show "2 devices".
+5. Check that visitors cannot fake their address. Run this with your site's address:
+
+   ```
+   curl.exe -H "CF-Connecting-IP: 1.2.3.4" https://your-name.onrender.com/api/address
+   ```
+
+   It should be refused or show your real address. If it shows `1.2.3.4`, the limit of 25 tries per address can be avoided. The limit of five per room still works.
+6. Follow the [trials](trials.md).
 
 ## Later deploys
 

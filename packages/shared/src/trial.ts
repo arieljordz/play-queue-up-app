@@ -11,12 +11,12 @@ export type TrialPing = z.infer<typeof trialPing>;
 /** Sent on every connection, so a device can tell when it reached a restarted server. */
 export type ServerHello = { instanceId: string; startedAt: number };
 
-export type ServerToClient = {
+export type TrialServerToClient = {
   "server:hello": (hello: ServerHello) => void;
   "trial:devices": (count: number) => void;
   "trial:ping": (ping: TrialPing) => void;
 };
 
-export type ClientToServer = {
+export type TrialClientToServer = {
   "trial:ping": (ping: TrialPing, reply: (result: { ok: boolean }) => void) => void;
 };

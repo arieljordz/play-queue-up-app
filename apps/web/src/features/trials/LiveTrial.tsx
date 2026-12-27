@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import type { ServerHello, TrialPing } from "@pqu/shared";
-import { socket } from "../../live/socket";
+import { trialSocket as socket } from "../../live/socket";
 import Button from "../../ui/Button";
 import TrialLog from "./TrialLog";
 import { useLog } from "./useLog";

@@ -2,7 +2,7 @@
 
 Shared rooms where people line up YouTube videos from their phones and play them on one screen.
 
-**Status: phase 0.** The empty app and its two trial pages work locally. See the [roadmap](ROADMAP.md) and the [trial results](docs/trials.md).
+**Status: phase 1.** Rooms, PINs and the admin page work locally. There is no queue or player yet. The [trials](docs/trials.md) on Render and on phones are still open. See the [roadmap](ROADMAP.md).
 
 This is a new app. It takes its idea from `yt-queue-app`, but shares no code, data or accounts with it.
 
@@ -18,14 +18,16 @@ This is a new app. It takes its idea from `yt-queue-app`, but shares no code, da
 
 ## Run it
 
-Needs Node 22.12 or newer, below 25.
+Needs Node 22.12 or newer, below 25, and MongoDB on this computer or an address in `.env`. Copy `.env.example` to `.env` and choose an `ADMIN_SETUP_CODE`.
 
 ```
 npm install
 npm run dev
 ```
 
-Open http://localhost:5173. `npm test`, `npm run lint`, `npm run typecheck` and `npm run build` are the same checks GitHub runs on every push.
+Open http://localhost:5173. `npm test`, `npm run lint`, `npm run typecheck` and `npm run build` are the same checks GitHub runs on every push. The tests use their own temporary MongoDB, downloaded on the first run.
+
+If a tool reports `Cannot find native binding` after a package was added, delete `node_modules` and `package-lock.json` and run `npm install` again. It is a [bug in npm](https://github.com/npm/cli/issues/4828).
 
 ## In short
 

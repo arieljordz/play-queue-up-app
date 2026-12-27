@@ -2,10 +2,10 @@ import path from "node:path";
 import express, { type ErrorRequestHandler } from "express";
 import helmet from "helmet";
 import type { Config } from "../config.js";
+import { AppError } from "../services/errors.js";
+import { createApi, type Services } from "./api.js";
 
-const error = (code: string, message: string) => ({ error: { code, message } });
-
-export function createApp(config: Config) {
+export function createApp(config: Config, services: Services) {
   const app = express();
 
   app.use(
@@ -26,14 +26,7 @@ export function createApp(config: Config) {
     }),
   );
 
-  // Answers without the database, so a database problem does not restart the service.
-  app.get("/api/health", (_req, res) => {
-    res.set("Cache-Control", "no-store").json({ ok: true });
-  });
-
-  app.use("/api", (_req, res) => {
-    res.status(404).json(error("NOT_FOUND", "Not found"));
-  });
+  app.use("/api", createApi(config, services));
 
   // Files in assets/ have their content's hash in the name, so they never change.
   app.use(
@@ -52,16 +45,21 @@ export function createApp(config: Config) {
   });
 
   const onError: ErrorRequestHandler = (err, _req, res, next) => {
-    const status = Number(err?.status) || 500;
-    if (status >= 500) console.error(err);
+    const known = toAppError(err);
+    if (known.status >= 500) console.error(err);
     if (res.headersSent) return next(err);
-    res
-      .status(status)
-      .json(
-        status === 404 ? error("NOT_FOUND", "Not found") : error("SERVER_ERROR", "Server error"),
-      );
+    res.status(known.status).json(known.toBody());
   };
   app.use(onError);
 
   return app;
+}
+
+function toAppError(err: unknown) {
+  if (err instanceof AppError) return err;
+  const status = Number((err as { status?: unknown } | null)?.status);
+  if (status === 404) return new AppError(404, "NOT_FOUND", "Not found");
+  // A body that is not JSON, or too big.
+  if (status >= 400 && status < 500) return new AppError(status, "INVALID", "Invalid request");
+  return new AppError(500, "SERVER_ERROR", "Something went wrong. Try again in a moment.");
 }

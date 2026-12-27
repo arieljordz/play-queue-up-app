@@ -26,11 +26,11 @@ Each phase ends with something that works on Render. Finish a phase's "done when
 
 ## Phase 1: Rooms
 
-- [ ] Database connection and indexes
-- [ ] Admin setup, sign-in, password change (A1, A3)
-- [ ] Manage rooms (A2)
-- [ ] Room list, PIN entry, sessions, invite (R1, R2, R4, R5)
-- [ ] Attempt limits and signing devices out (R3, R6)
+- [x] Database connection and indexes
+- [x] Admin setup, sign-in, password change (A1, A3)
+- [x] Manage rooms (A2)
+- [x] Room list, PIN entry, sessions, invite (R1, R2, R4, R5)
+- [x] Attempt limits and signing devices out (R3, R6)
 
 **Done when** 50 wrong PINs sent at once lock the room, and changing a PIN signs a second device out at once.
 

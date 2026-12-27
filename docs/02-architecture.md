@@ -67,7 +67,7 @@ play-queue-up-app/
 | Database | MongoDB, official driver | Fits the data; Atlas has a free plan |
 | Tests | Vitest, Playwright | Rules and server, then real multi-device flows |
 
-TypeScript stays on 6.0 until `typescript-eslint` supports 7, and React Router on 7 because 8 needs a newer Node.
+TypeScript stays on 6.0 until `typescript-eslint` supports 7, and React Router and the MongoDB driver on 7 because 8 needs a newer Node.
 
 ## Live queue
 
@@ -125,6 +125,9 @@ If 100 searches is still too few, Google accepts requests for more.
 
 - Sessions are `HttpOnly`, `Secure`, `SameSite=Lax` cookies backed by hashed tokens. The socket uses the same cookie and checks the origin.
 - Wrong-PIN counters are updated atomically, so many guesses at once are all counted.
+- Guesses at the same secret are checked one after another, so many at once cannot all be checked before the first is counted. This relies on running a single server.
+- A sign-in belongs to the PIN or password it was made with. Changing that ends it at once.
+- The visitor's address comes from the `CF-Connecting-IP` header on Render, which is not documented there, so it is checked after the first deploy. The limit of five tries per room works without it.
 - PINs and the password are hashed with asynchronous `scrypt`.
 - No endpoint returns the whole database.
 - `.env` files are never committed. Only `.env.example` is, without values.

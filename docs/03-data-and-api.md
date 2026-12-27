@@ -11,7 +11,7 @@ A design to build from. If something changes while building, update this file in
 | `room_queues` | room | `rev`, `items: [{ queueId, videoId }]`, `isPaused`, `isRepeat`, `volume`, `isMuted`, `progress`, `player` |
 | `library` | room and video | `roomId`, `videoId`, `title`, `searchText`, `addedAt`, `isFavorite`, `lastPlayedAt` |
 | `playlists` | playlist | `roomId`, `name`, `videoIds`, `updatedAt` |
-| `sessions` | sign-in | hashed token, `kind` (room or admin), `roomId`, `expiresAt` |
+| `sessions` | sign-in | hashed token, `kind` (room or admin), `roomId`, `secretId` (which PIN or password it was made with), `expiresAt` |
 | `attempts` | room, admin or address | `fails`, `lockedUntil`, `expiresAt` |
 | `search_cache` | search | normalized words, `videoIds`, `expiresAt` |
 | `youtube_usage` | Pacific day | `searches`, `searchesByRoom`, `units` |
@@ -81,7 +81,8 @@ A command about an item that is gone succeeds and changes nothing. The server ac
 | `queue:applied` | `rev`, the command, details of new videos |
 | `player:changed` | the current `playerId`, or null |
 | `player:progress` | position, duration, playing, age |
-| `room:devices` | count |
+| `room:devices` | count. Tabs sharing a sign-in count as one |
+| `room:updated` | the room's new name or avatar |
 | `room:closed` | PIN changed, or room deleted |
 | `data:changed` | `library` or `playlists`: load it again |
 
@@ -92,6 +93,7 @@ All under `/api`. Lists come in pages with a `cursor`.
 | Method and path | Access | Purpose |
 | --- | --- | --- |
 | `GET /health` | anyone | Health check, without the database |
+| `GET /address` | anyone | The visitor's own address as the server sees it |
 | `GET /rooms` | anyone | Rooms, without secrets |
 | `POST /session`, `GET`, `DELETE` | anyone | Enter with a PIN, current room, leave |
 | `POST /admin/setup` | setup code | First password |
@@ -108,7 +110,7 @@ All under `/api`. Lists come in pages with a `cursor`.
 | `GET /playlists`, `GET /playlists/:id`, `POST`, `PATCH /:id`, `DELETE /:id` | room | Playlists |
 | `POST /player/release` | room | Release the lease while a page closes |
 
-Errors look like `{ "error": { "code": "ROOM_LOCKED", "message": "…", "retryAfterMs": 900000 } }`.
+Errors look like `{ "error": { "code": "LOCKED", "message": "…", "retryAfterMs": 900000 } }`.
 
 ## Environment
 

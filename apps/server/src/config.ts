@@ -7,6 +7,12 @@ export type Config = {
   origin: string | null;
   /** The built web app. */
   webDir: string;
+  mongoUri: string;
+  mongoDb: string;
+  /** Needed to set the first admin password. Null: setting it is turned off. */
+  adminSetupCode: string | null;
+  /** The header holding the visitor's address, set by the hosting. Null: the connection's own. */
+  addressHeader: string | null;
 };
 
 export function readConfig(env: NodeJS.ProcessEnv): Config {
@@ -16,11 +22,22 @@ export function readConfig(env: NodeJS.ProcessEnv): Config {
   if (production && !address) {
     throw new Error("Set APP_ORIGIN to the site's address, such as https://example.onrender.com");
   }
+  if (production && !env.MONGODB_URI) {
+    throw new Error("Set MONGODB_URI to the database's address");
+  }
   return {
-    port: Number(env.PORT) || 3001,
+    // Render sets PORT. In development the web app expects 3001, and a PORT set by
+    // some other tool is meant for the web app.
+    port: (production && Number(env.PORT)) || 3001,
     production,
     origin: address ? new URL(address).origin : null,
     // The same from src/ and from dist/.
     webDir: fileURLToPath(new URL("../../web/dist", import.meta.url)),
+    mongoUri: env.MONGODB_URI || "mongodb://127.0.0.1:27017",
+    mongoDb: env.MONGODB_DB || "play-queue-up",
+    adminSetupCode: env.ADMIN_SETUP_CODE || null,
+    // Render's traffic passes through Cloudflare, which sets this one. X-Forwarded-For
+    // is no use: a visitor can put a false address in front of it.
+    addressHeader: env.RENDER ? "cf-connecting-ip" : null,
   };
 }
