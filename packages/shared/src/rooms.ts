@@ -55,7 +55,12 @@ export type UpdateRoomInput = z.infer<typeof updateRoomInput>;
 export type Avatar = (typeof AVATARS)[number];
 export type Room = { id: string; name: string; avatar: Avatar };
 export type RoomWithDevices = Room & { devices: number };
-export type AdminStatus = { configured: boolean; signedIn: boolean };
+export type AdminStatus = {
+  configured: boolean;
+  signedIn: boolean;
+  /** This device opens the admin page without the password (A6). */
+  trusted: boolean;
+};
 
 export type ErrorCode =
   | "INVALID"

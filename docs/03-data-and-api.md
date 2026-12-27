@@ -12,7 +12,7 @@ A design to build from. If something changes while building, update this file in
 | `room_players` | room | `playerId`, `expiresAt`, `progress: { queueId, position, playing }`, `progressAt` |
 | `library` | room and video | `_id` (`<room>:<video>`), `roomId`, `videoId`, `sortTitle`, `searchText`, `addedAt`, `isFavorite`, `lastPlayedAt` |
 | `playlists` | playlist | `roomId`, `name`, `videoIds`, `updatedAt` |
-| `sessions` | sign-in | hashed token, `kind` (room or admin), `roomId`, `secretId` (which PIN or password it was made with), `expiresAt` |
+| `sessions` | sign-in | hashed token, `kind` (room or admin), `roomId`, `secretId` (which PIN or password it was made with), `trusted` (an admin device that is not asked for the password), `expiresAt` |
 | `attempts` | room, admin or address | `fails`, `lockedUntil`, `expiresAt` |
 | `search_cache` | search and page | normalized words, `videoIds`, `next` (YouTube's name for the next page), `expiresAt` |
 | `youtube_usage` | Pacific day | `searches`, `searchesByRoom`, `units` |
@@ -104,6 +104,7 @@ All under `/api`. Lists come in pages with a `cursor`.
 | `POST /session`, `GET`, `DELETE` | anyone | Enter with a PIN, current room, leave |
 | `POST /admin/setup` | setup code | First password |
 | `POST /admin/session`, `GET`, `DELETE` | anyone | Admin sign-in, status, sign-out |
+| `PUT /admin/trust` | admin, with the password | Stop asking this device for the password. `DELETE` asks again |
 | `PUT /admin/password` | admin | Change it |
 | `POST /rooms`, `PATCH /rooms/:id`, `DELETE` | admin | Manage rooms |
 | `GET /admin/rooms/:id/library?view=&sort=&q=&cursor=` | admin | Browse and search any room's library |

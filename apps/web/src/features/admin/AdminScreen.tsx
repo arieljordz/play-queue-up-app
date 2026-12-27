@@ -1,6 +1,6 @@
 import type { AdminStatus } from "@pqu/shared";
 import { useQuery } from "@tanstack/react-query";
-import { DoorOpen, KeyRound, Library, Lock, LogOut } from "lucide-react";
+import { DoorOpen, KeyRound, Library, Lock, LogOut, ToggleRight } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router";
 import { queryClient } from "../../app/api";
@@ -11,6 +11,7 @@ import Empty from "../../ui/Empty";
 import LoadProblem from "../../ui/LoadProblem";
 import { useTitle } from "../../ui/useTitle";
 import AdminSignIn from "./AdminSignIn";
+import ManageFeatures from "./ManageFeatures";
 import ManageLibrary from "./ManageLibrary";
 import ManageRooms from "./ManageRooms";
 import { ChangePasswordForm } from "./SignInForms";
@@ -29,7 +30,7 @@ export default function AdminScreen() {
       <p role="status">Loading…</p>
     );
   }
-  if (status.data.signedIn) return <SignedIn />;
+  if (status.data.signedIn) return <SignedIn trusted={status.data.trusted} />;
   // Opened by its address, or the hour is over.
   return (
     <>
@@ -44,11 +45,12 @@ export default function AdminScreen() {
 const TABS = [
   { name: "rooms", to: "/admin", label: "Rooms", icon: DoorOpen },
   { name: "library", to: "/admin/library", label: "Library", icon: Library },
+  { name: "features", to: "/admin/features", label: "Features", icon: ToggleRight },
 ] as const;
 
-function SignedIn() {
+function SignedIn({ trusted }: { trusted: boolean }) {
   const { tab: wanted, room } = useParams();
-  const tab = wanted === "library" ? "library" : "rooms";
+  const tab = TABS.find(({ name }) => name === wanted)?.name ?? "rooms";
   const navigate = useNavigate();
   const [changing, setChanging] = useState(false);
   const [changed, setChanged] = useState(false);
@@ -68,14 +70,16 @@ function SignedIn() {
           >
             Password
           </Button>
-          {/* Leaving the page signs out. */}
-          <Button look="plain" icon={LogOut} onClick={() => void navigate("/")}>
-            Sign out
-          </Button>
+          {/* Leaving the page signs out, except on a trusted device (A6). */}
+          {!trusted && (
+            <Button look="plain" icon={LogOut} onClick={() => void navigate("/")}>
+              Sign out
+            </Button>
+          )}
         </div>
       </div>
       <p role="status" className="rounded-lg bg-raised p-3 empty:hidden">
-        {changed && "The admin password was changed."}
+        {changed && "The admin password was changed. Every other device has to sign in again."}
       </p>
       <nav aria-label="Admin" className="flex gap-1 border-b border-line">
         {TABS.map(({ name, to, label, icon: Icon }) => (
@@ -84,14 +88,16 @@ function SignedIn() {
             to={to}
             aria-current={name === tab ? "page" : undefined}
             onClick={() => setChanged(false)}
-            className="flex min-h-11 items-center gap-2 border-b-2 border-transparent px-4 font-medium aria-[current=page]:border-accent max-sm:flex-1 max-sm:justify-center"
+            className="flex min-h-11 items-center gap-2 border-b-2 border-transparent px-4 font-medium aria-[current=page]:border-accent max-sm:flex-1 max-sm:justify-center max-sm:gap-1.5 max-sm:px-1 max-sm:text-sm"
           >
             <Icon aria-hidden className="size-5" />
             {label}
           </Link>
         ))}
       </nav>
-      {tab === "rooms" ? <ManageRooms /> : <ManageLibrary roomId={room} />}
+      {tab === "rooms" && <ManageRooms />}
+      {tab === "library" && <ManageLibrary roomId={room} />}
+      {tab === "features" && <ManageFeatures />}
       {changing && (
         <Dialog title="Change password" onClose={() => setChanging(false)}>
           <ChangePasswordForm
@@ -113,7 +119,7 @@ function useSignOutOnLeaving() {
   useEffect(() => {
     const leave = () => {
       const status = queryClient.getQueryData<AdminStatus>(adminQuery.queryKey);
-      if (status?.signedIn) void signOut().catch(() => {});
+      if (status?.signedIn && !status.trusted) void signOut().catch(() => {});
     };
     clearTimeout(leaving);
     window.addEventListener("pagehide", leave);

@@ -1,5 +1,5 @@
 import { MIN_PASSWORD, type AdminStatus } from "@pqu/shared";
-import { type LucideIcon, Check, KeyRound, LogIn } from "lucide-react";
+import { type LucideIcon, Check, KeyRound, LockOpen, LogIn } from "lucide-react";
 import { useMutation } from "@tanstack/react-query";
 import { useRef, useState, type FormEvent, type ReactNode } from "react";
 import { ApiError, api, queryClient } from "../../app/api";
@@ -8,15 +8,22 @@ import Button from "../../ui/Button";
 import Message from "../../ui/Message";
 import PasswordField from "../../ui/PasswordField";
 
-const signedIn = () =>
-  queryClient.setQueryData<AdminStatus>(adminQuery.queryKey, { configured: true, signedIn: true });
+const signedIn = (trusted = false) =>
+  queryClient.setQueryData<AdminStatus>(adminQuery.queryKey, {
+    configured: true,
+    signedIn: true,
+    trusted,
+  });
+
+/** An answer that is on its way would bring back the sign-in that is being replaced. */
+export const forgetAnswers = () => queryClient.cancelQueries({ queryKey: adminQuery.queryKey });
 
 export function SignInForm() {
   const field = useRef<HTMLInputElement>(null);
   const [password, setPassword] = useState("");
   const signIn = useMutation({
     mutationFn: () => api("POST", "/admin/session", { password }),
-    onSuccess: signedIn,
+    onSuccess: () => signedIn(),
     onError: () => {
       setPassword("");
       field.current?.focus(); // Ready for the next try.
@@ -46,7 +53,7 @@ export function SetupForm() {
   const [password, setPassword] = useState("");
   const setup = useMutation({
     mutationFn: () => api("POST", "/admin/setup", { code, password }),
-    onSuccess: signedIn,
+    onSuccess: () => signedIn(),
   });
   return (
     <SecretForm icon={Check} action="Save" onSubmit={setup.mutate} {...setup}>
@@ -64,12 +71,45 @@ export function SetupForm() {
   );
 }
 
+/** This device is no longer asked for the password (A6). */
+export function TrustForm({ onDone }: { onDone: () => void }) {
+  const [password, setPassword] = useState("");
+  const trust = useMutation({
+    onMutate: forgetAnswers,
+    mutationFn: () => api("PUT", "/admin/trust", { password }),
+    onSuccess: () => {
+      signedIn(true);
+      onDone();
+    },
+  });
+  return (
+    <SecretForm icon={LockOpen} action="Turn off" onSubmit={trust.mutate} {...trust}>
+      <p>
+        This device will open the admin page without the password, until 30 days pass without using
+        it. Other devices are still asked.
+      </p>
+      <PasswordField
+        label="Admin password"
+        autoComplete="current-password"
+        required
+        autoFocus
+        value={password}
+        onChange={(event) => setPassword(event.target.value)}
+      />
+    </SecretForm>
+  );
+}
+
 export function ChangePasswordForm({ onDone }: { onDone: () => void }) {
   const [current, setCurrent] = useState("");
   const [password, setPassword] = useState("");
   const change = useMutation({
+    onMutate: forgetAnswers,
     mutationFn: () => api("PUT", "/admin/password", { current, password }),
-    onSuccess: onDone,
+    onSuccess: () => {
+      signedIn(); // Trusted devices are asked again, also this one.
+      onDone();
+    },
   });
   return (
     <SecretForm icon={KeyRound} action="Change password" onSubmit={change.mutate} {...change}>

@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { ADMIN_PASSWORD, SETUP_CODE, startTestServer } from "./helpers.js";
+import { ADMIN_PASSWORD, SETUP_CODE, startTestServer, type Browser } from "./helpers.js";
 
 let server: Awaited<ReturnType<typeof startTestServer>>;
 beforeEach(async () => void (server = await startTestServer()));
@@ -13,11 +13,13 @@ describe("the first admin password", () => {
     expect((await admin.send("GET", "/admin/session")).body).toEqual({
       configured: false,
       signedIn: false,
+      trusted: false,
     });
     expect((await admin.setUpAdmin()).status).toBe(204);
     expect((await admin.send("GET", "/admin/session")).body).toEqual({
       configured: true,
       signedIn: true,
+      trusted: false,
     });
   });
 
@@ -35,6 +37,76 @@ describe("the first admin password", () => {
     const closed = await startTestServer({ adminSetupCode: null });
     expect((await closed.browser().setUpAdmin()).body.error.code).toBe("SETUP_OFF");
     await closed.stop();
+  });
+});
+
+describe("a device that is not asked for the password (A6)", () => {
+  const DAY = 24 * 60 * 60 * 1000;
+  const status = async (by: Browser) => (await by.send("GET", "/admin/session")).body;
+  const trust = (by: Browser, password = ADMIN_PASSWORD) =>
+    by.send("PUT", "/admin/trust", { password });
+  let admin: Browser;
+  beforeEach(async () => {
+    admin = server.browser();
+    await admin.setUpAdmin();
+  });
+
+  it("needs the password to begin with", async () => {
+    const wrong = await trust(admin, "wrong");
+    expect([wrong.status, wrong.body.error.code]).toEqual([401, "WRONG_PASSWORD"]);
+    expect((await status(admin)).trusted).toBe(false);
+    // Not without being signed in, even with the password.
+    expect((await trust(server.browser())).body.error.code).toBe("ADMIN_REQUIRED");
+    expect((await server.browser().send("DELETE", "/admin/trust")).status).toBe(401);
+  });
+
+  it("stays signed in after leaving, and other devices do not", async () => {
+    const before = new Map(admin.cookies);
+    expect((await trust(admin)).status).toBe(204);
+    await admin.send("DELETE", "/admin/session");
+    expect(await status(admin)).toEqual({ configured: true, signedIn: true, trusted: true });
+    expect((await admin.send("POST", "/rooms", {})).status).toBe(400); // Allowed, but empty.
+    expect((await status(server.browser())).signedIn).toBe(false);
+    // The sign-in from before was replaced.
+    admin.cookies = before;
+    expect((await status(admin)).signedIn).toBe(false);
+  });
+
+  it("is asked again 30 days after it was last used", async () => {
+    await trust(admin);
+    const expires = async () => (await server.db.sessions.findOne({}))!.expiresAt.getTime();
+    const leave = (ms: number) =>
+      server.db.sessions.updateMany({}, { $set: { expiresAt: new Date(Date.now() + ms) } });
+    await leave(DAY);
+    await status(admin);
+    expect(await expires()).toBeGreaterThan(Date.now() + 29 * DAY);
+    await leave(-1);
+    expect((await status(admin)).signedIn).toBe(false);
+  });
+
+  it("can be asked again, and stays signed in until it leaves", async () => {
+    await trust(admin);
+    const before = new Map(admin.cookies);
+    expect((await admin.send("DELETE", "/admin/trust")).status).toBe(204);
+    expect(await status(admin)).toEqual({ configured: true, signedIn: true, trusted: false });
+    const session = await server.db.sessions.findOne({});
+    expect(session!.expiresAt.getTime()).toBeLessThan(Date.now() + DAY);
+    await admin.send("DELETE", "/admin/session");
+    expect((await status(admin)).signedIn).toBe(false);
+    admin.cookies = before;
+    expect((await status(admin)).signedIn).toBe(false);
+  });
+
+  it("is asked again after the password changes, on every device", async () => {
+    const other = server.browser();
+    await other.send("POST", "/admin/session", { password: ADMIN_PASSWORD });
+    await Promise.all([trust(admin), trust(other)]);
+    const change = (current: string) =>
+      admin.send("PUT", "/admin/password", { current, password: "another-password" });
+    expect((await change("wrong")).status).toBe(401);
+    expect((await change(ADMIN_PASSWORD)).status).toBe(204);
+    expect(await status(admin)).toEqual({ configured: true, signedIn: true, trusted: false });
+    expect((await status(other)).signedIn).toBe(false);
   });
 });
 

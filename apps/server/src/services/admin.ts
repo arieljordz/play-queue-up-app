@@ -29,8 +29,12 @@ export function createAdmin({ db, sessions, attempts, setupCode }: Needs) {
 
   return {
     async status(token: string | undefined): Promise<AdminStatus> {
-      const [admin, signedIn] = await Promise.all([read(), sessions.isAdmin(token)]);
-      return { configured: admin !== null, signedIn };
+      const [admin, session] = await Promise.all([read(), sessions.findAdmin(token)]);
+      return {
+        configured: admin !== null,
+        signedIn: session !== null,
+        trusted: session?.trusted ?? false,
+      };
     },
 
     /** Sets the first password, with the code from the server's settings. Signs in. */
@@ -58,6 +62,22 @@ export function createAdmin({ db, sessions, attempts, setupCode }: Needs) {
 
     async signIn({ password, address }: { password: string; address: string }) {
       return sessions.createForAdmin(await check(password, address));
+    },
+
+    /** This device is no longer asked for the password (A6). Replaces its sign-in. */
+    async trust(input: { password: string; address: string; token: string }) {
+      const trusted = await sessions.createForTrusted(await check(input.password, input.address));
+      await sessions.end(input.token);
+      return trusted;
+    },
+
+    /** Asks again from the next time on. The device stays signed in as after the password. */
+    async stopTrusting(token: string) {
+      const session = await sessions.findAdmin(token);
+      if (!session) throw new AppError(401, "ADMIN_REQUIRED", "Sign in as admin first");
+      const normal = await sessions.createForAdmin(session.secretId);
+      await sessions.end(token);
+      return normal;
     },
 
     /** Signs out every admin device, then signs this one in again. */

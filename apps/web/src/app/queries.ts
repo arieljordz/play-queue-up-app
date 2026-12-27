@@ -34,7 +34,7 @@ export const sessionQuery = queryOptions({
 
 export const adminQuery = queryOptions({
   queryKey: ["admin"],
-  queryFn: () => api<AdminStatus>("GET", "/admin/session"),
+  queryFn: ({ signal }) => api<AdminStatus>("GET", "/admin/session", undefined, signal),
   // Notices when the hour is over.
   refetchInterval: 60_000,
 });

@@ -13,7 +13,12 @@ import type { Live } from "../live/live.js";
 import type { Admin } from "../services/admin.js";
 import { AppError, roomGone } from "../services/errors.js";
 import { publicRoom, type Rooms } from "../services/rooms.js";
-import { ADMIN_SESSION_MS, ROOM_SESSION_MS, type Sessions } from "../services/sessions.js";
+import {
+  ADMIN_SESSION_MS,
+  ROOM_SESSION_MS,
+  TRUSTED_SESSION_MS,
+  type Sessions,
+} from "../services/sessions.js";
 import { createAdminLibraryApi } from "./adminLibrary.js";
 import { ADMIN_COOKIE, ROOM_COOKIE, readCookie } from "./cookies.js";
 import { parse } from "./parse.js";
@@ -41,12 +46,14 @@ export function createApi(config: Config, services: Services) {
   const cookie = { httpOnly: true, sameSite: "lax", secure: config.production, path: "/" } as const;
   const setAdmin = (res: Response, value: string) =>
     res.cookie(ADMIN_COOKIE, value, { ...cookie, maxAge: ADMIN_SESSION_MS });
+  const setTrusted = (res: Response, value: string) =>
+    res.cookie(ADMIN_COOKIE, value, { ...cookie, maxAge: TRUSTED_SESSION_MS });
   const addressOf = (req: Request) => {
     const header = config.addressHeader && req.headers[config.addressHeader];
     return (typeof header === "string" && header) || req.socket.remoteAddress || "unknown";
   };
   const adminOnly: RequestHandler = async (req, _res, next) => {
-    if (await sessions.isAdmin(token(req, ADMIN_COOKIE))) return next();
+    if (await sessions.findAdmin(token(req, ADMIN_COOKIE))) return next();
     throw new AppError(401, "ADMIN_REQUIRED", "Sign in as admin first");
   };
 
@@ -123,7 +130,15 @@ export function createApi(config: Config, services: Services) {
   });
   api
     .route("/admin/session")
-    .get(async (req, res) => void res.json(await admin.status(token(req, ADMIN_COOKIE))))
+    .get(async (req, res) => {
+      const current = token(req, ADMIN_COOKIE);
+      const status = await admin.status(current);
+      if (current && status.trusted) {
+        await sessions.renewTrusted(current);
+        setTrusted(res, current);
+      }
+      res.json(status);
+    })
     .post(async (req, res) => {
       const input = parse(adminSignInInput, req.body);
       setAdmin(res, await admin.signIn({ ...input, address: addressOf(req) }));
@@ -131,8 +146,23 @@ export function createApi(config: Config, services: Services) {
     })
     .delete(async (req, res) => {
       const current = token(req, ADMIN_COOKIE);
+      // Another tab may not know yet that this device is trusted, and signs out on leaving.
+      if ((await sessions.findAdmin(current))?.trusted) return void res.status(204).end();
       if (current) await sessions.end(current);
       res.clearCookie(ADMIN_COOKIE, cookie).status(204).end();
+    });
+  api
+    .route("/admin/trust")
+    .all(adminOnly)
+    .put(async (req, res) => {
+      const { password } = parse(adminSignInInput, req.body);
+      const current = token(req, ADMIN_COOKIE)!;
+      setTrusted(res, await admin.trust({ password, address: addressOf(req), token: current }));
+      res.status(204).end();
+    })
+    .delete(async (req, res) => {
+      setAdmin(res, await admin.stopTrusting(token(req, ADMIN_COOKIE)!));
+      res.status(204).end();
     });
   api.put("/admin/password", adminOnly, async (req, res) => {
     const input = parse(changePasswordInput, req.body);

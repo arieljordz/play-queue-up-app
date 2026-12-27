@@ -54,8 +54,9 @@ export default function AboutScreen() {
         <li>Words that were searched for, for one day.</li>
         <li>
           One cookie that keeps your device in its room for up to 30 days, or until you press Leave.
-          It is needed for the app to work. The theme you choose, and whether videos show as a list
-          or a grid, stay on your device.
+          It is needed for the app to work. The admin has another one, for an hour, or for 30 days
+          on a device that is not asked for the password. The theme you choose, and whether videos
+          show as a list or a grid, stay on your device.
         </li>
         <li>
           Your name, only if you give one. It is kept on your device, and in the queue with each

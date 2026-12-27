@@ -71,6 +71,8 @@ export type SessionDoc = {
   roomId: string | null;
   /** The PIN or password this sign-in was made with. Changing it ends the sign-in. */
   secretId: string;
+  /** Admin only: the device is not asked for the password (A6). */
+  trusted?: boolean;
   expiresAt: Date;
 };
 export type AttemptDoc = {
