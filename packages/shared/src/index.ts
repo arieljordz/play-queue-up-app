@@ -5,5 +5,6 @@ export * from "./player.js";
 export * from "./playlists.js";
 export * from "./queue.js";
 export * from "./rooms.js";
+export * from "./usage.js";
 export * from "./videos.js";
 export * from "./text.js";

@@ -1,6 +1,6 @@
 import type { AdminStatus } from "@pqu/shared";
 import { useQuery } from "@tanstack/react-query";
-import { DoorOpen, KeyRound, Library, Lock, LogOut, ToggleRight } from "lucide-react";
+import { ChartColumn, DoorOpen, KeyRound, Library, Lock, LogOut, ToggleRight } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router";
 import { queryClient } from "../../app/api";
@@ -15,6 +15,7 @@ import ManageFeatures from "./ManageFeatures";
 import ManageLibrary from "./ManageLibrary";
 import ManageRooms from "./ManageRooms";
 import { ChangePasswordForm } from "./SignInForms";
+import YouTubeUsage from "./YouTubeUsage";
 import { signOut } from "./signOut";
 
 export default function AdminScreen() {
@@ -45,6 +46,7 @@ export default function AdminScreen() {
 const TABS = [
   { name: "rooms", to: "/admin", label: "Rooms", icon: DoorOpen },
   { name: "library", to: "/admin/library", label: "Library", icon: Library },
+  { name: "usage", to: "/admin/usage", label: "Usage", icon: ChartColumn },
   { name: "features", to: "/admin/features", label: "Features", icon: ToggleRight },
 ] as const;
 
@@ -88,7 +90,7 @@ function SignedIn({ trusted }: { trusted: boolean }) {
             to={to}
             aria-current={name === tab ? "page" : undefined}
             onClick={() => setChanged(false)}
-            className="flex min-h-11 items-center gap-2 border-b-2 border-transparent px-4 font-medium aria-[current=page]:border-accent max-sm:flex-1 max-sm:justify-center max-sm:gap-1.5 max-sm:px-1 max-sm:text-sm"
+            className="flex min-h-11 items-center gap-2 border-b-2 border-transparent px-4 font-medium aria-[current=page]:border-accent max-sm:flex-1 max-sm:justify-center max-sm:flex-col max-sm:gap-0.5 max-sm:px-1 max-sm:py-1.5 max-sm:text-xs"
           >
             <Icon aria-hidden className="size-5" />
             {label}
@@ -97,6 +99,7 @@ function SignedIn({ trusted }: { trusted: boolean }) {
       </nav>
       {tab === "rooms" && <ManageRooms />}
       {tab === "library" && <ManageLibrary roomId={room} />}
+      {tab === "usage" && <YouTubeUsage />}
       {tab === "features" && <ManageFeatures />}
       {changing && (
         <Dialog title="Change password" onClose={() => setChanging(false)}>

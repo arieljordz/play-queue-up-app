@@ -19,6 +19,7 @@ Each phase ends with something that works on Render. Finish a phase's "done when
 | 12. Easier on every screen | Comfortable from small phones to a TV |
 | 13. Admin tabs | The admin manages every room's library |
 | 14. Trusted devices | The admin's own device opens the admin page without the password |
+| 15. YouTube usage | The admin sees how much of the daily limit is used |
 
 Phases 7 to 11 are enhancements. They do not wait for the trials on real devices that are still open in phases 0 and 3.
 
@@ -178,6 +179,12 @@ Same layout and behavior, better looking.
 - [x] The shield opens the admin page directly where the switch is off (A4, A6)
 
 **Done when** a device with the switch off opens the admin page in one tap, every other device is still asked, and changing the password makes all of them ask again.
+
+## Phase 15: YouTube usage
+
+- [x] A Usage tab: today's searches, each room's, the last 14 days, and other calls (A7)
+
+**Done when** a new search raises the day's and the room's number, the same search again does not, and a refusal by YouTube is shown as one.
 
 ## Later, if wanted
 

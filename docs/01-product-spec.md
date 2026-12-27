@@ -25,8 +25,9 @@ Rule IDs (such as Q3) are used in the roadmap and should be used in test names.
 - **A2** The admin creates, edits and deletes rooms, up to 20. Deleting a room deletes everything in it.
 - **A3** The admin is signed out after 1 hour, or on leaving the admin page, except on a device that is not asked for the password (A6). Wrong passwords have the same limits as R3.
 - **A4** The admin password is asked in a popup over the current page. Closing it changes nothing. The admin page opens only after signing in, or directly on a device that is not asked (A6). A shield icon leads to it.
-- **A5** The admin page has three tabs: Rooms, Library and Features (A6). Library manages any room's library without entering the room: search, select, delete, copy to other rooms, and clear. Copying skips videos that are already there, adds what fits (L5), does not copy favorites, and says what happened in each room.
+- **A5** The admin page has four tabs: Rooms, Library, Usage (A7) and Features (A6). Library manages any room's library without entering the room: search, select, delete, copy to other rooms, and clear. Copying skips videos that are already there, adds what fits (L5), does not copy favorites, and says what happened in each room.
 - **A6** Features has a switch, "Ask for the admin password on this device". It is on at first. Turning it off needs the password, and then this device opens the admin page without it, until 30 days pass without using it. Other devices are still asked. Turning it on again works at once. Changing the password always needs the current one, and makes every device ask again.
+- **A7** Usage shows today's YouTube searches out of the daily limit, when counting starts again, each room's searches out of its limit, the last 14 days, and the other YouTube calls. It warns from 10 searches left, and says so when YouTube itself refused a search. Repeated searches that came from the cache are not counted. The limits are changed on the server.
 
 ## Queue
 
@@ -112,7 +113,7 @@ These exist in the old app. Any can come back; say which.
 | Saved lists, sharing them between rooms, and "My Searches" | Import a playlist or channel straight into the library (F4), and copy it to other rooms (A5) |
 | Import by title search, and oldest first | The normal search. These used the most quota |
 | Videos that only play on youtube.com, with their timer and second tab | They are not offered (F7) |
-| YouTube quota meters and cost estimates | A simple warning when searches run low (F8) |
+| YouTube cost estimates, and quota meters in rooms | A simple warning when searches run low (F8), and the admin's Usage tab (A7) |
 | Backup, restore and clear inside the app | A backup command run by the owner, away from the public site |
 | Full library copy on every device for offline use | The server searches it. Playing needs a connection anyway |
 | Five ready-made rooms, room descriptions, unique PINs | The admin creates what is needed |

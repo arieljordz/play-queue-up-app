@@ -37,7 +37,7 @@ export async function startServer(config: Config) {
   const live = createLive(http, config, { sessions, queues, players, videos });
   const rooms = createRooms({ db, sessions, attempts, queues, players, library, playlists, live });
   const admin = createAdmin({ db, sessions, attempts, setupCode: config.adminSetupCode });
-  const app = createApp(config, { rooms, admin, sessions, live, find, library, playlists });
+  const app = createApp(config, { rooms, admin, sessions, live, find, library, playlists, usage });
 
   await new Promise<void>((resolve, reject) => {
     http.once("error", reject);

@@ -1,8 +1,8 @@
-import type { Room } from "@pqu/shared";
+import type { Room, UsageReport } from "@pqu/shared";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { createVideos, FRESH_MS } from "../src/services/videos.js";
 import { createYouTube, parseDuration } from "../src/youtube/client.js";
-import { createUsage } from "../src/youtube/usage.js";
+import { createUsage, nextReset } from "../src/youtube/usage.js";
 import { startFakeYouTube } from "./fakeYouTube.js";
 import { startTestServer, type Browser } from "./helpers.js";
 
@@ -46,6 +46,67 @@ it("is only for devices in a room", async () => {
     expect([status, body.error.code]).toEqual([401, "ROOM_REQUIRED"]);
   }
   expect(youtube.calls).toEqual([]);
+});
+
+describe("the usage report (A7)", () => {
+  const report = async (): Promise<UsageReport> => (await admin.send("GET", "/admin/usage")).body;
+
+  it("is only for the admin", async () => {
+    const { status, body } = await device.send("GET", "/admin/usage");
+    expect([status, body.error.code]).toEqual([401, "ADMIN_REQUIRED"]);
+  });
+
+  it("counts today's searches by room, but not those from the cache", async () => {
+    const kitchen = await admin.createRoom("1234", "Kitchen");
+    const guest = server.browser();
+    await guest.enter(kitchen.id);
+    await search("one", 1, guest);
+    await search("one");
+    await search("two", 1, guest);
+    await search("three");
+    const { rooms, ...rest } = await report();
+    expect(rest).toMatchObject({ searches: 3, perDay: 5, perRoom: 3, refused: false });
+    expect(rooms.map(({ name, searches }) => [name, searches])).toEqual([
+      ["Kitchen", 2],
+      ["Living room", 1],
+    ]);
+    expect(rest.days).toHaveLength(14);
+    expect(rest.days.at(-1)!.searches).toBe(3);
+    expect(rest.resetsAt).toBeGreaterThan(Date.now());
+
+    await admin.send("DELETE", `/rooms/${kitchen.id}`);
+    const after = await report();
+    expect([after.searches, after.deletedRooms, after.rooms.length]).toEqual([3, 2, 1]);
+  });
+
+  it("shows other calls, and earlier days in their place", async () => {
+    await link(`https://youtu.be/${ID}`);
+    const { days, units } = await report();
+    expect(units).toBe(1);
+    await server.db.usage.insertMany([
+      { _id: days[11]!.day, searches: 5, searchesByRoom: { gone: 4 } },
+      { _id: "2020-01-01", searches: 5, searchesByRoom: { gone: 5 } },
+    ]);
+    const counts = (await report()).days.map((day) => day.searches);
+    // Four were made on that day. The fifth stands for YouTube's refusal.
+    expect(counts).toEqual([0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 4, 0, 0]);
+  });
+
+  it("says that YouTube refused, and keeps the real count", async () => {
+    await search("one");
+    await createUsage(server.db, settings()).noMoreSearches();
+    expect(await report()).toMatchObject({ searches: 1, refused: true });
+  });
+
+  it("knows when it is midnight in California, also when the clocks change", () => {
+    const reset = (time: string) => new Date(nextReset(Date.parse(time))).toISOString();
+    expect(reset("2026-12-28T05:00:00Z")).toBe("2026-12-28T08:00:00.000Z");
+    expect(reset("2026-12-28T08:00:00Z")).toBe("2026-12-29T08:00:00.000Z");
+    expect(reset("2026-07-01T06:59:00Z")).toBe("2026-07-01T07:00:00.000Z");
+    // Summer time starts on March 14 and ends on November 7, 2027.
+    expect(reset("2027-03-14T12:00:00Z")).toBe("2027-03-15T07:00:00.000Z");
+    expect(reset("2027-11-07T12:00:00Z")).toBe("2027-11-08T08:00:00.000Z");
+  });
 });
 
 describe("searching (F2, F8)", () => {

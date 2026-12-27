@@ -11,6 +11,7 @@ import {
   type Room,
   type RoomWithDevices,
   type SearchPage,
+  type UsageReport,
 } from "@pqu/shared";
 import { infiniteQueryOptions, queryOptions } from "@tanstack/react-query";
 import { ApiError, api, queryClient } from "./api";
@@ -61,6 +62,13 @@ export const libraryQuery = (filter: LibraryFilter) =>
     // Keeps the old list on the screen while typing.
     placeholderData: (previous) => previous,
   });
+
+/** What was used of YouTube's daily allowance (A7). */
+export const usageQuery = queryOptions({
+  queryKey: ["admin-usage"],
+  queryFn: () => api<UsageReport>("GET", "/admin/usage"),
+  refetchInterval: 60_000,
+});
 
 /** Any room's library, for the admin (A5). */
 export const adminLibraryPath = (roomId: string) => `/admin/rooms/${roomId}/library`;

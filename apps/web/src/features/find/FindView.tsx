@@ -1,4 +1,4 @@
-import { parseLink, withWord } from "@pqu/shared";
+import { FEW_SEARCHES, parseLink, withWord } from "@pqu/shared";
 import { useQuery } from "@tanstack/react-query";
 import { Captions, MicVocal, Search, X } from "lucide-react";
 import { useDeferredValue, useEffect, useRef, type FormEvent } from "react";
@@ -12,7 +12,6 @@ import LibraryList from "./LibraryList";
 import LinkResult from "./LinkResult";
 import SearchResults from "./SearchResults";
 
-const FEW = 10;
 /** Added to what is typed, in one tap (F9). */
 const WORDS = [
   { word: "karaoke", label: "Karaoke", icon: MicVocal },
@@ -98,7 +97,7 @@ export default function FindView() {
           })}
         </div>
       )}
-      {left !== undefined && left <= FEW && (
+      {left !== undefined && left <= FEW_SEARCHES && (
         <Message look="info">
           {left === 0
             ? "No YouTube searches are left for today."

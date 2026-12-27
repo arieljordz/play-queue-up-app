@@ -6,6 +6,7 @@ import {
   enterRoomInput,
   roomId,
   updateRoomInput,
+  type UsageReport,
 } from "@pqu/shared";
 import express, { Router, type Request, type RequestHandler, type Response } from "express";
 import type { Config } from "../config.js";
@@ -19,6 +20,7 @@ import {
   TRUSTED_SESSION_MS,
   type Sessions,
 } from "../services/sessions.js";
+import type { Usage } from "../youtube/usage.js";
 import { createAdminLibraryApi } from "./adminLibrary.js";
 import { ADMIN_COOKIE, ROOM_COOKIE, readCookie } from "./cookies.js";
 import { parse } from "./parse.js";
@@ -29,6 +31,7 @@ export type Services = RoomServices & {
   admin: Admin;
   sessions: Sessions;
   live: Live;
+  usage: Usage;
 };
 
 /** The room id in the address. A malformed one cannot be any room's. */
@@ -39,7 +42,7 @@ function idOf(req: Request) {
 }
 
 export function createApi(config: Config, services: Services) {
-  const { rooms, admin, sessions, live } = services;
+  const { rooms, admin, sessions, live, usage } = services;
   const api = Router();
 
   const token = (req: Request, name: string) => readCookie(req.headers.cookie, name);
@@ -168,6 +171,20 @@ export function createApi(config: Config, services: Services) {
     const input = parse(changePasswordInput, req.body);
     setAdmin(res, await admin.changePassword({ ...input, address: addressOf(req) }));
     res.status(204).end();
+  });
+
+  api.get("/admin/usage", adminOnly, async (_req, res) => {
+    const [{ searchesByRoom, ...report }, list] = await Promise.all([usage.report(), rooms.list()]);
+    const counted = list
+      .map(({ id, name, avatar }) => ({ id, name, avatar, searches: searchesByRoom[id] ?? 0 }))
+      .sort((a, b) => b.searches - a.searches);
+    const inRooms = counted.reduce((sum, room) => sum + room.searches, 0);
+    const body: UsageReport = {
+      ...report,
+      rooms: counted,
+      deletedRooms: report.searches - inRooms,
+    };
+    res.json(body);
   });
 
   api.use(() => {
