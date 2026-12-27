@@ -41,6 +41,7 @@ Without `YOUTUBE_API_KEY`, everything but searching and links works. The service
 | `MONGODB_DB` | `play-queue-up-db` |
 | `YOUTUBE_API_KEY` | The key from step 1 |
 | `ADMIN_SETUP_CODE` | Leave out when the database already has an admin password. Otherwise a long random text |
+| `CONTACT` | Optional: an email or web address for questions, shown publicly on the About and privacy page. YouTube asks for one |
 | `APP_ORIGIN` | Only with your own domain: its address, such as `https://queue.example.com`. Otherwise leave it out, and the service uses its `onrender.com` address |
 
 Do not set `PORT`; Render does.
@@ -74,7 +75,21 @@ If a version is bad, open the service's deploy history and roll back to the prev
 
 ## Backups
 
-Run `npm run backup` on your own computer, with the database address in your local `.env`. Keep the file private: it contains the hashed PINs.
+Run this on your own computer, with the database address in your local `.env`:
+
+```
+npm run backup
+```
+
+It saves a file in `backups`, which git ignores. Keep it private: it contains the hashed PINs and admin password.
+
+To bring one back, give the file and a name for a **new** database:
+
+```
+npm run restore -- backups/the-file.jsonl.gz play-queue-up-restored
+```
+
+It refuses a database that has anything in it, so it never overwrites the live one. Then set `MONGODB_DB` to the new name, locally and on Render. Everyone enters their PIN again.
 
 ## If something fails
 

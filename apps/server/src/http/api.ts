@@ -56,6 +56,7 @@ export function createApi(config: Config, services: Services) {
 
   // Answers without the database, so a database problem does not restart the service.
   api.get("/health", (_req, res) => void res.json({ ok: true }));
+  api.get("/about", (_req, res) => void res.json({ contact: config.contact }));
   // Shows visitors their own address, to check after a deploy that it cannot be faked.
   api.get("/address", (req, res) => void res.json({ address: addressOf(req) }));
 

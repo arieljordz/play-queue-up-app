@@ -1,3 +1,5 @@
+import { writeFile } from "node:fs/promises";
+import path from "node:path";
 import type { TrialClientToServer, TrialServerToClient } from "@pqu/shared";
 import { io, type Socket } from "socket.io-client";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
@@ -32,6 +34,12 @@ describe("pages", () => {
     const found = await fetch(`${base}/assets/a.js`);
     expect(found.headers.get("cache-control")).toContain("immutable");
     expect((await fetch(`${base}/assets/old.js`)).status).toBe(404);
+  });
+
+  it("always re-checks the file that updates installed apps", async () => {
+    await writeFile(path.join(server.config.webDir, "sw.js"), "1");
+    const res = await fetch(`${base}/sw.js`);
+    expect([await res.text(), res.headers.get("cache-control")]).toEqual(["1", "no-cache"]);
   });
 
   it("answers unknown API paths with a JSON error", async () => {

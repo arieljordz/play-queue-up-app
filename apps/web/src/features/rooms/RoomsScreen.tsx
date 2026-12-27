@@ -3,11 +3,13 @@ import { Link, useLocation } from "react-router";
 import { roomsQuery, sessionQuery } from "../../app/queries";
 import LoadProblem from "../../ui/LoadProblem";
 import Message from "../../ui/Message";
+import { useTitle } from "../../ui/useTitle";
 import RoomLabel from "./RoomLabel";
 import { devicesText } from "./text";
 
 /** The first screen: choose a room. */
 export default function RoomsScreen() {
+  useTitle("Rooms");
   const rooms = useQuery(roomsQuery);
   const session = useQuery(sessionQuery);
   const notice = (useLocation().state as { notice?: string } | null)?.notice;

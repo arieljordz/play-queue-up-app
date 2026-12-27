@@ -16,6 +16,8 @@
     "test": "vitest run",
     "typecheck": "tsc -p packages/shared && tsc -p apps/server && tsc -p apps/web",
     "lint": "eslint . && prettier --check .",
+    "backup": "npm run backup -w @pqu/server",
+    "restore": "npm run restore -w @pqu/server --",
     "format": "prettier --write ."
   },
   "devDependencies": {

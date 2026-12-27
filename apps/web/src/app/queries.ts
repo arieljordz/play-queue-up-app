@@ -14,17 +14,22 @@ import {
 } from "@pqu/shared";
 import { infiniteQueryOptions, queryOptions } from "@tanstack/react-query";
 import { ApiError, api, queryClient } from "./api";
+import { UNTIL_AWAKE, watchServer } from "./serverState";
 
 export const roomsQuery = queryOptions({
   queryKey: ["rooms"],
-  queryFn: () => api<{ rooms: RoomWithDevices[] }>("GET", "/rooms").then((data) => data.rooms),
+  queryFn: () =>
+    watchServer(api<{ rooms: RoomWithDevices[] }>("GET", "/rooms")).then((data) => data.rooms),
+  ...UNTIL_AWAKE,
   refetchInterval: 15_000,
 });
 
 /** The room this browser is signed in to, or null. */
 export const sessionQuery = queryOptions({
   queryKey: ["session"],
-  queryFn: () => api<{ room: Room | null }>("GET", "/session").then((data) => data.room),
+  queryFn: () =>
+    watchServer(api<{ room: Room | null }>("GET", "/session")).then((data) => data.room),
+  ...UNTIL_AWAKE,
 });
 
 export const adminQuery = queryOptions({

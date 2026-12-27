@@ -115,6 +115,7 @@ All under `/api`. Lists come in pages with a `cursor`.
 | `POST /library` | room | Save videos |
 | `PATCH /library/:videoId` | room | Set favorite |
 | `POST /library/delete` | room | Delete videos, also from playlists |
+| `GET /about` | anyone | The contact shown on the privacy page |
 | `GET /playlists`, `GET /playlists/:id`, `POST`, `DELETE /:id` | room | Playlists |
 | `PATCH /playlists/:id` | room | One change: `name`, `add` videos, `remove` one, or `move` one `before` another |
 | `POST /player/release` | room | Release the lease while a page closes |

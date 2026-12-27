@@ -5,6 +5,8 @@
   "type": "module",
   "scripts": {
     "dev": "tsx watch --env-file-if-exists=../../.env src/index.ts",
+    "backup": "tsx --env-file-if-exists=../../.env src/backupCommand.ts backup",
+    "restore": "tsx --env-file-if-exists=../../.env src/backupCommand.ts restore",
     "build": "esbuild src/index.ts --bundle --platform=node --target=node22 --format=esm --outfile=dist/index.js --sourcemap --external:express --external:helmet --external:socket.io --external:zod --external:mongodb"
   },
   "dependencies": {

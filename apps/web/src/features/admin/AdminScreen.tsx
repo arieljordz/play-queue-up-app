@@ -4,11 +4,13 @@ import { useEffect } from "react";
 import { queryClient } from "../../app/api";
 import { adminQuery } from "../../app/queries";
 import LoadProblem from "../../ui/LoadProblem";
+import { useTitle } from "../../ui/useTitle";
 import ManageRooms from "./ManageRooms";
 import { SetupForm, SignInForm } from "./SignInForms";
 import { signOut } from "./signOut";
 
 export default function AdminScreen() {
+  useTitle("Admin");
   const status = useQuery(adminQuery);
   useSignOutOnLeaving();
 

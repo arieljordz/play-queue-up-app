@@ -1,7 +1,10 @@
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import App from "./app/App";
+import { startServiceWorker } from "./app/updates";
 import "./index.css";
+
+void startServiceWorker();
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>

@@ -81,12 +81,12 @@ Each phase ends with something that works on Render. Finish a phase's "done when
 
 ## Phase 6: Finish
 
-- [ ] Phone and wide layouts, themes (T1, T2)
-- [ ] Installable, offline message, and a message while the server wakes (T3)
-- [ ] Sharing from the YouTube app on Android (F6)
-- [ ] Keyboard and screen-reader pass (T4)
-- [ ] Backup command, and a practice restore into a test database
-- [ ] Read YouTube's full policies
+- [x] Phone and wide layouts, themes (T1, T2)
+- [x] Installable, offline message, and a message while the server wakes (T3)
+- [x] Sharing from the YouTube app on Android (F6)
+- [x] Keyboard and screen-reader pass (T4)
+- [x] Backup command, and a practice restore into a test database
+- [x] Read YouTube's full policies: the privacy page and links are added. **Open:** they do not allow playing in a tab nobody is viewing, which P4 does
 
 **Done when** every rule in the spec has been tested or checked by hand, and the app has been used for a real session with several people.
 
@@ -103,6 +103,6 @@ Each phase ends with something that works on Render. Finish a phase's "done when
 | Risk | What we do |
 | --- | --- |
 | Browsers block background playback | Tested in phase 0 |
-| YouTube's rules on background playback | Full policy read before launch |
+| YouTube's rules on background playback | They do not allow it. To be decided before a public launch |
 | Only 100 searches a day | Library first, links, cache, room limits. More can be requested |
 | The free server sleeps | A clear message. A paid instance if it bothers people |

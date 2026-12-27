@@ -36,7 +36,6 @@ play-queue-up-app/
       src/db/           collections, indexes
   packages/
     shared/             message types, limits, queue rules
-  e2e/                  Playwright tests
   docs/
 ```
 
@@ -49,7 +48,8 @@ play-queue-up-app/
 | `npm run build` | Builds web, then server. Both include `shared` directly, so it has no build of its own |
 | `npm start` | Runs the built server, which also serves the web app |
 | `npm test`, `npm run lint`, `npm run typecheck` | Checks everything |
-| `npm run backup` | Saves the database to a local file (added in phase 6) |
+| `npm run backup` | Saves the database to a local file |
+| `npm run restore` | Puts such a file into a new, empty database |
 
 ## Technology
 
@@ -65,7 +65,7 @@ play-queue-up-app/
 | Server | Express 5, Socket.IO | Simple; reconnecting and room broadcasts are built in |
 | Validation | Zod, in `shared` | One definition for every message |
 | Database | MongoDB, official driver | Fits the data; Atlas has a free plan |
-| Tests | Vitest, Playwright | Rules and server, then real multi-device flows |
+| Tests | Vitest | Queue rules, player decisions, and the server with a real temporary database. Screens are checked by hand |
 
 TypeScript stays on 6.0 until `typescript-eslint` supports 7, and React Router and the MongoDB driver on 7 because 8 needs a newer Node.
 

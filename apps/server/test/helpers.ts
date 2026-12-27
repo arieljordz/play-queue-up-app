@@ -30,6 +30,7 @@ export async function startTestServer(changes: Partial<Config> = {}) {
     adminSetupCode: SETUP_CODE,
     // Lets a test pretend to be several visitors.
     addressHeader: "x-test-address",
+    contact: null,
     // Never the real one: tests that need YouTube start a fake.
     youtube: { key: null, url: "http://localhost:1", perDay: 5, perRoom: 5 },
     ...changes,

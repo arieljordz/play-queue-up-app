@@ -9,7 +9,11 @@ export default function ToastBar({ floating = true }) {
   return (
     <div
       role="status"
-      className={floating ? "fixed inset-x-0 bottom-0 mx-auto max-w-2xl p-4" : undefined}
+      className={
+        floating
+          ? "fixed inset-x-0 bottom-[calc(3.5rem+env(safe-area-inset-bottom))] z-10 mx-auto lg:bottom-0 max-w-2xl p-4"
+          : undefined
+      }
     >
       {toast && (
         <div

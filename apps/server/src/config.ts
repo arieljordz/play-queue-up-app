@@ -13,6 +13,8 @@ export type Config = {
   adminSetupCode: string | null;
   /** The header holding the visitor's address, set by the hosting. Null: the connection's own. */
   addressHeader: string | null;
+  /** Shown on the privacy page, for questions. */
+  contact: string | null;
   youtube: {
     /** Null: searching and links are turned off. */
     key: string | null;
@@ -47,6 +49,7 @@ export function readConfig(env: NodeJS.ProcessEnv): Config {
     // Render's traffic passes through Cloudflare, which sets this one. X-Forwarded-For
     // is no use: a visitor can put a false address in front of it.
     addressHeader: env.RENDER ? "cf-connecting-ip" : null,
+    contact: env.CONTACT || null,
     youtube: {
       key: env.YOUTUBE_API_KEY || null,
       url: "https://www.googleapis.com/youtube/v3",

@@ -8,17 +8,25 @@ import Button from "../../ui/Button";
 import LoadProblem from "../../ui/LoadProblem";
 import Message from "../../ui/Message";
 import PinField from "../../ui/PinField";
+import { useTitle } from "../../ui/useTitle";
+import { useFind } from "../find/findStore";
 import RoomLabel from "./RoomLabel";
 import { devicesText } from "./text";
 
 /** Asks for a room's PIN. Invite links open this screen. */
 export default function EnterScreen() {
   const { id } = useParams();
+  useTitle("Enter a room");
   const rooms = useQuery(roomsQuery);
   const session = useQuery(sessionQuery);
   const notice = (useLocation().state as { notice?: string } | null)?.notice;
 
-  if (session.data && session.data.id === id) return <Navigate to="/room" replace />;
+  // Something shared from another app waits in Find.
+  const isSharing = useFind((state) => state.text !== "");
+
+  if (session.data && session.data.id === id) {
+    return <Navigate to={isSharing ? "/room/find" : "/room"} replace />;
+  }
   const failed = rooms.data ? null : rooms.error;
   if (failed) return <LoadProblem error={failed} retry={rooms.refetch} />;
   if (!rooms.data || session.isPending) return <p role="status">Loading…</p>;
@@ -70,6 +78,17 @@ function PinForm({ roomId }: { roomId: string }) {
       <Button type="submit" className="w-full" disabled={enter.isPending}>
         {enter.isPending ? "Checking…" : "Enter"}
       </Button>
+      <p className="text-sm text-neutral-600 dark:text-neutral-400">
+        By entering you agree to the{" "}
+        <a href="https://www.youtube.com/t/terms" className="underline">
+          YouTube Terms of Service
+        </a>{" "}
+        and to this app&apos;s{" "}
+        <Link to="/about" className="underline">
+          privacy notes
+        </Link>
+        .
+      </p>
     </form>
   );
 }

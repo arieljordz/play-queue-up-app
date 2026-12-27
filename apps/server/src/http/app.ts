@@ -37,7 +37,13 @@ export function createApp(config: Config, services: Services) {
       fallthrough: false,
     }),
   );
-  app.use(express.static(config.webDir, { index: false, cacheControl: false }));
+  // Asked for again each time, sw.js above all: a new one starts an update.
+  app.use(
+    express.static(config.webDir, {
+      index: false,
+      setHeaders: (res) => void res.setHeader("Cache-Control", "no-cache"),
+    }),
+  );
 
   // Every other page is the single-page app.
   app.get("/{*page}", (_req, res) => {

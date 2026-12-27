@@ -14,6 +14,10 @@ export default tseslint.config(
     languageOptions: { globals: globals.browser },
   },
   {
+    files: ["apps/web/public/**", "apps/web/serviceWorker.js"],
+    languageOptions: { globals: { ...globals.browser, ...globals.serviceworker } },
+  },
+  {
     // The web app and the server only meet through @pqu/shared.
     files: ["apps/**", "packages/**"],
     rules: {

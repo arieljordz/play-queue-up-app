@@ -3,6 +3,7 @@ import { Link } from "react-router";
 import NowPlaying from "../queue/NowPlaying";
 import ToastBar from "../queue/ToastBar";
 import RoomGate from "../rooms/RoomGate";
+import { useTitle } from "../../ui/useTitle";
 import Player from "./Player";
 
 /** The player in a browser tab of its own, for the TV or laptop. */
@@ -11,6 +12,7 @@ export default function PlayerScreen() {
 }
 
 function FullPlayer({ room }: { room: Room }) {
+  useTitle(`Player · ${room.name}`);
   return (
     // As large as fits, with the controls still in view.
     <main className="mx-auto w-full max-w-[max(24rem,calc((100dvh-17rem)*16/9))] space-y-3 p-3">
