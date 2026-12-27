@@ -86,7 +86,7 @@ Each phase ends with something that works on Render. Finish a phase's "done when
 - [x] Sharing from the YouTube app on Android (F6)
 - [x] Keyboard and screen-reader pass (T4)
 - [x] Backup command, and a practice restore into a test database
-- [x] Read YouTube's full policies: the privacy page and links are added. **Open:** they do not allow playing in a tab nobody is viewing, which P4 does
+- [x] Read YouTube's full policies: the privacy page and links are added. They do not allow playing in a tab nobody is viewing. The owner chose to keep that (P4), knowing the risk
 
 **Done when** every rule in the spec has been tested or checked by hand, and the app has been used for a real session with several people.
 
@@ -103,6 +103,6 @@ Each phase ends with something that works on Render. Finish a phase's "done when
 | Risk | What we do |
 | --- | --- |
 | Browsers block background playback | Tested in phase 0 |
-| YouTube's rules on background playback | They do not allow it. To be decided before a public launch |
+| YouTube's rules on background playback | They do not allow it. Kept by the owner's choice. YouTube could block the API key, or the player on this site |
 | Only 100 searches a day | Library first, links, cache, room limits. More can be requested |
 | The free server sleeps | A clear message. A paid instance if it bothers people |

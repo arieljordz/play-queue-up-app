@@ -44,7 +44,7 @@ Rule IDs (such as Q3) are used in the roadmap and should be used in test names.
 - **P1** One device plays a room at a time. Another can take over, and the first stops at once.
 - **P2** A player that disappears loses its place after 90 seconds. One that said it was going to the background keeps it for 12 hours, because phones suspend background pages.
 - **P3** The player can run in its own browser tab, or inside the app. Inside the app it stays visible, docked and small, while other screens are used.
-- **P4** It moves on by itself when a video ends, also in a background browser tab, and restarts itself if stuck.
+- **P4** It moves on by itself when a video ends, also in a background browser tab, and restarts itself if stuck. Being out of view never pauses it: only a person does. Phones may still pause it themselves.
 - **P5** If the connection drops, playback continues through the queue it already has.
 - **P6** Taking over or reloading continues the video where it was.
 - **P7** Pausing with YouTube's own controls pauses the room.

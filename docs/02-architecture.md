@@ -123,7 +123,7 @@ If 100 searches is still too few, Google accepts requests for more.
 - Titles and thumbnails may be stored for at most 30 days before a refresh. The server refreshes them in batches of 50, for 1 unit each. ([policy](https://developers.google.com/youtube/terms/developer-policies))
 - The player must be visible, at least 200 by 200 px, with nothing drawn over it. ([requirements](https://developers.google.com/youtube/terms/required-minimum-functionality))
 - Pages must send `Referrer-Policy: strict-origin-when-cross-origin`. The Helmet package uses a stricter value by default, which makes the player fail with error 153.
-- Playing in a background browser tab (P4) may also be restricted. It is kept because the app depends on it. Read the full policy before launch: the storage and visibility rules above were checked partly through a summary.
+- Apps may not offer playing in a tab or player nobody is viewing (policy III.I.9). This app does (P4): the owner chose on 27 December 2026 to keep it, knowing that YouTube could object.
 
 ## Security
 
