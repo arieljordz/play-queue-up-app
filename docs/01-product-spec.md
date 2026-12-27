@@ -78,6 +78,7 @@ One box does everything. How it works is in [architecture](02-architecture.md#fi
 - **L4** Select and delete videos. They also leave the room's playlists.
 - **L5** Up to 20,000 videos per room. The list loads as it scrolls.
 - **L6** Queue items can be made favorites too, and every device shows it at once. If the video was deleted from the library, this saves it again.
+- **L7** Find shows videos as a list or a grid. Each device remembers its choice. Until then, wide screens show a grid and others a list.
 
 ## Playlists
 
@@ -93,7 +94,7 @@ One box does everything. How it works is in [architecture](02-architecture.md#fi
 - **T4** Usable with a keyboard and screen reader, including reordering. Whatever dragging does can also be done with taps.
 - **T5** The colors of the old app, as shared names in `apps/web/src/index.css`. Red marks what is active, playing or focused. Solid red buttons are only for confirming something destructive.
 - **T6** On phones, Find and Playlists show the playing video above the tabs, with pause and next.
-- **T7** On wide screens the queue stays in view while the library scrolls. The room uses the full width, with videos as tiles once there is room for them.
+- **T7** On wide screens the queue stays in view while the library scrolls. The room uses the full width.
 
 ## Left out on purpose
 

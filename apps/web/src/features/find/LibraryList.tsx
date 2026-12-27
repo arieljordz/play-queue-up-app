@@ -14,6 +14,7 @@ import AddToPlaylist from "../playlists/AddToPlaylist";
 import { addVideos } from "../queue/addVideos";
 import FavoriteButton from "./FavoriteButton";
 import { setFind, useFind } from "./findStore";
+import LayoutSwitch from "./LayoutSwitch";
 import SelectionBar from "./SelectionBar";
 import { useSelection } from "./useSelection";
 import VideoList from "./VideoList";
@@ -42,17 +43,20 @@ export default function LibraryList({ q }: { q: string }) {
             {option.label}
           </Chip>
         ))}
-        {view !== "recent" && (
-          <select
-            aria-label="Sort by"
-            value={sort}
-            onChange={(event) => setFind({ sort: event.target.value as LibraryFilter["sort"] })}
-            className="ml-auto min-h-11 rounded-lg border border-muted bg-page px-2"
-          >
-            <option value="added">Newest first</option>
-            <option value="title">By title</option>
-          </select>
-        )}
+        <span className="ml-auto flex items-center gap-2">
+          {view !== "recent" && (
+            <select
+              aria-label="Sort by"
+              value={sort}
+              onChange={(event) => setFind({ sort: event.target.value as LibraryFilter["sort"] })}
+              className="min-h-11 rounded-lg border border-muted bg-page px-2"
+            >
+              <option value="added">Newest first</option>
+              <option value="title">By title</option>
+            </select>
+          )}
+          <LayoutSwitch />
+        </span>
       </div>
       <Videos filter={filter} />
     </div>

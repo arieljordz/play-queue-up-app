@@ -146,6 +146,7 @@ Same layout and behavior, better looking.
 - [x] The playing video above the tabs on phones, with pause and next (T6)
 - [x] The queue stays in view on wide screens (T7)
 - [x] The room fills wide screens, with the library as tiles (T7)
+- [x] A choice between list and grid in Find (L7)
 - [x] Moving a video with taps, in the queue and in playlists (T4)
 - [x] Shorter tops on phones, so that the queue and the search box come first
 - [x] A wrong PIN is explained at its box, which is ready for the next try

@@ -3,9 +3,9 @@ import { Plus } from "lucide-react";
 import type { ReactNode } from "react";
 import { useRoom } from "../../live/roomStore";
 import IconButton from "../../ui/IconButton";
-import { useIsRoomy } from "../../ui/useIsWide";
 import { addVideos } from "../queue/addVideos";
 import VideoLabel, { videoDetails, VideoPicture, videoTitle } from "../queue/VideoLabel";
+import { useVideoLayout } from "./layout";
 import type { Selection } from "./useSelection";
 
 type Props<T> = {
@@ -15,20 +15,25 @@ type Props<T> = {
   actions?: (video: T) => ReactNode;
 };
 
-/** Videos to add to the queue, or to tick: rows, or tiles where there is room (T7). */
+/** Videos to add to the queue, or to tick: rows or tiles (L7). */
 export default function VideoList<T extends Video>({ videos, selection, actions }: Props<T>) {
   const ready = useRoom((state) => state.ready);
-  const isRoomy = useIsRoomy();
-  const Item = isRoomy ? Tile : Row;
+  const isGrid = useVideoLayout() === "grid";
+  const Item = isGrid ? Tile : Row;
   return (
     <ul
-      className={isRoomy ? "-mx-2 grid grid-cols-[repeat(auto-fill,minmax(14rem,1fr))] gap-1" : ""}
+      className={
+        isGrid
+          ? "-mx-2 grid grid-cols-[repeat(auto-fill,minmax(9rem,1fr))] gap-1 sm:grid-cols-[repeat(auto-fill,minmax(14rem,1fr))]"
+          : // Side by side where there is room, instead of a gap in the middle.
+            "grid gap-x-8 xl:grid-cols-[repeat(auto-fill,minmax(24rem,1fr))]"
+      }
     >
       {videos.map((video) => (
         // The browser skips drawing what is out of view, so long lists stay fast.
         <li
           key={video.id}
-          className={`[content-visibility:auto] ${isRoomy ? "[contain-intrinsic-size:auto_15rem]" : "[contain-intrinsic-size:auto_3.5rem]"}`}
+          className={`[content-visibility:auto] ${isGrid ? "[contain-intrinsic-size:auto_15rem]" : "[contain-intrinsic-size:auto_3.5rem]"}`}
         >
           {selection.ids ? (
             <Item

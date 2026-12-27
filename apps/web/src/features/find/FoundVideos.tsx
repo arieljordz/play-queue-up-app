@@ -4,6 +4,7 @@ import { useRoom } from "../../live/roomStore";
 import Button from "../../ui/Button";
 import AddToPlaylist from "../playlists/AddToPlaylist";
 import { addVideos } from "../queue/addVideos";
+import LayoutSwitch from "./LayoutSwitch";
 import { saveVideos } from "./saveVideos";
 import SelectionBar from "./SelectionBar";
 import { useSelection } from "./useSelection";
@@ -34,12 +35,13 @@ export default function FoundVideos({ videos, title, playlistName }: Props) {
   return (
     <div className="space-y-2">
       <div className="flex min-h-11 items-center justify-between gap-3">
-        <h2 className="min-w-0 truncate font-semibold">{title}</h2>
+        <h2 className="mr-auto min-w-0 truncate font-semibold">{title}</h2>
         {!selection.ids && videos.length > 0 && (
           <Button look="plain" onClick={() => selection.set([])}>
             Select
           </Button>
         )}
+        {videos.length > 1 && <LayoutSwitch />}
       </div>
       {selection.ids && (
         <SelectionBar
