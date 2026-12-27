@@ -1,0 +1,125 @@
+# Data and API
+
+A design to build from. If something changes while building, update this file in the same commit.
+
+## Collections
+
+| Collection | One per | Main fields |
+| --- | --- | --- |
+| `videos` | YouTube video | `_id` (video ID), `title`, `channelTitle`, `thumbnailUrl`, `durationSec`, `playable`, `fetchedAt` |
+| `rooms` | room | `name`, `avatar`, `pinAuth`, `createdAt` |
+| `room_queues` | room | `rev`, `items: [{ queueId, videoId }]`, `isPaused`, `isRepeat`, `volume`, `isMuted`, `progress`, `player` |
+| `library` | room and video | `roomId`, `videoId`, `title`, `searchText`, `addedAt`, `isFavorite`, `lastPlayedAt` |
+| `playlists` | playlist | `roomId`, `name`, `videoIds`, `updatedAt` |
+| `sessions` | sign-in | hashed token, `kind` (room or admin), `roomId`, `expiresAt` |
+| `attempts` | room, admin or address | `fails`, `lockedUntil`, `expiresAt` |
+| `search_cache` | search | normalized words, `videoIds`, `expiresAt` |
+| `youtube_usage` | Pacific day | `searches`, `searchesByRoom`, `units` |
+| `settings` | setting | the admin password hash |
+
+Favorites and recently played are fields of the library entry, not separate lists. That works because everything queued is also in the library (Q3).
+
+`title` is copied into `library` for sorting and searching. The refresh job updates both.
+
+### Indexes
+
+| Collection | Index | For |
+| --- | --- | --- |
+| `library` | `roomId + videoId`, unique | One entry per video |
+| `library` | `roomId + title + _id`, ignoring case, numbers in order | Title order |
+| `library` | `roomId + addedAt + _id` | Newest first |
+| `library` | `roomId + lastPlayedAt` | Recently played |
+| `playlists` | `roomId + updatedAt` | Listing |
+| `videos` | `fetchedAt` | Refresh job |
+| `sessions`, `attempts`, `search_cache` | `expiresAt`, expiring | Automatic cleanup |
+
+Library search checks each word against `searchText` within one room. With at most 20,000 entries this needs no search engine; phase 4 measures it.
+
+### Refresh job
+
+At start-up, and hourly while awake, the server refreshes videos not updated for 25 days, 50 per call. Videos YouTube no longer returns are marked not playable and lose their stored details. On a sleeping free server the job waits for the next visit.
+
+## Live messages
+
+A socket needs a valid room cookie and joins only that room.
+
+On connecting, or after `room:resync`, the server sends `room:snapshot`: the queue, its revision, the details of its videos, the current player and the device count.
+
+### Commands
+
+Each is answered with `{ ok: true, rev }` or `{ ok: false, code, message }`.
+
+| Command | Data | Rules |
+| --- | --- | --- |
+| `queue.add` | `items: [{ queueId, videoId }]` | Q2, Q3, Q11 |
+| `queue.playNow` | `queueId` | Q5 |
+| `queue.move` | `queueId`, `beforeId` or null for the end | Q4 |
+| `queue.remove` | `queueId` | Q6 |
+| `queue.skip` | `queueId` | Q6. Ignored unless it is playing |
+| `queue.clear` | | Q6 |
+| `queue.shuffle` | `seed` | Q6. The seed gives everyone the same order |
+| `queue.replace` | `items` | Y2 and its Undo |
+| `queue.insert` | `items`, `afterId` or null for the front | Undo of remove and clear |
+| `queue.reorder` | `queueIds` | Undo of shuffle. Unlisted items go last |
+| `playback.set` | any of `isPaused`, `isRepeat`, `volume`, `isMuted` | Q9 |
+
+A command about an item that is gone succeeds and changes nothing. The server accepts only video IDs it already has in `videos`; search and links put them there.
+
+| Player message | Data |
+| --- | --- |
+| `player.claim` | `playerId`, `takeover`, `hidden`. Repeated every 20 seconds to keep the lease |
+| `player.release` | `playerId` |
+| `player.progress` | `queueId`, `position`, `duration`, `playing` |
+| `player.started` | `queueId`. Updates recently played |
+| `player.ended` | `queueId`. Ignored unless it is playing |
+| `player.failed` | `queueId`, `code`. Skips it and marks the video not playable |
+
+### Events
+
+| Event | Data |
+| --- | --- |
+| `queue:applied` | `rev`, the command, details of new videos |
+| `player:changed` | the current `playerId`, or null |
+| `player:progress` | position, duration, playing, age |
+| `room:devices` | count |
+| `room:closed` | PIN changed, or room deleted |
+| `data:changed` | `library` or `playlists`: load it again |
+
+## HTTP
+
+All under `/api`. Lists come in pages with a `cursor`.
+
+| Method and path | Access | Purpose |
+| --- | --- | --- |
+| `GET /health` | anyone | Health check, without the database |
+| `GET /rooms` | anyone | Rooms, without secrets |
+| `POST /session`, `GET`, `DELETE` | anyone | Enter with a PIN, current room, leave |
+| `POST /admin/setup` | setup code | First password |
+| `POST /admin/session`, `GET`, `DELETE` | anyone | Admin sign-in, status, sign-out |
+| `PUT /admin/password` | admin | Change it |
+| `POST /rooms`, `PATCH /rooms/:id`, `DELETE` | admin | Manage rooms |
+| `GET /find/search?q=&page=` | room | Search YouTube, through the cache. Also returns searches left |
+| `POST /find/link` | room | Read a video, playlist or channel link, 50 videos at a time |
+| `GET /library?view=&sort=&q=&cursor=` | room | Browse and search the library |
+| `GET /library/ids?view=&sort=&q=` | room | IDs of everything shown, for "Queue all" and "Select all" |
+| `POST /library` | room | Save videos |
+| `PATCH /library/:videoId` | room | Set favorite |
+| `POST /library/delete` | room | Delete videos, also from playlists |
+| `GET /playlists`, `GET /playlists/:id`, `POST`, `PATCH /:id`, `DELETE /:id` | room | Playlists |
+| `POST /player/release` | room | Release the lease while a page closes |
+
+Errors look like `{ "error": { "code": "ROOM_LOCKED", "message": "…", "retryAfterMs": 900000 } }`.
+
+## Environment
+
+| Name | Purpose |
+| --- | --- |
+| `MONGODB_URI`, `MONGODB_DB` | Database |
+| `YOUTUBE_API_KEY` | Server only |
+| `APP_ORIGIN` | The site's address, for checking socket origins. Optional on Render, which provides its own address |
+| `ADMIN_SETUP_CODE` | Needed once, to set the first admin password |
+| `YOUTUBE_SEARCH_LIMIT` | Optional. Searches a day, default 100 |
+| `ROOM_SEARCH_LIMIT` | Optional. Searches a day per room, default 40 |
+| `PORT` | Set by Render |
+
+Never give a secret the `VITE_` prefix: those values are built into the browser code.
