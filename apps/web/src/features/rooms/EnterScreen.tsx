@@ -1,10 +1,12 @@
-import type { Room } from "@pqu/shared";
+import { MAX_PERSON_NAME, type Room } from "@pqu/shared";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { useState, type FormEvent } from "react";
 import { Link, Navigate, useLocation, useParams } from "react-router";
 import { ApiError, api, queryClient } from "../../app/api";
+import { setMyName, useMyName } from "../../app/myName";
 import { roomsQuery, sessionQuery } from "../../app/queries";
 import Button from "../../ui/Button";
+import Field from "../../ui/Field";
 import LoadProblem from "../../ui/LoadProblem";
 import Message from "../../ui/Message";
 import PinField from "../../ui/PinField";
@@ -54,10 +56,14 @@ export default function EnterScreen() {
 
 function PinForm({ roomId }: { roomId: string }) {
   const [pin, setPin] = useState("");
+  const [name, setName] = useState(useMyName.getState().name);
   const enter = useMutation({
     mutationFn: () => api<{ room: Room }>("POST", "/session", { roomId, pin }),
     // The screen above then moves on to the room.
-    onSuccess: ({ room }) => queryClient.setQueryData(sessionQuery.queryKey, room),
+    onSuccess: ({ room }) => {
+      setMyName(name);
+      queryClient.setQueryData(sessionQuery.queryKey, room);
+    },
     onError: () => setPin(""),
   });
   const submit = (event: FormEvent) => {
@@ -69,6 +75,14 @@ function PinForm({ roomId }: { roomId: string }) {
   return (
     <form onSubmit={submit} className="space-y-4">
       <PinField label="PIN" type="password" required autoFocus value={pin} onValue={setPin} />
+      <Field
+        label="Your name (optional)"
+        hint="The room sees it on videos you add."
+        autoComplete="nickname"
+        maxLength={MAX_PERSON_NAME}
+        value={name}
+        onChange={(event) => setName(event.target.value)}
+      />
       {enter.error && (
         <Message>
           {enter.error.message}
@@ -78,7 +92,7 @@ function PinForm({ roomId }: { roomId: string }) {
       <Button type="submit" className="w-full" disabled={enter.isPending}>
         {enter.isPending ? "Checking…" : "Enter"}
       </Button>
-      <p className="text-sm text-neutral-600 dark:text-neutral-400">
+      <p className="text-sm text-muted">
         By entering you agree to the{" "}
         <a href="https://www.youtube.com/t/terms" className="underline">
           YouTube Terms of Service

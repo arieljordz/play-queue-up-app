@@ -1,17 +1,18 @@
-import type { LibraryFilter, LibraryVideo, Video } from "@pqu/shared";
+import type { LibraryFilter, Video } from "@pqu/shared";
 import { useInfiniteQuery, useMutation } from "@tanstack/react-query";
-import { Star } from "lucide-react";
+import { History, Library, SearchX, Star } from "lucide-react";
 import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { api } from "../../app/api";
 import { libraryQuery, query } from "../../app/queries";
 import { showToast, useRoom } from "../../live/roomStore";
 import Button from "../../ui/Button";
+import Chip from "../../ui/Chip";
 import Dialog from "../../ui/Dialog";
-import IconButton from "../../ui/IconButton";
+import Empty from "../../ui/Empty";
 import LoadProblem from "../../ui/LoadProblem";
 import AddToPlaylist from "../playlists/AddToPlaylist";
 import { addVideos } from "../queue/addVideos";
-import { videoTitle } from "../queue/VideoLabel";
+import FavoriteButton from "./FavoriteButton";
 import { setFind, useFind } from "./findStore";
 import SelectionBar from "./SelectionBar";
 import { useSelection } from "./useSelection";
@@ -33,22 +34,20 @@ export default function LibraryList({ q }: { q: string }) {
     <div className="space-y-3">
       <div className="flex flex-wrap items-center gap-2">
         {VIEWS.map((option) => (
-          <button
+          <Chip
             key={option.view}
-            type="button"
             aria-pressed={view === option.view}
             onClick={() => setFind({ view: option.view })}
-            className="min-h-11 rounded-full bg-neutral-200 px-4 text-sm font-medium aria-pressed:bg-teal-700 aria-pressed:text-white dark:bg-neutral-800"
           >
             {option.label}
-          </button>
+          </Chip>
         ))}
         {view !== "recent" && (
           <select
             aria-label="Sort by"
             value={sort}
             onChange={(event) => setFind({ sort: event.target.value as LibraryFilter["sort"] })}
-            className="ml-auto min-h-11 rounded-lg border border-neutral-500 bg-white px-2 dark:bg-neutral-950"
+            className="ml-auto min-h-11 rounded-lg border border-muted bg-page px-2"
           >
             <option value="added">Newest first</option>
             <option value="title">By title</option>
@@ -71,12 +70,6 @@ function Videos({ filter }: { filter: LibraryFilter }) {
   const total = data?.pages[0]?.total ?? 0;
   const count = selection.ids?.size ?? 0;
 
-  const favorite = useMutation({
-    mutationFn: ({ id, isFavorite }: LibraryVideo) =>
-      api("PATCH", `/library/${id}`, { isFavorite: !isFavorite }),
-    onError: (problem) => showToast(problem.message),
-    onSettled: () => refetch(),
-  });
   const queueAll = useMutation({
     mutationFn: () => api<{ videos: Video[] }>("GET", `/library/playable?${query(filter)}`),
     onSuccess: (found) => addVideos(found.videos),
@@ -105,7 +98,7 @@ function Videos({ filter }: { filter: LibraryFilter }) {
     <div className="space-y-2">
       {selection.ids ? (
         <SelectionBar selection={selection} onAll={() => selectAll.mutate()}>
-          <Button look="danger" disabled={count === 0} onClick={() => setAsking("delete")}>
+          <Button look="delete" disabled={count === 0} onClick={() => setAsking("delete")}>
             Delete
           </Button>
           <Button look="plain" disabled={count === 0} onClick={() => setAsking("playlist")}>
@@ -125,9 +118,7 @@ function Videos({ filter }: { filter: LibraryFilter }) {
       ) : (
         <div className="flex min-h-11 items-center gap-2">
           <p role="status" className="mr-auto text-sm">
-            {total === 0
-              ? emptyText(filter)
-              : `${total.toLocaleString("en")} ${total === 1 ? "video" : "videos"}`}
+            {total > 0 && `${total.toLocaleString("en")} ${total === 1 ? "video" : "videos"}`}
           </p>
           {total > 0 && (
             <>
@@ -148,16 +139,9 @@ function Videos({ filter }: { filter: LibraryFilter }) {
       <VideoList
         videos={videos}
         selection={selection}
-        actions={(video) => (
-          <IconButton
-            icon={Star}
-            label={`${videoTitle(video)}: favorite`}
-            aria-pressed={video.isFavorite}
-            disabled={favorite.isPending && favorite.variables.id === video.id}
-            onClick={() => favorite.mutate(video)}
-          />
-        )}
+        actions={(video) => <FavoriteButton video={video} />}
       />
+      {total === 0 && <Nothing filter={filter} />}
       {error && <LoadProblem error={error} retry={fetchNextPage} />}
       {hasNextPage && !error && (
         <LoadMore key={videos.length} busy={isFetching} onMore={() => void fetchNextPage()} />
@@ -211,11 +195,27 @@ function Videos({ filter }: { filter: LibraryFilter }) {
   );
 }
 
-function emptyText({ view, q }: LibraryFilter) {
-  if (q) return `Nothing here for “${q}”.`;
-  if (view === "favorites") return "No favorites yet. Tap a star to add one.";
-  if (view === "recent") return "Nothing was played yet.";
-  return "The library is empty. Search YouTube or paste a link to fill it.";
+function Nothing({ filter: { view, q } }: { filter: LibraryFilter }) {
+  if (q) return <Empty icon={SearchX} title={`Nothing here for “${q}”`} />;
+  if (view === "favorites") {
+    return (
+      <Empty icon={Star} title="No favorites yet">
+        Tap the star of a video to add it.
+      </Empty>
+    );
+  }
+  if (view === "recent") {
+    return (
+      <Empty icon={History} title="Nothing was played yet">
+        Videos appear here once a device plays them.
+      </Empty>
+    );
+  }
+  return (
+    <Empty icon={Library} title="The library is empty">
+      Search YouTube or paste a link above. What you add is kept here.
+    </Empty>
+  );
 }
 
 /** Loads the next page when it comes into view. */

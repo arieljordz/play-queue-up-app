@@ -46,7 +46,7 @@ export default function AddToPlaylist({ videoIds, name, onClose, onDone }: Props
                 type="button"
                 disabled={add.isPending}
                 onClick={() => add.mutate({ id: playlist.id })}
-                className="min-h-11 w-full truncate rounded-lg px-3 text-left hover:bg-neutral-200 disabled:opacity-50 dark:hover:bg-neutral-800"
+                className="min-h-11 w-full truncate rounded-lg px-3 text-left hover:bg-hover disabled:opacity-50"
               >
                 {playlist.name} ({playlist.count.toLocaleString("en")})
               </button>

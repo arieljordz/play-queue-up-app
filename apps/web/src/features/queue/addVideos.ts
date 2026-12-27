@@ -1,8 +1,20 @@
-import { MAX_QUEUE, type Video } from "@pqu/shared";
+import { MAX_QUEUE, type QueueItem, type Video } from "@pqu/shared";
+import { useMyName } from "../../app/myName";
 import { newId } from "../../live/ids";
 import { run, showToast, useRoom } from "../../live/roomStore";
 
 const LIMIT = MAX_QUEUE.toLocaleString("en");
+
+function newItems(videos: Video[]): QueueItem[] {
+  const { name } = useMyName.getState();
+  const { device } = useRoom.getState();
+  return videos.map((video) => ({
+    queueId: newId(),
+    videoId: video.id,
+    ...(name && { addedBy: name }),
+    ...(device && { device }),
+  }));
+}
 
 /** Plays these instead of the queue. Undo brings the old one back. */
 export function playVideos(videos: Video[]) {
@@ -11,7 +23,7 @@ export function playVideos(videos: Video[]) {
     {
       type: "queue.replace",
       queueIds: items.map((item) => item.queueId),
-      items: videos.map((v) => ({ queueId: newId(), videoId: v.id })),
+      items: newItems(videos),
     },
     {
       videos,
@@ -30,7 +42,7 @@ export function addVideos(videos: Video[]) {
   const leftOut = videos.length - fitting.length;
   const added = fitting.length === 1 ? `Added ${fitting[0]!.title}` : `Added ${fitting.length}`;
   run(
-    { type: "queue.add", items: fitting.map((v) => ({ queueId: newId(), videoId: v.id })) },
+    { type: "queue.add", items: newItems(fitting) },
     {
       videos: fitting,
       done: leftOut > 0 ? `${added}. ${leftOut} did not fit: the limit is ${LIMIT}.` : added,

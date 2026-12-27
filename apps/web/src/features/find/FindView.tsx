@@ -1,8 +1,10 @@
-import { parseLink } from "@pqu/shared";
+import { parseLink, withWord } from "@pqu/shared";
 import { useQuery } from "@tanstack/react-query";
+import { Captions, MicVocal } from "lucide-react";
 import { useDeferredValue, type FormEvent } from "react";
 import { searchesLeftQuery } from "../../app/queries";
 import Button from "../../ui/Button";
+import Chip from "../../ui/Chip";
 import Message from "../../ui/Message";
 import { setFind, useFind } from "./findStore";
 import LibraryList from "./LibraryList";
@@ -10,6 +12,11 @@ import LinkResult from "./LinkResult";
 import SearchResults from "./SearchResults";
 
 const FEW = 10;
+/** Added to what is typed, in one tap (F9). */
+const WORDS = [
+  { word: "karaoke", label: "Karaoke", icon: MicVocal },
+  { word: "lyrics", label: "Lyrics", icon: Captions },
+];
 
 /** One box: typing filters the library, Enter searches YouTube, and links are opened. */
 export default function FindView() {
@@ -34,12 +41,29 @@ export default function FindView() {
           enterKeyHint="search"
           value={text}
           onChange={(event) => setFind({ text: event.target.value, search: null })}
-          className="min-h-11 min-w-56 flex-1 rounded-lg border border-neutral-500 bg-transparent px-3 text-base"
+          className="min-h-11 min-w-56 flex-1 rounded-lg border border-muted bg-transparent px-3 text-base"
         />
         <Button type="submit" disabled={!text.trim() || link !== null}>
           Search YouTube
         </Button>
       </form>
+      {!link && text.trim() && (
+        <div role="group" aria-label="Search YouTube for" className="flex flex-wrap gap-2">
+          {WORDS.map(({ word, label, icon: Icon }) => {
+            const wanted = withWord(text, word);
+            return (
+              <Chip
+                key={word}
+                aria-pressed={search === wanted}
+                onClick={() => setFind({ search: wanted })}
+              >
+                <Icon aria-hidden className="size-4" />
+                {label}
+              </Chip>
+            );
+          })}
+        </div>
+      )}
       {left !== undefined && left <= FEW && (
         <Message look="info">
           {left === 0

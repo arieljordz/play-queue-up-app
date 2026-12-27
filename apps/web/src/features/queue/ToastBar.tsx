@@ -18,7 +18,7 @@ export default function ToastBar({ floating = true }) {
       {toast && (
         <div
           key={toast.id}
-          className="flex items-center gap-2 rounded-xl bg-neutral-800 py-1 pr-1 pl-4 text-white shadow-lg dark:bg-neutral-700"
+          className="flex items-center gap-2 rounded-xl border border-line bg-raised py-1 pr-1 pl-4 shadow-lg"
         >
           <span className="line-clamp-2 flex-1">{toast.text}</span>
           {toast.undo && (
@@ -26,7 +26,7 @@ export default function ToastBar({ floating = true }) {
               type="button"
               disabled={!ready}
               onClick={undoLast}
-              className="min-h-11 rounded-lg px-3 font-semibold text-teal-300 underline"
+              className="min-h-11 rounded-lg px-3 font-semibold text-accent-ink underline"
             >
               Undo
             </button>

@@ -17,6 +17,7 @@ Rule IDs (such as Q3) are used in the roadmap and should be used in test names.
 - **R4** A device stays signed in for 30 days.
 - **R5** Invite shows a QR code and link that open the room's PIN screen directly.
 - **R6** Changing the PIN or deleting the room signs its devices out at once, with an explanation.
+- **R7** A person can give a name when entering. It is optional, remembered on the device, and can be changed in the room. Names are not checked: two people can use the same one.
 
 ## Admin
 
@@ -38,6 +39,9 @@ Rule IDs (such as Q3) are used in the roadmap and should be used in test names.
 - **Q10** Every device shows the elapsed time and length of the playing video.
 - **Q11** A queue holds up to 1,000 items. Adding more keeps what fits and says how many were left out.
 - **Q12** Two people changing the queue at the same moment never lose each other's changes.
+- **Q13** A queue item shows the name of who added it, if they gave one. The library does not.
+- **Q14** "Take turns" is a switch of the room. It is off at first, and anyone in the room can change it.
+- **Q15** While it is on, added videos are placed so that devices alternate, instead of at the end (Q2). It counts devices, not names. Switching it on moves nothing that is already queued. Moving, "Play now" and shuffle still work, and a playlist's "Play" still replaces the queue.
 
 ## Player
 
@@ -64,6 +68,7 @@ One box does everything. How it works is in [architecture](02-architecture.md#fi
 - **F6** On Android, with the app installed, a video can be sent from the YouTube app with its Share button.
 - **F7** Only videos that can play in the app are offered. Results show length and channel.
 - **F8** When few searches are left for the day, the app says so and suggests pasting a link.
+- **F9** "Karaoke" and "Lyrics" search YouTube for what is typed plus that word, unless it is already there. Each is a normal search (F2, F8).
 
 ## Library
 
@@ -72,6 +77,7 @@ One box does everything. How it works is in [architecture](02-architecture.md#fi
 - **L3** Queue one video, or everything shown. More than 25 asks first.
 - **L4** Select and delete videos. They also leave the room's playlists.
 - **L5** Up to 20,000 videos per room. The list loads as it scrolls.
+- **L6** Queue items can be made favorites too, and every device shows it at once. If the video was deleted from the library, this saves it again.
 
 ## Playlists
 
@@ -82,9 +88,10 @@ One box does everything. How it works is in [architecture](02-architecture.md#fi
 ## App
 
 - **T1** Phones get a bottom tab bar. Wide screens show the queue beside the other content.
-- **T2** Light and dark themes, following the device until the user chooses.
+- **T2** Light and dark themes, following the device until the user chooses. The player in its own tab is always dark.
 - **T3** Installable. Without a connection it opens and says it is offline.
 - **T4** Usable with a keyboard and screen reader, including reordering.
+- **T5** The colors of the old app, as shared names in `apps/web/src/index.css`. Red marks what is active, playing or focused. Solid red buttons are only for confirming something destructive.
 
 ## Left out on purpose
 

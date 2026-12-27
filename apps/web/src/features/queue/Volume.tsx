@@ -40,7 +40,7 @@ export default function Volume() {
         value={sliding ?? volume}
         disabled={!ready}
         onChange={(event) => slide(event.target.valueAsNumber)}
-        className="h-11 w-full accent-teal-600"
+        className="h-11 w-full accent-accent"
       />
     </span>
   );

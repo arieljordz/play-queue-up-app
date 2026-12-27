@@ -46,7 +46,7 @@ export default function ManageRooms() {
           {rooms.data.map((room) => (
             <li
               key={room.id}
-              className="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-neutral-100 p-4 dark:bg-neutral-900"
+              className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-line bg-surface p-4"
             >
               <RoomLabel room={room}>{devicesText(room.devices)}</RoomLabel>
               <span className="flex gap-2">
@@ -58,7 +58,7 @@ export default function ManageRooms() {
                   Edit
                 </Button>
                 <Button
-                  look="plain"
+                  look="delete"
                   aria-label={`Delete ${room.name}`}
                   onClick={() => setOpen({ dialog: "delete", room })}
                 >

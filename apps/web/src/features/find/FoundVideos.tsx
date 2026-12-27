@@ -75,7 +75,7 @@ export default function FoundVideos({ videos, title, playlistName }: Props) {
           }}
         />
       )}
-      <p className="text-sm text-neutral-600 dark:text-neutral-400">From YouTube</p>
+      <p className="text-sm text-muted">From YouTube</p>
     </div>
   );
 }

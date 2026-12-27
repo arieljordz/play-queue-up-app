@@ -11,6 +11,13 @@ Each phase ends with something that works on Render. Finish a phase's "done when
 | 4. Find and library | Videos can be found and kept. **First usable version** |
 | 5. Playlists | Playlists |
 | 6. Finish | Installable, comfortable on every screen, ready to launch |
+| 7. Colors | The old app's palette, in both themes |
+| 8. Screens | Restyled screens, and favorites in the queue |
+| 9. Quick search | Karaoke and lyrics in one tap |
+| 10. Names | Who added what |
+| 11. Taking turns | One person cannot fill the queue |
+
+Phases 7 to 11 are enhancements. They do not wait for the trials on real devices that are still open in phases 0 and 3.
 
 ## Phase 0: Foundations
 
@@ -90,12 +97,54 @@ Each phase ends with something that works on Render. Finish a phase's "done when
 
 **Done when** every rule in the spec has been tested or checked by hand, and the app has been used for a real session with several people.
 
+## Phase 7: Colors
+
+- [x] The old app's colors as shared names, light and dark, used by every screen (T5)
+- [x] Main buttons black, or white on dark. Red marks what is active, playing or focused
+- [x] Delete and clear are outlined on the page, and solid red only in the confirmation
+- [x] The player page is always dark (T2)
+- [x] App icon and browser colors
+
+**Done when** no screen names a color directly, text is readable in both themes (contrast of at least 4.5 to 1), and nothing teal is left.
+
+## Phase 8: Screens
+
+Same layout and behavior, better looking.
+
+- [x] "Now playing" card: larger picture, red edge, moving bars while playing
+- [x] Star on "Now playing" and "Up next", the same on every device (L6)
+- [x] Rooms as large tiles, each avatar with its own color
+- [x] Playlists as covers made from their first four videos
+- [x] Filled icon for the open tab, outlined for the others
+- [x] Empty screens that say what to do next
+
+**Done when** each screen has been checked on a phone and a wide screen, in both themes, with a keyboard, and with reduced motion.
+
+## Phase 9: Quick search
+
+- [x] "Karaoke" and "Lyrics" buttons in Find (F9)
+
+**Done when** a tap uses one search, the same tap again within a day uses none, and a word that is already typed is not added twice.
+
+## Phase 10: Names
+
+- [x] Optional name on the PIN screen, remembered on the device, and changeable in the room (R7)
+- [x] "Added by" on queue items (Q13)
+- [x] Names in the privacy page
+
+**Done when** two devices see each other's names on new items, leaving the name empty works everywhere, and queues saved before this phase still open.
+
+## Phase 11: Taking turns
+
+- [x] The rule in `packages/shared`, written with its tests (Q15)
+- [x] The room's switch (Q14)
+
+**Done when** a video added by a second device plays after the first device's next one, random command sequences still leave every device identical, and with the switch off nothing has changed.
+
 ## Later, if wanted
 
-- "Added by" names, and taking turns so one person cannot fill the queue
 - Guests who can add but not skip or clear
 - Voting on what plays next
-- One-tap "karaoke" or "lyrics" added to a search
 - Anything from the spec's "Left out on purpose" list
 
 ## Main risks

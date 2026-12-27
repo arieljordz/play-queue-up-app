@@ -1,10 +1,12 @@
 import { useQuery } from "@tanstack/react-query";
 import { Link, useLocation } from "react-router";
+import { DoorOpen } from "lucide-react";
 import { roomsQuery, sessionQuery } from "../../app/queries";
+import Empty from "../../ui/Empty";
 import LoadProblem from "../../ui/LoadProblem";
 import Message from "../../ui/Message";
 import { useTitle } from "../../ui/useTitle";
-import RoomLabel from "./RoomLabel";
+import RoomAvatar from "./RoomAvatar";
 import { devicesText } from "./text";
 
 /** The first screen: choose a room. */
@@ -19,27 +21,29 @@ export default function RoomsScreen() {
       <h1 className="text-2xl font-bold">Choose a room</h1>
       {notice && <Message look="info">{notice}</Message>}
       {rooms.data ? (
-        <ul className="space-y-2">
+        <ul className="grid grid-cols-2 gap-4 sm:grid-cols-3">
           {rooms.data.map((room) => (
             <li key={room.id}>
-              <Link
-                to={`/enter/${room.id}`}
-                className="block rounded-xl bg-neutral-100 p-4 hover:bg-neutral-200 dark:bg-neutral-900 dark:hover:bg-neutral-800"
-              >
-                <RoomLabel room={room}>
+              <Link to={`/enter/${room.id}`} className="group block rounded-xl text-center">
+                <RoomAvatar
+                  avatar={room.avatar}
+                  className="aspect-square w-full rounded-xl text-7xl ring-ink group-hover:ring-4"
+                />
+                <span className="mt-2 block truncate text-lg font-semibold">{room.name}</span>
+                <span className="block text-sm text-muted">
                   {devicesText(room.devices)}
                   {session.data?.id === room.id && ", you are signed in"}
-                </RoomLabel>
+                </span>
               </Link>
             </li>
           ))}
           {rooms.data.length === 0 && (
-            <li>
-              There are no rooms yet.{" "}
-              <Link to="/admin" className="underline">
-                Create one as admin
-              </Link>
-              .
+            <li className="col-span-full">
+              <Empty icon={DoorOpen} title="There are no rooms yet">
+                <Link to="/admin" className="underline">
+                  Create one as admin
+                </Link>
+              </Empty>
             </li>
           )}
         </ul>

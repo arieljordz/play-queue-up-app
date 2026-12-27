@@ -86,7 +86,7 @@ const Row = memo(function Row(props: RowProps) {
     <li
       ref={dragRef}
       {...dragProps}
-      className={`flex items-center gap-1 rounded-lg py-1 ${isDragging ? "bg-neutral-200 shadow-lg dark:bg-neutral-800" : ""}`}
+      className={`flex items-center gap-1 rounded-lg py-1 ${isDragging ? "bg-raised shadow-lg" : ""}`}
     >
       {renderRow(
         item,

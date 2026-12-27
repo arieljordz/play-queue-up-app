@@ -4,6 +4,7 @@ import { BrowserRouter, Link, Navigate, Outlet, Route, Routes, useLocation } fro
 import EnterScreen from "../features/rooms/EnterScreen";
 import RoomsScreen from "../features/rooms/RoomsScreen";
 import { queryClient } from "./api";
+import MyNameButton from "./MyNameButton";
 import Notices from "./Notices";
 import ThemeButton from "./ThemeButton";
 
@@ -55,6 +56,7 @@ function Layout() {
           Play Queue Up
         </Link>
         <span className="flex items-center">
+          <MyNameButton />
           <ThemeButton />
           <Link to="/admin" className="flex min-h-11 items-center px-2 underline">
             Admin

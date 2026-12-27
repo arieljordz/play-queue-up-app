@@ -6,6 +6,7 @@ import {
   type Queue,
   type QueueAction,
   type QueueApplied,
+  type QueueItem,
   type Room,
   type RoomSnapshot,
 } from "@pqu/shared";
@@ -91,14 +92,70 @@ describe("the shared queue", () => {
     for (let round = 0; round < 60; round += 1) {
       await Promise.all(devices.map((d) => d.send(randomAction(random, d.queue))));
     }
-    const { items, isPaused, isRepeat, volume, isMuted, rev } = await saved();
+    const { items, isPaused, isRepeat, volume, isMuted, takeTurns, rev } = await saved();
     await vi.waitFor(() => devices.forEach((d) => expect(d.rev).toBe(rev)));
     for (const { queue, gaps } of devices) {
       expect(gaps).toBe(0);
-      expect(queue).toEqual({ items, isPaused, isRepeat, volume, isMuted });
+      expect(queue).toEqual({ items, isPaused, isRepeat, volume, isMuted, takeTurns });
     }
     // A device that comes later gets the same.
     expect((await enter()).queue).toEqual(devices[0]!.queue);
+  });
+
+  it("shows everyone who added a video, also next to older items without a name (Q13)", async () => {
+    const [a, b] = [await enter(), await enter()];
+    await a.send(add());
+    const [item] = (add() as { items: QueueItem[] }).items;
+    await a.send({ type: "queue.add", items: [{ ...item!, addedBy: "Ana" }] });
+    await vi.waitFor(() => expect(b.queue.items).toHaveLength(2));
+    expect(b.queue.items.map((i) => i.addedBy)).toEqual([undefined, "Ana"]);
+    // A device that comes later reads them from the database.
+    expect((await enter()).queue).toEqual(b.queue);
+  });
+
+  it("takes a full queue with the longest names in one command (Q11)", async () => {
+    const a = await enter();
+    const { items } = add(1000) as { items: QueueItem[] };
+    const named = items.map((item) => ({ ...item, addedBy: "名".repeat(20) }));
+    expect((await a.send({ type: "queue.add", items: named })).ok).toBe(true);
+    expect((await saved()).items).toMatchObject(named);
+  });
+
+  it("takes turns by device, whatever a device calls itself (Q14, Q15)", async () => {
+    const browser = server.browser();
+    await browser.enter(room.id);
+    const [a, aTab] = [new Device(browser.connect()), new Device(browser.connect())];
+    await vi.waitFor(() => expect(Math.min(a.rev, aTab.rev)).toBe(0), 5000);
+    const b = await enter();
+    await a.send({ type: "queue.setTurns", takeTurns: true });
+    await a.send(add(4));
+    await b.send(add(1));
+    const [first] = b.queue.items;
+    // Another tab is the same device, and pretending to be another one does not help.
+    const { items } = add(1) as { items: QueueItem[] };
+    const fake = items.map((item) => ({ ...item, addedBy: "Ben", device: "f".repeat(12) }));
+    await aTab.send({ type: "queue.add", items: fake });
+    await vi.waitFor(() => expect(b.queue.items).toHaveLength(6));
+    const whose = b.queue.items.map((item) => (item.device === first!.device ? "a" : "b"));
+    expect(whose.join("")).toBe("aabaaa");
+    expect(b.queue.items.at(-1)).toMatchObject({ addedBy: "Ben", device: first!.device });
+    expect((await enter()).queue).toEqual(b.queue);
+  });
+
+  it("opens a queue that was saved before names and turns", async () => {
+    const [item] = (add() as { items: QueueItem[] }).items;
+    const old = { rev: 3, applied: [], items: [item!], isPaused: true, isRepeat: false };
+    await server.db.queues.insertOne({ _id: room.id, ...old, volume: 50, isMuted: false } as never);
+    const a = await enter();
+    expect(a.queue).toEqual({
+      items: [item],
+      isPaused: true,
+      isRepeat: false,
+      volume: 50,
+      isMuted: false,
+      takeTurns: false,
+    });
+    expect(await a.send(add())).toEqual({ ok: true, rev: 4 });
   });
 
   it("carries out a repeated command once", async () => {

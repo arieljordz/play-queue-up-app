@@ -62,6 +62,15 @@ export const libraryQuery = (filter: LibraryFilter) =>
     placeholderData: (previous) => previous,
   });
 
+/** Ids of the room's favorites. Its key starts with "library", so it is renewed with it. */
+export const favoritesQuery = queryOptions({
+  queryKey: ["library", "favorites"],
+  queryFn: () =>
+    api<{ videoIds: string[] }>("GET", "/library/ids?view=favorites").then(
+      (data): ReadonlySet<string> => new Set(data.videoIds),
+    ),
+});
+
 export const playlistsQuery = queryOptions({
   queryKey: ["playlists"],
   queryFn: () =>

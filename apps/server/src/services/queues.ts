@@ -27,13 +27,14 @@ type Needs = { db: Db; videos: Videos; library: Library };
 export function createQueues({ db, videos, library }: Needs) {
   const inTurn = createTurns();
 
-  const load = async (roomId: string): Promise<QueueDoc> =>
-    (await db.queues.findOne({ _id: roomId })) ?? {
-      _id: roomId,
-      rev: 0,
-      applied: [],
-      ...EMPTY_QUEUE,
-    };
+  const load = async (roomId: string): Promise<QueueDoc> => ({
+    _id: roomId,
+    rev: 0,
+    applied: [],
+    ...EMPTY_QUEUE,
+    // One saved by an older version may lack a setting.
+    ...(await db.queues.findOne({ _id: roomId })),
+  });
 
   /** Saves, unless someone else saved first. */
   const save = async (doc: QueueDoc) => {
@@ -56,8 +57,8 @@ export function createQueues({ db, videos, library }: Needs) {
     /** Hands over the current queue, before any later change is announced. */
     read: (roomId: string, use: (snapshot: RoomSnapshot) => void) =>
       inTurn(roomId, async () => {
-        const { rev, applied, items, isPaused, isRepeat, volume, isMuted } = await load(roomId);
-        const queue = { items, isPaused, isRepeat, volume, isMuted };
+        const { _id, rev, applied, ...queue } = await load(roomId);
+        const { items } = queue;
         const details = await videos.read(items.map((item) => item.videoId));
         use({ rev, applied, queue, videos: [...details.values()] });
       }),

@@ -1,6 +1,6 @@
 import type { ChangePlaylistInput, Playlist, Video } from "@pqu/shared";
 import { useMutation, useQuery } from "@tanstack/react-query";
-import { Pencil, Trash2, X } from "lucide-react";
+import { ListMusic, Pencil, Trash2, X } from "lucide-react";
 import { useState, type ReactNode } from "react";
 import { Link, useNavigate } from "react-router";
 import { api, queryClient } from "../../app/api";
@@ -8,6 +8,7 @@ import { playlistQuery } from "../../app/queries";
 import { showToast, useRoom } from "../../live/roomStore";
 import Button from "../../ui/Button";
 import Dialog from "../../ui/Dialog";
+import Empty from "../../ui/Empty";
 import IconButton from "../../ui/IconButton";
 import LoadProblem from "../../ui/LoadProblem";
 import SortableList from "../../ui/SortableList";
@@ -76,7 +77,12 @@ function Opened({ playlist: { id, name, videos } }: { playlist: Playlist }) {
       <div className="flex items-center gap-1">
         <h2 className="min-w-0 flex-1 text-lg font-semibold break-words">{name}</h2>
         <IconButton icon={Pencil} label="Rename" onClick={() => setOpen("rename")} />
-        <IconButton icon={Trash2} label="Delete playlist" onClick={() => setOpen("delete")} />
+        <IconButton
+          icon={Trash2}
+          label="Delete playlist"
+          className="text-accent-ink"
+          onClick={() => setOpen("delete")}
+        />
       </div>
       <div className="flex flex-wrap gap-2">
         <Button disabled={!ready || playable.length === 0} onClick={() => playVideos(playable)}>
@@ -91,13 +97,13 @@ function Opened({ playlist: { id, name, videos } }: { playlist: Playlist }) {
         </Button>
       </div>
       {videos.length === 0 && (
-        <p>
-          Empty. In{" "}
+        <Empty icon={ListMusic} title="This playlist is empty">
+          In{" "}
           <Link to="/room/find" className="underline">
             Find
           </Link>
           , press Select, tick videos, and choose “Add to playlist”.
-        </p>
+        </Empty>
       )}
       <SortableList
         id="playlist"

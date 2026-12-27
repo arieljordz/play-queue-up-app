@@ -19,7 +19,8 @@ export default function Elapsed({ queueId, video }: { queueId: string; video: Vi
         aria-label="Elapsed"
         value={seconds}
         max={length}
-        className="h-1.5 flex-1 accent-teal-600"
+        // Chrome draws its own bar in green, whatever the accent color.
+        className="h-1.5 flex-1 appearance-none overflow-hidden rounded-full bg-line [&::-moz-progress-bar]:bg-accent [&::-webkit-progress-bar]:bg-line [&::-webkit-progress-value]:bg-accent"
       />
       {formatTime(seconds)} / {formatTime(length)}
     </div>

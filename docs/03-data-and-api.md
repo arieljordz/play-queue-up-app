@@ -8,7 +8,7 @@ A design to build from. If something changes while building, update this file in
 | --- | --- | --- |
 | `videos` | YouTube video | `_id` (video ID), `title`, `channelTitle`, `thumbnailUrl`, `durationSec`, `playable`, `fetchedAt`. The details are empty once YouTube no longer has the video |
 | `rooms` | room | `name`, `avatar`, `pinAuth`, `createdAt` |
-| `room_queues` | room | `rev`, `applied` (ids of the last 200 commands), `items: [{ queueId, videoId }]`, `isPaused`, `isRepeat`, `volume`, `isMuted` |
+| `room_queues` | room | `rev`, `applied` (ids of the last 200 commands), `items: [{ queueId, videoId, addedBy, device }]` (the last two only if known), `isPaused`, `isRepeat`, `volume`, `isMuted`, `takeTurns` |
 | `room_players` | room | `playerId`, `expiresAt`, `progress: { queueId, position, playing }`, `progressAt` |
 | `library` | room and video | `_id` (`<room>:<video>`), `roomId`, `videoId`, `sortTitle`, `searchText`, `addedAt`, `isFavorite`, `lastPlayedAt` |
 | `playlists` | playlist | `roomId`, `name`, `videoIds`, `updatedAt` |
@@ -44,7 +44,7 @@ At start-up, and hourly while awake, the server refreshes videos not updated for
 
 A socket needs a valid room cookie and joins only that room.
 
-On connecting, or after `room:resync`, the server sends `room:snapshot`: the queue, its revision, the ids of the latest commands, the details of its videos and the state of its player.
+On connecting, or after `room:resync`, the server sends `room:snapshot`: the queue, its revision, the ids of the latest commands, the details of its videos, the state of its player, and `device`: the code this device gets on the items it adds.
 
 ### Commands
 
@@ -52,7 +52,8 @@ Sent as `room:command`, each with its own `id`. A command whose id is among the 
 
 | Command | Data | Rules |
 | --- | --- | --- |
-| `queue.add` | `items: [{ queueId, videoId }]` | Q2, Q3, Q11 |
+| `queue.add` | `items: [{ queueId, videoId, addedBy }]` | Q2, Q3, Q11, Q13. With `takeTurns` on, Q15 decides the places. The server sets each item's `device` from the sign-in |
+| `queue.setTurns` | `takeTurns` | Q14 |
 | `queue.playNow` | `queueId` | Q5 |
 | `queue.move` | `queueId`, `beforeId` or null for the end | Q4 |
 | `queue.remove` | `queueId` | Q6 |
@@ -113,7 +114,7 @@ All under `/api`. Lists come in pages with a `cursor`.
 | `GET /library/playable?view=&sort=&q=` | room | Up to 1,000 videos of what is shown, for "Queue all" |
 | `GET /library/ids?view=&sort=&q=` | room | IDs of everything shown, for "Select all" |
 | `POST /library` | room | Save videos |
-| `PATCH /library/:videoId` | room | Set favorite |
+| `PATCH /library/:videoId` | room | Set favorite. Saves the video again if it was deleted (L6) |
 | `POST /library/delete` | room | Delete videos, also from playlists |
 | `GET /about` | anyone | The contact shown on the privacy page |
 | `GET /playlists`, `GET /playlists/:id`, `POST`, `DELETE /:id` | room | Playlists |

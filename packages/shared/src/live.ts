@@ -18,7 +18,11 @@ export type RoomSnapshot = {
   /** Ids of the latest commands that are already part of this queue. */
   applied: string[];
 };
-export type RoomSnapshotWithPlayer = RoomSnapshot & { player: PlayerState };
+export type RoomSnapshotWithPlayer = RoomSnapshot & {
+  player: PlayerState;
+  /** What the receiving device is called on the items it adds. */
+  device: string;
+};
 
 /** One change to the queue. Each device applies it to its own copy. */
 export type QueueApplied = {

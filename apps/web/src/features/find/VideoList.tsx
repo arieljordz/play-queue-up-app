@@ -31,7 +31,7 @@ export default function VideoList<T extends Video>({ videos, selection, actions 
                 type="checkbox"
                 checked={selection.ids.has(video.id)}
                 onChange={() => selection.toggle(video.id)}
-                className="size-5 shrink-0 accent-teal-600"
+                className="size-5 shrink-0 accent-accent"
               />
               <VideoLabel video={video} />
             </label>

@@ -86,6 +86,21 @@ describe("the library", () => {
     expect(await titles("q=BEYONC%C3%89")).toHaveLength(1);
   });
 
+  it("saves a deleted video again when it becomes a favorite (L6)", async () => {
+    const set = (id: string, isFavorite: boolean) =>
+      device.send("PATCH", `/library/${id}`, { isFavorite });
+    await save([IDS[0]!]);
+    await device.send("POST", "/library/delete", { videoIds: [IDS[0]] });
+    expect((await set(IDS[0]!, false)).status).toBe(404);
+    expect((await page()).total).toBe(0);
+    expect((await set(IDS[0]!, true)).status).toBe(204);
+    expect((await page("view=favorites")).videos.map((video) => video.id)).toEqual([IDS[0]]);
+    expect((await device.send("GET", "/library/ids?view=favorites")).body).toEqual({
+      videoIds: [IDS[0]],
+    });
+    expect((await set("AAAAAAAAAAA", true)).status).toBe(400);
+  });
+
   it("has favorites (L1)", async () => {
     await save(IDS);
     const set = (id: string, isFavorite: boolean) =>
@@ -95,7 +110,7 @@ describe("the library", () => {
     await set(IDS[4]!, false);
     const { videos, total } = await page("view=favorites");
     expect([total, videos[0]?.id, videos[0]?.isFavorite]).toEqual([1, IDS[3], true]);
-    expect((await set("notinthere0", true)).status).toBe(404);
+    expect((await set("notinthere0", false)).status).toBe(404);
   });
 
   it("loads in pages without losing or repeating any (L5)", async () => {

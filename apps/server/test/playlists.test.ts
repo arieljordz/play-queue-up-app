@@ -35,7 +35,7 @@ describe("playlists (Y1)", () => {
     expect((await device.send("GET", "/library")).body.total).toBe(2);
     const list = (await device.send("GET", "/playlists")).body.playlists;
     expect(list[0]).toMatchObject({ name: "Party", count: 2 });
-    expect(list[0].thumbnailUrl).toContain(A);
+    expect(list[0].thumbnailUrls[0]).toContain(A);
   });
 
   it("are renamed, reordered and deleted", async () => {

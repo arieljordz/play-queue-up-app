@@ -18,6 +18,7 @@ import { Server, type Socket } from "socket.io";
 import type { Config } from "../config.js";
 import { ROOM_COOKIE, readCookie } from "../http/cookies.js";
 import { AppError } from "../services/errors.js";
+import { sha256 } from "../services/secrets.js";
 import type { Players } from "../services/players.js";
 import type { Queues } from "../services/queues.js";
 import type { Sessions } from "../services/sessions.js";
@@ -30,6 +31,8 @@ export type Live = ReturnType<typeof createLive>;
 
 const inRoom = (roomId: string) => `room:${roomId}`;
 const ofSession = (sessionId: string) => `session:${sessionId}`;
+/** What a sign-in is called on the items it adds. Says nothing about the sign-in itself. */
+const deviceOf = (sessionId: string) => sha256(`device:${sessionId}`).slice(0, 12);
 const refuse = (reason: LiveRefusal) => new Error(reason);
 
 type Needs = { sessions: Sessions; queues: Queues; players: Players; videos: Videos };
@@ -40,7 +43,8 @@ export function createLive(http: HttpServer, config: Config, needs: Needs) {
   const io: LiveServer = new Server(http, {
     path: "/api/live",
     serveClient: false,
-    maxHttpBufferSize: 100_000,
+    // A full queue in one command, with the longest names.
+    maxHttpBufferSize: 300_000,
     // Browsers always say which site a WebSocket comes from.
     allowRequest: (req, done) =>
       done(null, config.origin === null || originOf(req.headers) === config.origin),
@@ -71,11 +75,16 @@ export function createLive(http: HttpServer, config: Config, needs: Needs) {
     }
   });
 
-  const run = async (roomId: string, data: unknown): Promise<CommandReply> => {
-    const command = queueCommand.safeParse(data);
-    if (!command.success) return { ok: false, code: "INVALID", message: "That did not work" };
+  const run = async (roomId: string, device: string, data: unknown): Promise<CommandReply> => {
+    const parsed = queueCommand.safeParse(data);
+    if (!parsed.success) return { ok: false, code: "INVALID", message: "That did not work" };
+    let command = parsed.data;
+    // Nobody adds as someone else, to get more turns.
+    if (command.type === "queue.add") {
+      command = { ...command, items: command.items.map((item) => ({ ...item, device })) };
+    }
     try {
-      const rev = await queues.run(roomId, command.data, (change) =>
+      const rev = await queues.run(roomId, command, (change) =>
         io.to(inRoom(roomId)).emit("queue:applied", change),
       );
       return { ok: true, rev };
@@ -127,10 +136,11 @@ export function createLive(http: HttpServer, config: Config, needs: Needs) {
 
   const sendSnapshot = async (socket: LiveSocket) => {
     try {
-      const { roomId } = socket.data;
+      const { roomId, sessionId } = socket.data;
+      const device = deviceOf(sessionId);
       const player = await players.read(roomId);
       await queues.read(roomId, (snapshot) =>
-        socket.emit("room:snapshot", { ...snapshot, player }),
+        socket.emit("room:snapshot", { ...snapshot, player, device }),
       );
     } catch (error) {
       console.error("Reading a queue failed", error);
@@ -142,7 +152,7 @@ export function createLive(http: HttpServer, config: Config, needs: Needs) {
   io.on("connection", async (socket): Promise<unknown> => {
     const { roomId, sessionId } = socket.data;
     socket.on("room:command", async (data, reply) => {
-      const result = await run(roomId, data);
+      const result = await run(roomId, deviceOf(sessionId), data);
       if (typeof reply === "function") reply(result);
     });
     socket.on("room:resync", () => void sendSnapshot(socket));

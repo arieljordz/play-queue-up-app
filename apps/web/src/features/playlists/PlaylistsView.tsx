@@ -1,11 +1,13 @@
 import type { PlaylistResult } from "@pqu/shared";
 import { useMutation, useQuery } from "@tanstack/react-query";
+import { ListMusic } from "lucide-react";
 import { useState } from "react";
 import { Link, useNavigate, useParams } from "react-router";
 import { api } from "../../app/api";
 import { playlistsQuery } from "../../app/queries";
 import Button from "../../ui/Button";
 import Dialog from "../../ui/Dialog";
+import Empty from "../../ui/Empty";
 import LoadProblem from "../../ui/LoadProblem";
 import NameForm from "./NameForm";
 import OnePlaylist from "./OnePlaylist";
@@ -14,6 +16,31 @@ import OnePlaylist from "./OnePlaylist";
 export default function PlaylistsView() {
   const { id } = useParams();
   return id ? <OnePlaylist key={id} id={id} /> : <AllPlaylists />;
+}
+
+/** Four pictures, or one when there are fewer. */
+function Cover({ urls }: { urls: string[] }) {
+  if (urls.length === 0) {
+    return (
+      <span className="flex aspect-video items-center justify-center bg-raised text-muted">
+        <ListMusic aria-hidden className="size-8" />
+      </span>
+    );
+  }
+  const shown = urls.length < 4 ? urls.slice(0, 1) : urls;
+  return (
+    <span className={`grid aspect-video bg-raised ${shown.length > 1 ? "grid-cols-2" : ""}`}>
+      {shown.map((url) => (
+        <img
+          key={url}
+          src={url}
+          alt=""
+          loading="lazy"
+          className="aspect-video w-full object-cover"
+        />
+      ))}
+    </span>
+  );
 }
 
 function AllPlaylists() {
@@ -36,24 +63,21 @@ function AllPlaylists() {
         <Button onClick={() => setCreating(true)}>New playlist</Button>
       </div>
       {data.length === 0 && (
-        <p>None yet. Make one here, or choose videos in Find and add them to a playlist.</p>
+        <Empty icon={ListMusic} title="No playlists yet">
+          Make one here, or select videos in Find and add them to a playlist.
+        </Empty>
       )}
-      <ul className="space-y-2">
-        {data.map(({ id, name, count, thumbnailUrl }) => (
+      <ul className="grid grid-cols-2 gap-4 sm:grid-cols-3">
+        {data.map(({ id, name, count, thumbnailUrls }) => (
           <li key={id}>
             <Link
               to={`/room/playlists/${id}`}
-              className="flex items-center gap-3 rounded-xl bg-neutral-100 p-3 hover:bg-neutral-200 dark:bg-neutral-900 dark:hover:bg-neutral-800"
+              className="block overflow-hidden rounded-xl border border-line bg-surface hover:bg-hover"
             >
-              <img
-                src={thumbnailUrl || undefined}
-                alt=""
-                loading="lazy"
-                className="aspect-video w-20 shrink-0 rounded bg-neutral-300 object-cover dark:bg-neutral-800"
-              />
-              <span className="min-w-0">
-                <span className="block truncate font-medium">{name}</span>
-                <span className="text-sm text-neutral-600 dark:text-neutral-400">
+              <Cover urls={thumbnailUrls} />
+              <span className="block p-3">
+                <span className="line-clamp-2 font-medium break-words">{name}</span>
+                <span className="text-sm text-muted">
                   {count.toLocaleString("en")} {count === 1 ? "video" : "videos"}
                 </span>
               </span>

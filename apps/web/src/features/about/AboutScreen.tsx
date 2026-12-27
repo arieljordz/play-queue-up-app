@@ -47,17 +47,25 @@ export default function AboutScreen() {
           Titles, channels, pictures and lengths of videos, from YouTube. They are renewed or
           deleted within 30 days.
         </li>
+        <li>
+          With each video in the queue, a code for the device that added it, so that devices can
+          take turns. It leaves the queue with the video.
+        </li>
         <li>Words that were searched for, for one day.</li>
         <li>
           One cookie that keeps your device in its room for up to 30 days, or until you press Leave.
           It is needed for the app to work. The theme you choose stays on your device.
         </li>
         <li>
+          Your name, only if you give one. It is kept on your device, and in the queue with each
+          video you add, where everyone in the room can see it, until that video leaves the queue.
+        </li>
+        <li>
           After a wrong PIN or password, your internet address, for 15 minutes, to stop guessing.
         </li>
       </ul>
       <p>
-        There are no accounts, names or email addresses, and no advertising or tracking by this app.
+        There are no accounts or email addresses, and no advertising or tracking by this app.
         Nothing is sold or shared.
       </p>
       <h2 className="text-lg font-semibold">Questions</h2>

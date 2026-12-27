@@ -30,7 +30,7 @@ export default function Notices() {
     <>
       {message && <Message look="info">{message}</Message>}
       {waiting && (
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg bg-neutral-100 p-3 dark:bg-neutral-900">
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-line bg-surface p-3">
           <p role="status">A new version is ready.</p>
           <Button look="plain" onClick={() => waiting.postMessage("update")}>
             Reload

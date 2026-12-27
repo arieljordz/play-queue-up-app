@@ -69,7 +69,7 @@ function ListResult({ list }: { list: Exclude<FoundLink, { kind: "video" }> }) {
             checked={withShorts}
             disabled={loadingAll}
             onChange={(event) => setWithShorts(event.target.checked)}
-            className="size-5 accent-teal-600"
+            className="size-5 accent-accent"
           />
           Include Shorts
         </label>
@@ -83,7 +83,7 @@ function ListResult({ list }: { list: Exclude<FoundLink, { kind: "video" }> }) {
       {data ? (
         <>
           <FoundVideos key={id} videos={shown} title={list.title} playlistName={list.title} />
-          <p role="status" className="text-sm text-neutral-600 dark:text-neutral-400">
+          <p role="status" className="text-sm text-muted">
             {words.trim() && `${shown.length.toLocaleString("en")} match. `}
             {hasNextPage
               ? `Loaded ${all.length.toLocaleString("en")} of about ${total.toLocaleString("en")}.`

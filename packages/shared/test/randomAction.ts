@@ -10,6 +10,7 @@ export function randomAction(random: () => number, queue: Queue): QueueAction {
     Array.from({ length: 1 + Math.floor(random() * 3) }, () => ({
       queueId: newId(),
       videoId: pick(TEST_VIDEOS)!.id,
+      device: pick(["a", "b", "c"])!.repeat(12),
     }));
   const some = () => pick(queue.items)?.queueId ?? newId();
 
@@ -34,6 +35,7 @@ export function randomAction(random: () => number, queue: Queue): QueueAction {
       items: newItems(),
     }),
     () => ({ type: "playback.set", isPaused: random() < 0.5 }),
+    () => ({ type: "queue.setTurns", takeTurns: random() < 0.7 }),
     () => ({ type: "playback.set", volume: Math.floor(random() * 101), isRepeat: random() < 0.5 }),
   ];
   if (random() < 0.02) return { type: "queue.clear" };

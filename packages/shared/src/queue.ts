@@ -6,7 +6,20 @@ import { videoId } from "./videos.js";
 export const MAX_QUEUE = 1000;
 
 export const queueId = z.string().regex(/^[a-z0-9]{12}$/);
-const queueItem = z.object({ queueId, videoId });
+export const MAX_PERSON_NAME = 20;
+/** What someone calls themselves. Not checked: two people can use the same one. */
+export const personName = z.string().trim().min(1).max(MAX_PERSON_NAME);
+const queueItem = z.object({
+  queueId,
+  videoId,
+  /** Who added it, if they gave a name (Q13). */
+  addedBy: personName.optional(),
+  /** Which device added it, for taking turns (Q15). The server fills it in. */
+  device: z
+    .string()
+    .regex(/^[0-9a-f]{12}$/)
+    .optional(),
+});
 const queueItems = z.array(queueItem).min(1).max(MAX_QUEUE);
 /** Lets a repeated command be recognized. */
 const id = queueId;
@@ -44,6 +57,7 @@ export const queueCommand = z.discriminatedUnion("type", [
     type: z.literal("queue.reorder"),
     queueIds: z.array(queueId).max(MAX_QUEUE),
   }),
+  z.object({ id, type: z.literal("queue.setTurns"), takeTurns: z.boolean() }),
   z.object({
     id,
     type: z.literal("playback.set"),
@@ -67,6 +81,8 @@ export type Queue = {
   isRepeat: boolean;
   volume: number;
   isMuted: boolean;
+  /** Added videos are placed so that devices alternate (Q14). */
+  takeTurns: boolean;
 };
 
 export const EMPTY_QUEUE: Queue = {
@@ -75,6 +91,7 @@ export const EMPTY_QUEUE: Queue = {
   isRepeat: false,
   volume: 100,
   isMuted: false,
+  takeTurns: false,
 };
 
 /** Returns the queue after the action: the same object when nothing changes. */
@@ -84,7 +101,14 @@ export function applyAction(queue: Queue, action: QueueAction): Queue {
 
   switch (action.type) {
     case "queue.add":
-      return insertAt(queue, items.length, action.items);
+      return queue.takeTurns
+        ? addInTurn(queue, action.items)
+        : insertAt(queue, items.length, action.items);
+
+    case "queue.setTurns":
+      return action.takeTurns === queue.takeTurns
+        ? queue
+        : { ...queue, takeTurns: action.takeTurns };
 
     case "queue.insert": {
       // When the item before is gone, it has been played: next is the closest place.
@@ -186,16 +210,48 @@ export function undoOf(queue: Queue, action: QueueAction): QueueAction | null {
 
 /** Adds what is not there yet, as far as it fits. */
 function insertAt(queue: Queue, index: number, added: QueueItem[]): Queue {
+  return withAdded(queue, added, (items, fitting) => items.splice(index, 0, ...fitting));
+}
+
+/** The same, each at its device's turn. */
+function addInTurn(queue: Queue, added: QueueItem[]): Queue {
+  return withAdded(queue, added, (items, fitting) => {
+    for (const item of fitting) items.splice(turnOf(items, item.device), 0, item);
+  });
+}
+
+/**
+ * Where a device's next video goes. If it has two up next, this is its third: it goes
+ * after those two, and in front of any other device's fourth. Items from before
+ * devices were noted count as one device.
+ */
+function turnOf(items: QueueItem[], device: string | undefined) {
+  if (items.length === 0) return 0;
+  const lastOwn = items.findLastIndex((item, index) => index > 0 && item.device === device);
+  const own = items.filter((item, index) => index > 0 && item.device === device).length;
+  const seen = new Map<string | undefined, number>();
+  for (let index = 1; index < items.length; index += 1) {
+    const other = items[index]!.device;
+    const count = (seen.get(other) ?? 0) + 1;
+    seen.set(other, count);
+    if (index > lastOwn && count > own + 1) return index;
+  }
+  return items.length;
+}
+
+function withAdded(
+  queue: Queue,
+  added: QueueItem[],
+  place: (items: QueueItem[], fitting: QueueItem[]) => void,
+): Queue {
   const known = new Set(queue.items.map((item) => item.queueId));
   const fresh = added.filter((item) => !known.has(item.queueId) && known.add(item.queueId));
   const fitting = fresh.slice(0, MAX_QUEUE - queue.items.length);
   if (fitting.length === 0) return queue;
-  return {
-    ...queue,
-    // Adding to an empty queue starts it.
-    isPaused: queue.items.length > 0 && queue.isPaused,
-    items: [...queue.items.slice(0, index), ...fitting, ...queue.items.slice(index)],
-  };
+  const items = [...queue.items];
+  place(items, fitting);
+  // Adding to an empty queue starts it.
+  return { ...queue, isPaused: queue.items.length > 0 && queue.isPaused, items };
 }
 
 function moved(items: QueueItem[], from: number, to: number) {

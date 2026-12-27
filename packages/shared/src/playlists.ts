@@ -26,7 +26,13 @@ export const changePlaylistInput = z.union([
 ]);
 
 export type ChangePlaylistInput = z.infer<typeof changePlaylistInput>;
-export type PlaylistSummary = { id: string; name: string; count: number; thumbnailUrl: string };
+export type PlaylistSummary = {
+  id: string;
+  name: string;
+  count: number;
+  /** Of its first videos, up to four. */
+  thumbnailUrls: string[];
+};
 /** A video is in a playlist once. */
 export type Playlist = { id: string; name: string; videos: Video[] };
 export type PlaylistResult = {

@@ -55,7 +55,7 @@ export default function RoomForm({ room, onDone }: { room?: Room; onDone: () => 
           {AVATARS.map((option) => (
             <label
               key={option}
-              className="flex min-h-11 cursor-pointer items-center justify-center rounded-lg text-2xl has-checked:bg-teal-200 has-focus-visible:outline-2 dark:has-checked:bg-teal-800"
+              className="flex min-h-11 cursor-pointer items-center justify-center rounded-lg text-2xl has-checked:bg-accent-soft has-checked:ring-2 has-checked:ring-accent has-focus-visible:outline-2"
             >
               <input
                 type="radio"

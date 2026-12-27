@@ -1,8 +1,8 @@
 import type { ReactNode } from "react";
 
 const LOOKS = {
-  error: "bg-red-100 text-red-900 dark:bg-red-950 dark:text-red-100",
-  info: "bg-amber-100 text-amber-950 dark:bg-amber-950 dark:text-amber-100",
+  error: "bg-accent-soft text-accent-ink",
+  info: "border-l-4 border-warning bg-raised",
 };
 
 /** Read out by screen readers as soon as it appears. */

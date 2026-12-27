@@ -48,6 +48,96 @@ describe("adding (Q2, Q11)", () => {
   });
 });
 
+describe("who added it (Q13)", () => {
+  const command = (addedBy?: string) =>
+    queueCommand.safeParse({
+      id: id("x"),
+      type: "queue.add",
+      items: [{ ...item("a"), ...(addedBy !== undefined && { addedBy }) }],
+    });
+  it("is optional, tidied up, and not too long", () => {
+    expect(command().data).toMatchObject({ items: [item("a")] });
+    expect(command("  Ana ").data).toMatchObject({ items: [{ addedBy: "Ana" }] });
+    expect(command("x".repeat(21)).success).toBe(false);
+    expect(command(" ").success).toBe(false);
+  });
+  it("stays with the item when it is removed and put back", () => {
+    const queue = after(queueOf("a"), {
+      type: "queue.add",
+      items: [{ ...item("b"), addedBy: "Ana" }],
+    });
+    const remove: QueueAction = { type: "queue.remove", queueId: id("b") };
+    expect(after(queue, remove, undoOf(queue, remove)!)).toEqual(queue);
+  });
+});
+
+describe("taking turns (Q14, Q15)", () => {
+  const device = { A: "a".repeat(12), B: "b".repeat(12), C: "c".repeat(12) };
+  type Name = keyof typeof device;
+  /** "A1 B1": items named after the device that added them. */
+  const of = (list: string) =>
+    list
+      .split(" ")
+      .filter(Boolean)
+      .map((name) => ({ ...item(name), device: device[name[0] as Name] }));
+  const turns = (list: string, changes: Partial<Queue> = {}): Queue => ({
+    ...EMPTY_QUEUE,
+    takeTurns: true,
+    items: of(list),
+    ...changes,
+  });
+  const adding = (list: string): QueueAction => ({ type: "queue.add", items: of(list) });
+  const shown = (queue: Queue) => queue.items.map((i) => i.queueId.replace(/^0+/, "")).join(" ");
+
+  it.each([
+    // The first item is playing, so it takes no turn.
+    ["A1 A2 A3 A4", "B1", "A1 A2 B1 A3 A4"],
+    ["A1 A2 A3 A4", "B1 B2 B3 B4", "A1 A2 B1 A3 B2 A4 B3 B4"],
+    ["A1 A2 B1 A3 B2 A4", "C1 C2", "A1 A2 B1 C1 A3 B2 C2 A4"],
+    ["B1 A1 A2", "B2", "B1 A1 B2 A2"],
+    ["A1", "B1 A2 A3 B2", "A1 B1 A2 A3 B2"],
+    ["A1 A2", "A3 A4", "A1 A2 A3 A4"],
+    ["", "A1 A2 A3", "A1 A2 A3"],
+    // What was queued before stays where it is, and holds nobody else up.
+    ["A1 A2 A3 A4 B1", "C1", "A1 A2 C1 A3 A4 B1"],
+    ["A1 A2 A3 A4 B1", "B2", "A1 A2 A3 A4 B1 B2"],
+  ])("%s, then %s, gives %s", (before, added, expected) => {
+    expect(shown(after(turns(before), adding(added)))).toBe(expected);
+  });
+  it("counts items without a device as one device", () => {
+    const queue = turns("", { items: [..."wxyz"].map(item) });
+    expect(shown(after(queue, adding("A1")))).toBe("w x A1 y z");
+  });
+  it("is off at first, and switching it moves nothing", () => {
+    expect(EMPTY_QUEUE.takeTurns).toBe(false);
+    const off = turns("A1 A2 A3", { takeTurns: false });
+    expect(shown(after(off, adding("B1")))).toBe("A1 A2 A3 B1");
+    const on = after(off, { type: "queue.setTurns", takeTurns: true });
+    expect([on.takeTurns, shown(on)]).toEqual([true, "A1 A2 A3"]);
+    expect(after(on, { type: "queue.setTurns", takeTurns: true })).toBe(on);
+  });
+  it("still replaces the queue for a playlist, and still allows moving", () => {
+    const queue = turns("A1 A2 A3");
+    const play: QueueAction = {
+      type: "queue.replace",
+      queueIds: queue.items.map((i) => i.queueId),
+      items: of("B1 B2 B3"),
+    };
+    expect(shown(after(queue, play))).toBe("B1 B2 B3");
+    const move: QueueAction = { type: "queue.move", queueId: id("A3"), beforeId: id("A2") };
+    expect(shown(after(queue, move))).toBe("A1 A3 A2");
+  });
+  it("keeps what fits, and leaves a paused room paused", () => {
+    const items = Array.from({ length: MAX_QUEUE - 1 }, (_, i) => item(`1${i}`));
+    const full = after(turns("", { items, isPaused: true }), adding("A1 A2"));
+    expect([full.items.length, full.items[2], full.isPaused]).toEqual([
+      MAX_QUEUE,
+      of("A1")[0],
+      true,
+    ]);
+  });
+});
+
 describe("moving (Q1, Q4)", () => {
   const move = (what: string, before: string | null): QueueAction => ({
     type: "queue.move",

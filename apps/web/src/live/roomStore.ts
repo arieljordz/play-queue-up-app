@@ -31,6 +31,8 @@ export type RoomPlayer = {
 export type RoomState = {
   /** Connected, with a current copy of the queue. Changes are possible. */
   ready: boolean;
+  /** What this device is called on the items it adds. */
+  device: string;
   devices: number;
   sync: Sync;
   /** Details of the videos seen in this room, by id. */
@@ -41,6 +43,7 @@ export type RoomState = {
 
 const START: RoomState = {
   ready: false,
+  device: "",
   devices: 0,
   sync: NEW_SYNC,
   videos: {},
@@ -150,10 +153,11 @@ export const connection = {
   setDevices: (devices: number) => set({ devices }),
   lost: () => set({ ready: false }),
   setPlayer: (player: PlayerState) => set({ player: localPlayer(player) }),
-  setSnapshot({ player, ...snapshot }: RoomSnapshotWithPlayer) {
+  setSnapshot({ player, device, ...snapshot }: RoomSnapshotWithPlayer) {
     const { sync, resend, givenUp } = onSnapshot(get().sync, snapshot, Date.now());
     set({
       ready: true,
+      device,
       sync,
       videos: withVideos(snapshot.videos),
       player: localPlayer(player),

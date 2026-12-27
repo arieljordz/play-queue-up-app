@@ -43,7 +43,51 @@ const entryId = (roomId: string, videoId: string) => `${roomId}:${videoId}`;
 export function createLibrary(db: Db, videos: Videos, changed: Changed) {
   const inTurn = createTurns();
 
+  /** Saves videos the server knows. One already there stays as it is. */
+  const save = (roomId: string, videoIds: string[]): Promise<SaveResult> =>
+    inTurn(roomId, async () => {
+      const ids = [...new Set(videoIds)];
+      const details = await videos.read(ids);
+      if (details.size < ids.length) throw new AppError(400, "INVALID", "Unknown video");
+      const there = new Set(
+        await db.library.distinct("_id", { _id: { $in: ids.map((id) => entryId(roomId, id)) } }),
+      );
+      const fresh = ids.filter((id) => !there.has(entryId(roomId, id)));
+      const already = ids.length - fresh.length;
+      if (fresh.length === 0) return { added: 0, already, leftOut: 0 };
+
+      // The room may have been deleted while this waited for its turn.
+      if (!(await db.rooms.findOne({ _id: roomId }))) throw roomGone();
+      const free = MAX_LIBRARY - (await db.library.countDocuments({ roomId }));
+      const fitting = fresh.slice(0, Math.max(0, free));
+      const now = Date.now();
+      if (fitting.length > 0) {
+        await db.library
+          .insertMany(
+            fitting.map((videoId, index) => ({
+              _id: entryId(roomId, videoId),
+              roomId,
+              videoId,
+              ...libraryText(details.get(videoId)!),
+              // Newest first keeps the order in which they were given.
+              addedAt: new Date(now - index),
+              isFavorite: false,
+              lastPlayedAt: null,
+            })),
+            { ordered: false },
+          )
+          .catch((error: unknown) => {
+            // A second server, as during a deploy, saved the same video just now.
+            if (!(error instanceof MongoBulkWriteError && error.code === 11000)) throw error;
+          });
+        changed(roomId, "library");
+      }
+      return { added: fitting.length, already, leftOut: fresh.length - fitting.length };
+    });
+
   return {
+    save,
+
     async page(roomId: string, query: LibraryFilter & { cursor?: string }): Promise<LibraryPage> {
       const filter = filterOf(roomId, query);
       const order = orderOf(query);
@@ -88,55 +132,19 @@ export function createLibrary(db: Db, videos: Videos, changed: Changed) {
       return docs.map((doc) => doc.videoId);
     },
 
-    /** Saves videos the server knows. One already there stays as it is. */
-    save: (roomId: string, videoIds: string[]): Promise<SaveResult> =>
-      inTurn(roomId, async () => {
-        const ids = [...new Set(videoIds)];
-        const details = await videos.read(ids);
-        if (details.size < ids.length) throw new AppError(400, "INVALID", "Unknown video");
-        const there = new Set(
-          await db.library.distinct("_id", { _id: { $in: ids.map((id) => entryId(roomId, id)) } }),
-        );
-        const fresh = ids.filter((id) => !there.has(entryId(roomId, id)));
-        const already = ids.length - fresh.length;
-        if (fresh.length === 0) return { added: 0, already, leftOut: 0 };
-
-        // The room may have been deleted while this waited for its turn.
-        if (!(await db.rooms.findOne({ _id: roomId }))) throw roomGone();
-        const free = MAX_LIBRARY - (await db.library.countDocuments({ roomId }));
-        const fitting = fresh.slice(0, Math.max(0, free));
-        const now = Date.now();
-        if (fitting.length > 0) {
-          await db.library
-            .insertMany(
-              fitting.map((videoId, index) => ({
-                _id: entryId(roomId, videoId),
-                roomId,
-                videoId,
-                ...libraryText(details.get(videoId)!),
-                // Newest first keeps the order in which they were given.
-                addedAt: new Date(now - index),
-                isFavorite: false,
-                lastPlayedAt: null,
-              })),
-              { ordered: false },
-            )
-            .catch((error: unknown) => {
-              // A second server, as during a deploy, saved the same video just now.
-              if (!(error instanceof MongoBulkWriteError && error.code === 11000)) throw error;
-            });
-          changed(roomId, "library");
-        }
-        return { added: fitting.length, already, leftOut: fresh.length - fitting.length };
-      }),
-
+    /** A favorite that was deleted from the library, but is still queued, is saved again (L6). */
     async setFavorite(roomId: string, videoId: string, isFavorite: boolean) {
-      const { matchedCount } = await db.library.updateOne(
-        { _id: entryId(roomId, videoId) },
-        { $set: { isFavorite } },
-      );
-      if (matchedCount === 0) {
-        throw new AppError(404, "NOT_FOUND", "This video is no longer in the library");
+      const set = async () => {
+        const entry = { _id: entryId(roomId, videoId) };
+        return (await db.library.updateOne(entry, { $set: { isFavorite } })).matchedCount > 0;
+      };
+      if (!(await set())) {
+        if (!isFavorite) {
+          throw new AppError(404, "NOT_FOUND", "This video is no longer in the library");
+        }
+        const { leftOut } = await save(roomId, [videoId]);
+        if (leftOut > 0) throw new AppError(409, "INVALID", "The library is full");
+        await set();
       }
       changed(roomId, "library");
     },

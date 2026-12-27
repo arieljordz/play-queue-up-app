@@ -51,18 +51,24 @@ export function createPlaylists({ db, videos, library, changed }: Needs) {
     /** The last changed first. */
     async list(roomId: string): Promise<PlaylistSummary[]> {
       const docs = await db.playlists
-        .aggregate<{ _id: string; name: string; count: number; first?: string }>([
+        .aggregate<{ _id: string; name: string; count: number; first: string[] }>([
           { $match: { roomId } },
           { $sort: { updatedAt: -1, _id: 1 } },
-          { $project: { name: 1, count: { $size: "$videoIds" }, first: { $first: "$videoIds" } } },
+          {
+            $project: {
+              name: 1,
+              count: { $size: "$videoIds" },
+              first: { $slice: ["$videoIds", 4] },
+            },
+          },
         ])
         .toArray();
-      const details = await videos.read(docs.flatMap((doc) => doc.first ?? []));
+      const details = await videos.read(docs.flatMap((doc) => doc.first));
       return docs.map(({ _id, name, count, first }) => ({
         id: _id,
         name,
         count,
-        thumbnailUrl: (first && details.get(first)?.thumbnailUrl) || "",
+        thumbnailUrls: first.flatMap((videoId) => details.get(videoId)?.thumbnailUrl || []),
       }));
     },
 

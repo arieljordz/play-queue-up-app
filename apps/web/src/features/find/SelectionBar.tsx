@@ -8,7 +8,7 @@ type Props = { selection: Selection; onAll: () => void; children: ReactNode };
 export default function SelectionBar({ selection, onAll, children }: Props) {
   const count = selection.ids?.size ?? 0;
   return (
-    <div className="flex flex-wrap items-center gap-2 rounded-xl bg-neutral-100 p-3 dark:bg-neutral-900">
+    <div className="flex flex-wrap items-center gap-2 rounded-xl border border-line bg-surface p-3">
       <span role="status" className="mr-auto min-w-28 font-medium">
         {count.toLocaleString("en")} selected
       </span>

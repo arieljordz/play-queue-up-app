@@ -12,7 +12,7 @@ export default function PlayerChoice({ onPlayHere }: { onPlayHere: (takeover: bo
   return (
     <section
       aria-label="Player"
-      className="flex flex-wrap items-center gap-2 rounded-xl border border-neutral-400 p-4 dark:border-neutral-700"
+      className="flex flex-wrap items-center gap-2 rounded-xl border border-line p-4"
     >
       <p role="status" className="min-w-40 flex-1">
         {isTaken ? "Another device or tab is playing." : "No device is playing this room."}
@@ -28,7 +28,7 @@ export default function PlayerChoice({ onPlayHere }: { onPlayHere: (takeover: bo
         <a
           href="/player"
           target="pqu-player"
-          className="flex min-h-11 items-center rounded-lg bg-neutral-200 px-4 font-medium hover:bg-neutral-300 dark:bg-neutral-800 dark:hover:bg-neutral-700"
+          className="flex min-h-11 items-center rounded-lg border border-line bg-raised px-4 font-medium hover:bg-line"
         >
           Open in its own tab
         </a>
