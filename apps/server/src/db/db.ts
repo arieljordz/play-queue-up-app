@@ -1,4 +1,4 @@
-import type { Avatar, PlayerProgress, Queue } from "@pqu/shared";
+import type { Avatar, PlayerProgress, Queue, Video } from "@pqu/shared";
 import { MongoClient } from "mongodb";
 import type { Secret } from "../services/secrets.js";
 
@@ -15,6 +15,37 @@ export type QueueDoc = Queue & {
   rev: number;
   /** Ids of the latest commands, oldest first. */
   applied: string[];
+};
+export type VideoDoc = Omit<Video, "id"> & {
+  /** The video's id on YouTube. */
+  _id: string;
+  fetchedAt: Date;
+};
+export type LibraryDoc = {
+  /** "<room>:<video>", so a video is in a room's library once. */
+  _id: string;
+  roomId: string;
+  videoId: string;
+  searchText: string;
+  sortTitle: string;
+  addedAt: Date;
+  isFavorite: boolean;
+  lastPlayedAt: Date | null;
+};
+export type SearchDoc = {
+  /** The page and the words. */
+  _id: string;
+  videoIds: string[];
+  /** YouTube's name for the next page. */
+  next: string | null;
+  expiresAt: Date;
+};
+export type UsageDoc = {
+  /** The day in California, such as "2026-12-27". */
+  _id: string;
+  searches?: number;
+  searchesByRoom?: Record<string, number>;
+  units?: number;
 };
 export type PlayerDoc = {
   /** The room's id. */
@@ -55,6 +86,10 @@ export function openDb(uri: string, name: string) {
     rooms: db.collection<RoomDoc>("rooms"),
     queues: db.collection<QueueDoc>("room_queues"),
     players: db.collection<PlayerDoc>("room_players"),
+    videos: db.collection<VideoDoc>("videos"),
+    library: db.collection<LibraryDoc>("library"),
+    searches: db.collection<SearchDoc>("search_cache"),
+    usage: db.collection<UsageDoc>("youtube_usage"),
     sessions: db.collection<SessionDoc>("sessions"),
     attempts: db.collection<AttemptDoc>("attempts"),
     settings: db.collection<SettingDoc>("settings"),
@@ -69,6 +104,12 @@ export function openDb(uri: string, name: string) {
         collections.sessions.createIndex({ expiresAt: 1 }, { expireAfterSeconds: 0 }),
         collections.sessions.createIndex({ roomId: 1 }),
         collections.attempts.createIndex({ expiresAt: 1 }, { expireAfterSeconds: 0 }),
+        collections.searches.createIndex({ expiresAt: 1 }, { expireAfterSeconds: 0 }),
+        collections.videos.createIndex({ fetchedAt: 1 }),
+        collections.library.createIndex({ roomId: 1, addedAt: -1, _id: -1 }),
+        collections.library.createIndex({ roomId: 1, sortTitle: 1, _id: 1 }),
+        collections.library.createIndex({ roomId: 1, lastPlayedAt: -1, _id: -1 }),
+        collections.library.createIndex({ videoId: 1 }),
       ]);
     } catch (error) {
       if (closed) return;

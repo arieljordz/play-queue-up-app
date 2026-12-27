@@ -8,21 +8,23 @@ import {
 import { MongoServerError } from "mongodb";
 import type { Db, QueueDoc } from "../db/db.js";
 import { AppError, roomGone } from "./errors.js";
+import type { Library } from "./library.js";
 import { createTurns } from "./turns.js";
-import { allKnown, videosOf } from "./videos.js";
+import type { Videos } from "./videos.js";
 
 /** How many command ids are remembered, to recognize repeated ones. */
 const MAX_APPLIED = 200;
 const MAX_TRIES = 10;
 
 export type Queues = ReturnType<typeof createQueues>;
+type Needs = { db: Db; videos: Videos; library: Library };
 
 /**
  * Each room's queue. Everything about one room happens in turn, so devices hear
  * about changes in the order they were saved. The revision check when saving also
  * covers a second server, as during a deploy.
  */
-export function createQueues(db: Db) {
+export function createQueues({ db, videos, library }: Needs) {
   const inTurn = createTurns();
 
   const load = async (roomId: string): Promise<QueueDoc> =>
@@ -56,14 +58,16 @@ export function createQueues(db: Db) {
       inTurn(roomId, async () => {
         const { rev, applied, items, isPaused, isRepeat, volume, isMuted } = await load(roomId);
         const queue = { items, isPaused, isRepeat, volume, isMuted };
-        use({ rev, applied, queue, videos: videosOf(items) });
+        const details = await videos.read(items.map((item) => item.videoId));
+        use({ rev, applied, queue, videos: [...details.values()] });
       }),
 
     /** Carries out a command once, and announces it. Returns the revision after it. */
     run: (roomId: string, command: QueueCommand, announce: (change: QueueApplied) => void) =>
       inTurn(roomId, async () => {
         const added = "items" in command ? command.items : [];
-        if (!allKnown(added)) {
+        const details = await videos.read(added.map((item) => item.videoId));
+        if (added.some((item) => !details.has(item.videoId))) {
           throw new AppError(400, "INVALID", "This video is not available");
         }
         for (let tries = 0; tries < MAX_TRIES; tries += 1) {
@@ -71,10 +75,12 @@ export function createQueues(db: Db) {
           if (doc.applied.includes(command.id)) return doc.rev;
           const next = applyAction(doc, command) as QueueDoc;
           if (next === doc) return doc.rev;
+          // Q3. Undoing a removal is not adding.
+          if (command.type === "queue.add") await library.save(roomId, [...details.keys()]);
           const rev = doc.rev + 1;
           const applied = [...doc.applied, command.id].slice(-MAX_APPLIED);
           if (!(await save({ ...next, rev, applied }))) continue;
-          announce({ rev, command, videos: videosOf(added) });
+          announce({ rev, command, videos: [...details.values()] });
           return rev;
         }
         throw new Error(`Could not save the queue of room ${roomId}`);

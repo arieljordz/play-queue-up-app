@@ -32,7 +32,7 @@ In Render: **New > Web Service**, then choose the repository.
 
 **Local development and the live site share one database.** Rooms, PINs and the admin password are the same in both, and deleting a room locally deletes it on the live site. The automated tests are separate: they use a temporary database.
 
-`YOUTUBE_API_KEY` is not used until phase 4. The service does not start without `MONGODB_URI`.
+Without `YOUTUBE_API_KEY`, everything but searching and links works. The service does not start without `MONGODB_URI`.
 
 | Name | Value |
 | --- | --- |

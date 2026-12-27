@@ -1,11 +1,12 @@
 // The rules of a room's queue. The server and every browser run this same code,
 // so it must always give the same result for the same input.
 import { z } from "zod";
+import { videoId } from "./videos.js";
 
 export const MAX_QUEUE = 1000;
 
 export const queueId = z.string().regex(/^[a-z0-9]{12}$/);
-const queueItem = z.object({ queueId, videoId: z.string().regex(/^[\w-]{11}$/) });
+const queueItem = z.object({ queueId, videoId });
 const queueItems = z.array(queueItem).min(1).max(MAX_QUEUE);
 /** Lets a repeated command be recognized. */
 const id = queueId;

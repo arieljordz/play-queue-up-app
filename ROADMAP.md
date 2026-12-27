@@ -58,12 +58,12 @@ Each phase ends with something that works on Render. Finish a phase's "done when
 
 ## Phase 4: Find and library
 
-- [ ] Tabs inside the room page, so the docked player keeps playing while they are used (P3)
-- [ ] Report started and unplayable videos to the library
-- [ ] YouTube service: all calls, usage counting, `videos` records, refresh job
-- [ ] Link reader: videos, playlists, channels (F3 to F5)
-- [ ] YouTube search with cache and room limits (F2, F7, F8)
-- [ ] Library: views, sorting, search, favorites, queue all, delete (F1, L1 to L5)
+- [x] Tabs inside the room page, so the docked player keeps playing while they are used (P3)
+- [x] Report started and unplayable videos to the library
+- [x] YouTube service: all calls, usage counting, `videos` records, refresh job
+- [x] Link reader: videos, playlists, channels (F3 to F5)
+- [x] YouTube search with cache and room limits (F2, F7, F8)
+- [x] Library: views, sorting, search, favorites, queue all, delete (F1, L1 to L5)
 
 **Done when**
 

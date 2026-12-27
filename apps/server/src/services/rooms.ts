@@ -9,6 +9,7 @@ import {
 import type { Db, RoomDoc } from "../db/db.js";
 import type { Live } from "../live/live.js";
 import type { Attempts } from "./attempts.js";
+import type { Library } from "./library.js";
 import type { Players } from "./players.js";
 import type { Queues } from "./queues.js";
 import { AppError, roomGone } from "./errors.js";
@@ -27,10 +28,12 @@ type Needs = {
   attempts: Attempts;
   queues: Queues;
   players: Players;
+  library: Library;
   live: Live;
 };
 
-export function createRooms({ db, sessions, attempts, queues, players, live }: Needs) {
+export function createRooms(needs: Needs) {
+  const { db, sessions, attempts, queues, players, library, live } = needs;
   const inTurn = createTurns();
 
   return {
@@ -104,6 +107,7 @@ export function createRooms({ db, sessions, attempts, queues, players, live }: N
         sessions.endAllInRoom(roomId),
         queues.remove(roomId),
         players.remove(roomId),
+        library.remove(roomId),
         db.attempts.deleteOne({ _id: `room:${roomId}` }),
       ]);
       if (deletedCount === 0) throw roomGone();

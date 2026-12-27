@@ -1,0 +1,227 @@
+import type { Room } from "@pqu/shared";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { createVideos, FRESH_MS } from "../src/services/videos.js";
+import { createYouTube, parseDuration } from "../src/youtube/client.js";
+import { createUsage } from "../src/youtube/usage.js";
+import { startFakeYouTube } from "./fakeYouTube.js";
+import { startTestServer, type Browser } from "./helpers.js";
+
+let youtube: Awaited<ReturnType<typeof startFakeYouTube>>;
+let server: Awaited<ReturnType<typeof startTestServer>>;
+let admin: Browser;
+let device: Browser;
+let room: Room;
+const settings = () => ({ key: "fake-key", url: youtube.url, perDay: 5, perRoom: 3 });
+
+beforeEach(async () => {
+  youtube = await startFakeYouTube();
+  server = await startTestServer({ youtube: settings() });
+  admin = server.browser();
+  await admin.setUpAdmin();
+  room = await admin.createRoom();
+  device = server.browser();
+  await device.enter(room.id);
+});
+afterEach(async () => {
+  await server.stop();
+  await youtube.stop();
+});
+
+const ID = "zooZOOzoo01";
+const PL = "PLrAXtmErZgOeiKm4sgNOknGvNjby9efdf";
+const search = (q: string, page = 1, by = device) =>
+  by.send("GET", `/find/search?q=${encodeURIComponent(q)}&page=${page}`);
+const link = (text: string) => device.send("POST", "/find/link", { link: text });
+const list = (id: string, page = "") =>
+  device.send("GET", `/find/list?id=${id}${page && `&page=${page}`}`);
+
+it("is only for devices in a room", async () => {
+  for (const [method, url] of [
+    ["GET", "/find/search?q=x"],
+    ["GET", "/find/left"],
+    ["POST", "/find/link"],
+    ["GET", "/library"],
+    ["POST", "/library/delete"],
+  ] as const) {
+    const { status, body } = await server.browser().send(method, url, undefined);
+    expect([status, body.error.code]).toEqual([401, "ROOM_REQUIRED"]);
+  }
+  expect(youtube.calls).toEqual([]);
+});
+
+describe("searching (F2, F8)", () => {
+  it("uses one search for the same words, however often and in whatever case", async () => {
+    youtube.searches.set("me at the zoo", youtube.addVideos(3));
+    const [first, ...others] = await Promise.all([
+      search("Me at the ZOO"),
+      search("me  at the zoo "),
+      search("me at the zoo"),
+    ]);
+    expect(first!.body.videos).toHaveLength(3);
+    expect(first!.body.searchesLeft).toBe(2);
+    others.forEach(({ body }) => expect(body.videos).toEqual(first!.body.videos));
+    expect(youtube.count("search")).toBe(1);
+    expect(youtube.count("videos")).toBe(1);
+  });
+
+  it("offers more results", async () => {
+    youtube.searches.set("songs", youtube.addVideos(70));
+    expect((await search("songs", 2)).status).toBe(400); // Not without the first page.
+    const first = await search("songs");
+    expect([first.body.videos.length, first.body.hasMore]).toEqual([50, true]);
+    const second = await search("songs", 2);
+    expect([second.body.videos.length, second.body.hasMore]).toEqual([20, false]);
+  });
+
+  it("offers only videos that play in the app (F7)", async () => {
+    const [good, ...bad] = youtube.addVideos(7);
+    const status = { embeddable: true, privacyStatus: "public", uploadStatus: "processed" };
+    const broken = [
+      { status: { ...status, embeddable: false } },
+      { status: { ...status, privacyStatus: "private" } },
+      { status: { ...status, uploadStatus: "rejected" } },
+      { snippet: { title: "Live", channelTitle: "C", liveBroadcastContent: "live" } },
+      { contentDetails: { duration: "P0D" } },
+      { contentDetails: { duration: "PT5M", contentRating: { ytRating: "ytAgeRestricted" } } },
+    ];
+    bad.forEach((id, i) => youtube.videos.set(id, { broken: broken[i]! }));
+    youtube.searches.set("x", [...bad, good!, "deleted0000"]);
+    const { body } = await search("x");
+    expect(body.videos.map((video: { id: string }) => video.id)).toEqual([good]);
+  });
+
+  it("keeps to the room's share and the day's limit, also when many ask at once", async () => {
+    const words = ["a", "b", "c", "d", "e", "f"];
+    const statuses = (await Promise.all(words.map((q) => search(q)))).map((r) => r.status);
+    expect(statuses.filter((status) => status === 200)).toHaveLength(3);
+    const refused = await search("g");
+    expect([refused.status, refused.body.error.code]).toEqual([429, "SEARCH_LIMIT"]);
+
+    const second = await admin.createRoom("1234", "Kitchen");
+    const other = server.browser();
+    await other.enter(second.id);
+    expect((await other.send("GET", "/find/left")).body).toEqual({ searchesLeft: 2 });
+    expect((await search("h", 1, other)).status).toBe(200);
+    expect((await search("i", 1, other)).status).toBe(200);
+    expect((await search("j", 1, other)).status).toBe(429);
+    expect(youtube.count("search")).toBe(5);
+  });
+
+  it("believes YouTube when it says that none are left", async () => {
+    youtube.failWith({ status: 403, reason: "quotaExceeded" });
+    expect((await search("x")).body.error.code).toBe("SEARCH_LIMIT");
+    expect((await device.send("GET", "/find/left")).body).toEqual({ searchesLeft: 0 });
+    expect((await search("y")).status).toBe(429);
+    expect(youtube.count("search")).toBe(1);
+  });
+
+  it("says so when YouTube fails, or is not set up", async () => {
+    youtube.failWith({ status: 500, reason: "backendError" });
+    expect((await search("x")).body.error.code).toBe("YOUTUBE");
+    const bare = await startTestServer();
+    const owner = bare.browser();
+    await owner.setUpAdmin();
+    await owner.enter((await owner.createRoom()).id);
+    const { status, body } = await owner.send("POST", "/find/link", { link: `youtu.be/${ID}` });
+    expect([status, body.error.message]).toEqual([
+      503,
+      "YouTube is not set up on this server yet.",
+    ]);
+    await bare.stop();
+  });
+});
+
+describe("links (F3 to F5)", () => {
+  it("shows a video without using a search, and asks YouTube once", async () => {
+    youtube.videos.set(ID, { title: "Me at the zoo", channel: "jawed", duration: "PT19S" });
+    const { body } = await link(`https://youtu.be/${ID}`);
+    expect(body).toMatchObject({
+      kind: "video",
+      video: { id: ID, title: "Me at the zoo", channelTitle: "jawed", durationSec: 19 },
+    });
+    await link(`https://www.youtube.com/watch?v=${ID}`);
+    expect(youtube.calls).toEqual(["videos"]);
+    expect((await device.send("GET", "/find/left")).body).toEqual({ searchesLeft: 3 });
+  });
+
+  it("explains what it cannot read", async () => {
+    expect((await link(`https://youtu.be/${ID}`)).status).toBe(404);
+    expect((await link(`https://www.youtube.com/playlist?list=${PL}`)).status).toBe(404);
+    expect((await link("https://www.youtube.com/@nobody")).status).toBe(404);
+    expect((await link("https://www.youtube.com/playlist?list=WL")).body.error.message).toContain(
+      "private",
+    );
+    expect((await link("hello")).status).toBe(400);
+  });
+
+  it("reads a playlist page by page, leaving out what cannot be played", async () => {
+    const ids = youtube.addVideos(60);
+    youtube.videos.delete(ids[0]!);
+    youtube.playlists.set(PL, { title: "Songs", ids });
+    const found = await link(`https://www.youtube.com/playlist?list=${PL}`);
+    expect(found.body).toMatchObject({ kind: "playlist", title: "Songs", listId: PL });
+    const first = (await list(PL)).body;
+    expect(first).toMatchObject({ total: 60, skipped: 1, next: "50" });
+    expect(first.videos.map((video: { id: string }) => video.id)).toEqual(ids.slice(1, 50));
+    expect((await list(PL, first.next)).body).toMatchObject({ skipped: 0, next: null });
+  });
+
+  it("reads a channel without Shorts, unless asked", async () => {
+    const id = "UC4QobU6STFB0P71PMvOGN5A";
+    youtube.channels.set("@jawed", { id, title: "jawed" });
+    const [long, short] = youtube.addVideos(2) as [string, string];
+    youtube.playlists.set(`UULF${id.slice(2)}`, { title: "", ids: [long] });
+    youtube.playlists.set(`UU${id.slice(2)}`, { title: "", ids: [short, long] });
+    const { body } = await link("https://www.youtube.com/@jawed");
+    expect(body).toMatchObject({ kind: "channel", title: "jawed" });
+    expect((await list(body.listId)).body.videos).toHaveLength(1);
+    expect((await list(body.withShortsId)).body.videos).toHaveLength(2);
+    // A channel with only Shorts has no list of other videos.
+    expect((await list("UULFnothinghere")).body.videos).toEqual([]);
+  });
+});
+
+describe("keeping details fresh", () => {
+  const setUp = () => {
+    const usage = createUsage(server.db, settings());
+    return createVideos(server.db, createYouTube(settings(), usage));
+  };
+
+  it("asks again after 25 days, and forgets what is not used", async () => {
+    const ids = youtube.addVideos(120);
+    const videos = setUp();
+    await videos.load(ids);
+    const used = ids.slice(0, 60);
+    await device.send("POST", "/library", { videoIds: used });
+    const old = new Date(Date.now() - FRESH_MS - 1000);
+    await server.db.videos.updateMany({ _id: { $in: ids } }, { $set: { fetchedAt: old } });
+    youtube.videos.set(used[0]!, { title: "A new title" });
+    youtube.videos.delete(used[1]!);
+
+    await videos.refresh();
+    expect(await server.db.videos.countDocuments({ _id: { $in: ids } })).toBe(60);
+    const read = await videos.read(used);
+    expect(read.get(used[0]!)?.title).toBe("A new title");
+    expect(read.get(used[1]!)).toMatchObject({ title: "", playable: false });
+    const { body } = await device.send("GET", "/library?q=new");
+    expect(body.videos[0].id).toBe(used[0]);
+  });
+
+  it("keeps what it has when YouTube does not answer", async () => {
+    const ids = youtube.addVideos(1);
+    const videos = setUp();
+    await videos.load(ids);
+    await device.send("POST", "/library", { videoIds: ids });
+    const old = new Date(Date.now() - FRESH_MS - 1000);
+    await server.db.videos.updateMany({}, { $set: { fetchedAt: old } });
+    youtube.failWith({ status: 500, reason: "backendError" });
+    await expect(videos.refresh()).rejects.toThrow();
+    expect((await videos.read(ids)).get(ids[0]!)?.title).toBe(`Title ${ids[0]}`);
+  });
+});
+
+it("reads YouTube's lengths", () => {
+  expect(["PT19S", "PT3M", "PT1H2M3S", "P1DT1S", "P0D", ""].map(parseDuration)).toEqual([
+    19, 180, 3723, 86_401, 0, 0,
+  ]);
+});

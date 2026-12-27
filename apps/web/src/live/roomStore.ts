@@ -136,6 +136,11 @@ export async function updatePlayer(update: PlayerUpdate): Promise<PlayerReply | 
   }
 }
 
+/** YouTube does not let this video play here. */
+export function reportUnplayable(playerId: string, videoId: string) {
+  if (socket.connected) socket.emit("player:failed", { playerId, videoId });
+}
+
 export function releasePlayer(playerId: string) {
   if (socket.connected) socket.emit("player:release", { playerId });
 }

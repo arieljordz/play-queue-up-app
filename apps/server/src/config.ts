@@ -13,6 +13,14 @@ export type Config = {
   adminSetupCode: string | null;
   /** The header holding the visitor's address, set by the hosting. Null: the connection's own. */
   addressHeader: string | null;
+  youtube: {
+    /** Null: searching and links are turned off. */
+    key: string | null;
+    url: string;
+    /** Searches a day, for the whole app and for one room. */
+    perDay: number;
+    perRoom: number;
+  };
 };
 
 export function readConfig(env: NodeJS.ProcessEnv): Config {
@@ -39,5 +47,11 @@ export function readConfig(env: NodeJS.ProcessEnv): Config {
     // Render's traffic passes through Cloudflare, which sets this one. X-Forwarded-For
     // is no use: a visitor can put a false address in front of it.
     addressHeader: env.RENDER ? "cf-connecting-ip" : null,
+    youtube: {
+      key: env.YOUTUBE_API_KEY || null,
+      url: "https://www.googleapis.com/youtube/v3",
+      perDay: Number(env.YOUTUBE_SEARCH_LIMIT) || 100,
+      perRoom: Number(env.ROOM_SEARCH_LIMIT) || 40,
+    },
   };
 }

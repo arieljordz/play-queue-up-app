@@ -64,10 +64,15 @@ export type ErrorCode =
   | "WRONG_CODE"
   | "LOCKED"
   | "ADMIN_REQUIRED"
+  | "ROOM_REQUIRED"
   | "ALREADY_SET"
   | "NOT_SET"
   | "SETUP_OFF"
   | "TOO_MANY_ROOMS"
+  /** No searches left today. */
+  | "SEARCH_LIMIT"
+  /** YouTube did not answer, or refused. */
+  | "YOUTUBE"
   | "SERVER_ERROR";
 export type ErrorBody = {
   error: { code: ErrorCode; message: string; attemptsLeft?: number; retryAfterMs?: number };

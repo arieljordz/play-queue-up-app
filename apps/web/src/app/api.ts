@@ -12,17 +12,24 @@ export class ApiError extends Error {
   }
 }
 
-export async function api<T = void>(method: string, path: string, body?: unknown): Promise<T> {
+export async function api<T = void>(
+  method: string,
+  path: string,
+  body?: unknown,
+  signal?: AbortSignal,
+): Promise<T> {
   let res: Response;
   try {
     res = await fetch(`/api${path}`, {
       method,
+      signal: signal ?? null,
       ...(body !== undefined && {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(body),
       }),
     });
-  } catch {
+  } catch (error) {
+    if (signal?.aborted) throw error;
     throw new ApiError("OFFLINE", "Could not reach the server. Check your connection.");
   }
   if (res.status === 204) return undefined as T;
@@ -44,6 +51,9 @@ export const queryClient: QueryClient = new QueryClient({
       // Someone else changed things meanwhile: show how they are now.
       if (["ADMIN_REQUIRED", "ALREADY_SET", "NOT_SET"].includes(error.code)) {
         void queryClient.invalidateQueries({ queryKey: ["admin"] });
+      }
+      if (error.code === "ROOM_REQUIRED") {
+        void queryClient.invalidateQueries({ queryKey: ["session"] });
       }
       if (error.code === "NOT_FOUND") void queryClient.invalidateQueries({ queryKey: ["rooms"] });
     },

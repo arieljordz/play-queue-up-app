@@ -8,7 +8,6 @@ import {
   updateRoomInput,
 } from "@pqu/shared";
 import express, { Router, type Request, type RequestHandler, type Response } from "express";
-import type { z } from "zod";
 import type { Config } from "../config.js";
 import type { Live } from "../live/live.js";
 import type { Admin } from "../services/admin.js";
@@ -16,14 +15,15 @@ import { AppError, roomGone } from "../services/errors.js";
 import { publicRoom, type Rooms } from "../services/rooms.js";
 import { ADMIN_SESSION_MS, ROOM_SESSION_MS, type Sessions } from "../services/sessions.js";
 import { ADMIN_COOKIE, ROOM_COOKIE, readCookie } from "./cookies.js";
+import { parse } from "./parse.js";
+import { createRoomApi, type RoomServices } from "./room.js";
 
-export type Services = { rooms: Rooms; admin: Admin; sessions: Sessions; live: Live };
-
-function parse<T extends z.ZodType>(schema: T, value: unknown): z.infer<T> {
-  const result = schema.safeParse(value);
-  if (result.success) return result.data;
-  throw new AppError(400, "INVALID", result.error.issues[0]?.message ?? "Invalid request");
-}
+export type Services = RoomServices & {
+  rooms: Rooms;
+  admin: Admin;
+  sessions: Sessions;
+  live: Live;
+};
 
 /** The room id in the address. A malformed one cannot be any room's. */
 function idOf(req: Request) {
@@ -32,7 +32,8 @@ function idOf(req: Request) {
   return id.data;
 }
 
-export function createApi(config: Config, { rooms, admin, sessions, live }: Services) {
+export function createApi(config: Config, services: Services) {
+  const { rooms, admin, sessions, live } = services;
   const api = Router();
 
   const token = (req: Request, name: string) => readCookie(req.headers.cookie, name);
@@ -57,6 +58,15 @@ export function createApi(config: Config, { rooms, admin, sessions, live }: Serv
   api.get("/health", (_req, res) => void res.json({ ok: true }));
   // Shows visitors their own address, to check after a deploy that it cannot be faked.
   api.get("/address", (req, res) => void res.json({ address: addressOf(req) }));
+
+  const roomOnly: RequestHandler = async (req, res, next) => {
+    const found = await sessions.findRoom(token(req, ROOM_COOKIE));
+    if (!found) throw new AppError(401, "ROOM_REQUIRED", "Enter the room again");
+    res.locals.roomId = found.room._id;
+    next();
+  };
+  // Before the small limit below: these take long lists.
+  api.use(createRoomApi(roomOnly, services));
 
   api.use(express.json({ limit: "20kb" }));
 

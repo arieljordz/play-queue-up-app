@@ -1,10 +1,12 @@
 import type { Server as HttpServer } from "node:http";
 import {
+  playerFailed,
   playerRelease,
   playerUpdate,
   queueCommand,
   type ClientToServer,
   type CommandReply,
+  type DataChanged,
   type LiveRefusal,
   type PlayerReply,
   type PlayerState,
@@ -19,6 +21,7 @@ import { AppError } from "../services/errors.js";
 import type { Players } from "../services/players.js";
 import type { Queues } from "../services/queues.js";
 import type { Sessions } from "../services/sessions.js";
+import type { Videos } from "../services/videos.js";
 import { addTrial } from "./trial.js";
 
 type SocketData = { roomId: string; sessionId: string };
@@ -30,10 +33,11 @@ const inRoom = (roomId: string) => `room:${roomId}`;
 const ofSession = (sessionId: string) => `session:${sessionId}`;
 const refuse = (reason: LiveRefusal) => new Error(reason);
 
-type Needs = { sessions: Sessions; queues: Queues; players: Players };
+type Needs = { sessions: Sessions; queues: Queues; players: Players; videos: Videos };
 
 /** The live connections. Each belongs to the room its cookie is signed in to. */
-export function createLive(http: HttpServer, config: Config, { sessions, queues, players }: Needs) {
+export function createLive(http: HttpServer, config: Config, needs: Needs) {
+  const { sessions, queues, players, videos } = needs;
   const io: LiveServer = new Server(http, {
     path: "/api/live",
     serveClient: false,
@@ -107,6 +111,22 @@ export function createLive(http: HttpServer, config: Config, { sessions, queues,
       .catch((error) => console.error("Releasing a player failed", error));
   };
 
+  const sendChanged = (roomId: string, what: DataChanged) =>
+    void io.to(inRoom(roomId)).emit("data:changed", what);
+
+  /** Believed only from the device that is playing. */
+  const markUnplayable = async (roomId: string, data: unknown) => {
+    const failed = playerFailed.safeParse(data);
+    if (!failed.success) return;
+    try {
+      if (!(await players.isPlaying(roomId, failed.data.playerId))) return;
+      await videos.markUnplayable(failed.data.videoId);
+      sendChanged(roomId, "library");
+    } catch (error) {
+      console.error("Marking a video failed", error);
+    }
+  };
+
   const sendSnapshot = async (socket: LiveSocket) => {
     try {
       const { roomId } = socket.data;
@@ -133,6 +153,7 @@ export function createLive(http: HttpServer, config: Config, { sessions, queues,
       if (typeof reply === "function") reply(result);
     });
     socket.on("player:release", (data) => void releasePlayer(roomId, data));
+    socket.on("player:failed", (data) => void markUnplayable(roomId, data));
     socket.on("disconnect", () => sendDevices(roomId));
     await socket.join([inRoom(roomId), ofSession(sessionId)]);
     sendDevices(roomId);
@@ -147,6 +168,7 @@ export function createLive(http: HttpServer, config: Config, { sessions, queues,
   return {
     countDevices,
     releasePlayer,
+    sendChanged,
     updateRoom: (room: Room) => io.to(inRoom(room.id)).emit("room:updated", room),
     /** Signs every connected device out, telling them why. */
     closeRoom(roomId: string, reason: RoomClosedReason) {

@@ -4,6 +4,8 @@ import type { Queue, QueueCommand } from "./queue.js";
 import type { ErrorCode, Room } from "./rooms.js";
 import type { Video } from "./videos.js";
 
+/** played: only which videos were played recently. */
+export type DataChanged = "library" | "played";
 export type RoomClosedReason = "pin-changed" | "deleted";
 
 /** Everything a device needs to show the room. */
@@ -41,6 +43,8 @@ export type ServerToClient = {
   "room:updated": (room: Room) => void;
   /** This device was signed out of the room. The connection ends right after. */
   "room:closed": (reason: RoomClosedReason) => void;
+  /** Load it again if it is on the screen. */
+  "data:changed": (what: DataChanged) => void;
 };
 
 export type ClientToServer = {
@@ -48,6 +52,7 @@ export type ClientToServer = {
   "room:resync": () => void;
   "player:update": (update: PlayerUpdate, reply: (result: PlayerReply) => void) => void;
   "player:release": (release: { playerId: string }) => void;
+  "player:failed": (failed: { playerId: string; videoId: string }) => void;
 };
 
 /** Why a connection was refused (the error's message). */

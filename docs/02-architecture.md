@@ -105,10 +105,12 @@ Links are the biggest gain. YouTube's own app has better search, suggestions and
 How a YouTube search works:
 
 - It runs only on Enter or the button, and only on the server, so the API key never reaches a browser.
-- It asks for 25 results, because the cost is per search, not per result. "More results" uses another search.
+- It asks for 50 results, the most possible, because the cost is per search, not per result. "More results" uses another search.
 - Only embeddable videos are requested. A second call adds lengths.
 - Searches are normalized (case, spaces) before checking the cache.
 - Each room has its own daily share, 40 by default, so one room cannot use all 100.
+
+A channel's videos without Shorts come from a list YouTube keeps for every channel, named `UULF` plus the channel's ID. It is not documented. If it ever stops working, "Include Shorts" still reads the documented list of all uploads.
 
 Limits of links: YouTube's automatic mixes, Watch Later and private playlists cannot be read, and the app says so. Sharing into an installed web app works on Android but not on iPhone, where people copy and paste the link.
 

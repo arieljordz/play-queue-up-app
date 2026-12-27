@@ -1,6 +1,7 @@
 import { PLAYER_UPDATE_MS, type PlayerState, type PlayerUpdate } from "@pqu/shared";
 import type { Db, PlayerDoc } from "../db/db.js";
 import { roomGone } from "./errors.js";
+import type { Library } from "./library.js";
 import { createTurns } from "./turns.js";
 
 /** A player that is not heard from loses its place after this. */
@@ -14,7 +15,7 @@ export type Players = ReturnType<typeof createPlayers>;
 type Announce = (state: PlayerState) => void;
 
 /** Which device plays a room, and where it is. One at a time. */
-export function createPlayers(db: Db) {
+export function createPlayers(db: Db, library: Library) {
   const inTurn = createTurns();
   const load = (roomId: string) => db.players.findOne({ _id: roomId });
 
@@ -46,8 +47,18 @@ export function createPlayers(db: Db) {
         await db.players.replaceOne({ _id: roomId }, next, { upsert: true });
         const state = stateOf(next);
         announce(state);
+        const { progress } = update;
+        const before = doc?.progress;
+        if (progress?.playing && !(before?.playing && before.queueId === progress.queueId)) {
+          await library.played(roomId, progress.queueId);
+        }
         return state;
       }),
+
+    async isPlaying(roomId: string, playerId: string) {
+      const doc = await load(roomId);
+      return doc !== null && stateOf(doc).playerId === playerId;
+    },
 
     /** The device stops playing. */
     release: (roomId: string, playerId: string, announce: Announce) =>

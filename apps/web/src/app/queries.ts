@@ -1,6 +1,17 @@
-import type { AdminStatus, Room, RoomWithDevices } from "@pqu/shared";
-import { queryOptions } from "@tanstack/react-query";
-import { api } from "./api";
+import {
+  MAX_LIST,
+  type AdminStatus,
+  type DataChanged,
+  type FoundLink,
+  type LibraryFilter,
+  type LibraryPage,
+  type ListPage,
+  type Room,
+  type RoomWithDevices,
+  type SearchPage,
+} from "@pqu/shared";
+import { infiniteQueryOptions, queryOptions } from "@tanstack/react-query";
+import { api, queryClient } from "./api";
 
 export const roomsQuery = queryOptions({
   queryKey: ["rooms"],
@@ -20,3 +31,81 @@ export const adminQuery = queryOptions({
   // Notices when the hour is over.
   refetchInterval: 60_000,
 });
+
+export const query = (values: Record<string, string | number | undefined>) =>
+  new URLSearchParams(
+    Object.entries(values).flatMap(([name, value]) =>
+      value === undefined || value === "" ? [] : [[name, String(value)]],
+    ),
+  ).toString();
+
+export const libraryQuery = (filter: LibraryFilter) =>
+  infiniteQueryOptions({
+    queryKey: ["library", filter],
+    queryFn: ({ pageParam, signal }) =>
+      api<LibraryPage>(
+        "GET",
+        `/library?${query({ ...filter, cursor: pageParam })}`,
+        undefined,
+        signal,
+      ),
+    initialPageParam: "",
+    getNextPageParam: (page) => page.next,
+    // Keeps the old list on the screen while typing.
+    placeholderData: (previous) => previous,
+  });
+
+/** Another device changed something: loads it again where it is on the screen. */
+export function dataChanged(what: DataChanged) {
+  void queryClient.invalidateQueries({
+    queryKey: ["library"],
+    predicate: ({ queryKey }) =>
+      what === "library" || (queryKey[1] as LibraryFilter | undefined)?.view === "recent",
+  });
+}
+
+/** What was found on YouTube does not change while someone looks at it. */
+const FROM_YOUTUBE = {
+  staleTime: Infinity,
+  retry: false,
+  refetchOnWindowFocus: false,
+  refetchOnReconnect: false,
+} as const;
+
+export const searchesLeftQuery = queryOptions({
+  queryKey: ["searches-left"],
+  queryFn: () =>
+    api<{ searchesLeft: number }>("GET", "/find/left").then((data) => data.searchesLeft),
+  retry: false,
+});
+
+/** Every page uses one of the day's searches, unless someone made the same one today. */
+export const searchQuery = (q: string) =>
+  infiniteQueryOptions({
+    ...FROM_YOUTUBE,
+    queryKey: ["search", q],
+    queryFn: async ({ pageParam }) => {
+      const page = await api<SearchPage>("GET", `/find/search?${query({ q, page: pageParam })}`);
+      queryClient.setQueryData(searchesLeftQuery.queryKey, page.searchesLeft);
+      return page;
+    },
+    initialPageParam: 1,
+    getNextPageParam: (page, _pages, last) => (page.hasMore && last < 20 ? last + 1 : null),
+  });
+
+export const linkQuery = (link: string) =>
+  queryOptions({
+    ...FROM_YOUTUBE,
+    queryKey: ["link", link],
+    queryFn: () => api<FoundLink>("POST", "/find/link", { link }),
+  });
+
+export const listQuery = (id: string) =>
+  infiniteQueryOptions({
+    ...FROM_YOUTUBE,
+    queryKey: ["list", id],
+    queryFn: ({ pageParam }) =>
+      api<ListPage>("GET", `/find/list?${query({ id, page: pageParam })}`),
+    initialPageParam: "",
+    getNextPageParam: (page, pages) => (pages.length * 50 < MAX_LIST ? page.next : null),
+  });

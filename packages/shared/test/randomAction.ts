@@ -1,4 +1,5 @@
-import { TEST_VIDEOS, type Queue, type QueueAction } from "@pqu/shared";
+import type { Queue, QueueAction } from "@pqu/shared";
+import { TEST_VIDEOS } from "./videos.js";
 
 /** Any action a person could take on this queue, or on an older version of it. */
 export function randomAction(random: () => number, queue: Queue): QueueAction {

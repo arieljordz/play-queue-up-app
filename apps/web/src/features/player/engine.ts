@@ -41,7 +41,7 @@ export type EngineEvents = {
   /** The video finished. The next one is already loading. */
   onEnded: (queueId: string) => void;
   /** The video cannot be played here. The next one is already loading. */
-  onFailed: (queueId: string) => void;
+  onFailed: (queueId: string, video: { id: string; isFinal: boolean }) => void;
   /** Someone used YouTube's own controls (P7). */
   onUserPaused: (isPaused: boolean) => void;
   /** The progress changed other than by time passing. */
@@ -198,7 +198,8 @@ export class PlayerEngine {
       // Rather than emptying the queue because of a problem with this device.
       return this.giveUp(`${MAX_FAILURES} videos in a row could not be played here.`);
     }
-    this.moveOn(this.events.onFailed);
+    const video = { id: this.loaded.videoId, isFinal };
+    this.moveOn((queueId) => this.events.onFailed(queueId, video));
   }
 
   private shouldPlay() {

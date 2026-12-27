@@ -1,6 +1,7 @@
 import type { Room } from "@pqu/shared";
 import { useMutation } from "@tanstack/react-query";
 import { useState } from "react";
+import { NavLink, useParams } from "react-router";
 import { api, queryClient } from "../../app/api";
 import { sessionQuery } from "../../app/queries";
 import { useRoom } from "../../live/roomStore";
@@ -8,7 +9,9 @@ import Button from "../../ui/Button";
 import Message from "../../ui/Message";
 import Player from "../player/Player";
 import PlayerChoice from "../player/PlayerChoice";
+import FindView from "../find/FindView";
 import QueueView from "../queue/QueueView";
+import ToastBar from "../queue/ToastBar";
 import InviteDialog from "./InviteDialog";
 import RoomGate from "./RoomGate";
 import RoomLabel from "./RoomLabel";
@@ -18,9 +21,15 @@ export default function RoomScreen() {
   return <RoomGate>{(room) => <OpenRoom room={room} />}</RoomGate>;
 }
 
+const TABS = [
+  { to: "/room", label: "Queue" },
+  { to: "/room/find", label: "Find" },
+];
+
 function OpenRoom({ room }: { room: Room }) {
   const ready = useRoom((state) => state.ready);
   const devices = useRoom((state) => state.devices);
+  const { tab } = useParams();
   const [inviting, setInviting] = useState(false);
   // Whether this page plays the room, and whether it may take over for that.
   const [playing, setPlaying] = useState<{ takeover: boolean } | null>(null);
@@ -33,7 +42,7 @@ function OpenRoom({ room }: { room: Room }) {
   });
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-6 pb-20">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="min-w-0">
           <RoomLabel room={room}>
@@ -66,7 +75,23 @@ function OpenRoom({ room }: { room: Room }) {
       ) : (
         <PlayerChoice onPlayHere={(takeover) => setPlaying({ takeover })} />
       )}
-      <QueueView />
+      <nav
+        aria-label="Room"
+        className="flex gap-1 border-b border-neutral-300 dark:border-neutral-700"
+      >
+        {TABS.map(({ to, label }) => (
+          <NavLink
+            key={to}
+            to={to}
+            end
+            className="flex min-h-11 items-center border-b-2 border-transparent px-4 font-medium aria-[current=page]:border-teal-600"
+          >
+            {label}
+          </NavLink>
+        ))}
+      </nav>
+      {tab === "find" ? <FindView /> : <QueueView />}
+      <ToastBar />
       {inviting && <InviteDialog room={room} onClose={() => setInviting(false)} />}
     </div>
   );

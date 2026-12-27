@@ -5,6 +5,7 @@ import path from "node:path";
 import type { ClientToServer, Room, ServerToClient } from "@pqu/shared";
 import { io, type Socket } from "socket.io-client";
 import { inject } from "vitest";
+import { TEST_VIDEOS } from "../../../packages/shared/test/videos.js";
 import type { Config } from "../src/config.js";
 import { startServer } from "../src/server.js";
 
@@ -29,9 +30,18 @@ export async function startTestServer(changes: Partial<Config> = {}) {
     adminSetupCode: SETUP_CODE,
     // Lets a test pretend to be several visitors.
     addressHeader: "x-test-address",
+    // Never the real one: tests that need YouTube start a fake.
+    youtube: { key: null, url: "http://localhost:1", perDay: 5, perRoom: 5 },
     ...changes,
   };
   const server = await startServer(config);
+  const videos = TEST_VIDEOS.map(({ id, ...details }) => ({
+    _id: id,
+    ...details,
+    fetchedAt: new Date(),
+  }));
+  // One test runs without a database.
+  if (!changes.mongoUri) await server.db.videos.insertMany(videos);
   const base = `http://localhost:${server.port}`;
   const clients: Client[] = [];
 

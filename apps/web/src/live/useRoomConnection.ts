@@ -1,7 +1,7 @@
-import type { LiveRefusal, Room, RoomClosedReason } from "@pqu/shared";
+import type { DataChanged, LiveRefusal, Room, RoomClosedReason } from "@pqu/shared";
 import { useEffect, useEffectEvent } from "react";
 import { queryClient } from "../app/api";
-import { sessionQuery } from "../app/queries";
+import { dataChanged, sessionQuery } from "../app/queries";
 import { connection, resetRoom } from "./roomStore";
 import { socket } from "./socket";
 
@@ -33,6 +33,7 @@ export function useRoomConnection(
     const onConnect = () => {
       // The room may have changed while this device was away.
       void queryClient.invalidateQueries({ queryKey: sessionQuery.queryKey });
+      dataChanged("library");
     };
     const onDisconnect = (reason: string) => {
       connection.lost();
@@ -44,6 +45,7 @@ export function useRoomConnection(
       else timer = setTimeout(checkAndReconnect, RETRY_MS);
     };
     const onUpdated = (room: Room) => queryClient.setQueryData(sessionQuery.queryKey, room);
+    const onData = (what: DataChanged) => dataChanged(what);
     const onClosed = (reason: RoomClosedReason) => signedOut(reason);
 
     socket.on("connect", onConnect);
@@ -55,6 +57,7 @@ export function useRoomConnection(
     socket.on("player:state", connection.setPlayer);
     socket.on("room:updated", onUpdated);
     socket.on("room:closed", onClosed);
+    socket.on("data:changed", onData);
     socket.connect();
     return () => {
       stopped = true;
@@ -68,6 +71,7 @@ export function useRoomConnection(
       socket.off("player:state", connection.setPlayer);
       socket.off("room:updated", onUpdated);
       socket.off("room:closed", onClosed);
+      socket.off("data:changed", onData);
       socket.disconnect();
     };
   }, [roomId]);

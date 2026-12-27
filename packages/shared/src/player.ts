@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { queueId } from "./queue.js";
+import { videoId } from "./videos.js";
 
 /** Where the player is in the video. */
 export const playerProgress = z.object({
@@ -18,6 +19,8 @@ export const playerUpdate = z.object({
   progress: playerProgress.nullable(),
 });
 export const playerRelease = z.object({ playerId: queueId });
+/** YouTube does not let the video play here. */
+export const playerFailed = z.object({ playerId: queueId, videoId });
 
 /** How often the playing device repeats its update. */
 export const PLAYER_UPDATE_MS = 20_000;

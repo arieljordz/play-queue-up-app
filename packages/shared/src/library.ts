@@ -1,0 +1,59 @@
+import { z } from "zod";
+import { videoId, type Video } from "./videos.js";
+
+export const MAX_LIBRARY = 20_000;
+/** The most videos read from one playlist or channel. */
+export const MAX_LIST = 2000;
+
+const words = z.string().trim().max(200);
+
+/** What part of the library to show. */
+export const libraryFilter = z.object({
+  /** recent: the videos played last. */
+  view: z.enum(["all", "favorites", "recent"]).default("all"),
+  /** Recent always shows the last played first. */
+  sort: z.enum(["added", "title"]).default("added"),
+  q: words.default(""),
+});
+export const libraryQuery = libraryFilter.extend({ cursor: z.string().max(1000).optional() });
+export const saveVideosInput = z.object({ videoIds: z.array(videoId).min(1).max(MAX_LIST) });
+export const deleteVideosInput = z.object({ videoIds: z.array(videoId).min(1).max(MAX_LIBRARY) });
+export const favoriteInput = z.object({ isFavorite: z.boolean() });
+
+export const searchQuery = z.object({
+  q: words.min(1, "Type what to search for"),
+  page: z.coerce.number().int().min(1).max(20).default(1),
+});
+export const linkInput = z.object({ link: z.string().trim().min(1).max(2000) });
+export const listQuery = z.object({
+  id: z.string().regex(/^[\w-]{2,100}$/),
+  page: z
+    .string()
+    .regex(/^[\w=-]{1,500}$/)
+    .optional(),
+});
+
+export type LibraryFilter = z.infer<typeof libraryFilter>;
+export type LibraryVideo = Video & { isFavorite: boolean };
+export type LibraryPage = { videos: LibraryVideo[]; total: number; next: string | null };
+export type SaveResult = { added: number; already: number; leftOut: number };
+
+export type SearchPage = { videos: Video[]; hasMore: boolean; searchesLeft: number };
+export type FoundLink =
+  | { kind: "video"; video: Video; /** The playlist it was opened in. */ playlistId: string | null }
+  | {
+      kind: "playlist" | "channel";
+      title: string;
+      /** Its videos, to be read page by page. */
+      listId: string;
+      /** Channels only: the same with Shorts. */
+      withShortsId: string | null;
+    };
+export type ListPage = {
+  videos: Video[];
+  /** How many the list says it has. */
+  total: number;
+  /** Left out, because they cannot be played in the app. */
+  skipped: number;
+  next: string | null;
+};

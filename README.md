@@ -2,7 +2,7 @@
 
 Shared rooms where people line up YouTube videos from their phones and play them on one screen.
 
-**Status: phase 3.** Rooms, PINs, the admin page, the shared queue and the player work locally. There is no search yet: the queue takes videos from a short test list. The player has not been tried on phones or a TV. The [trials](docs/trials.md) on Render and on phones are still open. See the [roadmap](ROADMAP.md).
+**Status: phase 4.** Rooms, PINs, the admin page, the shared queue, the player, YouTube search and links, and the library work locally. The player has not been tried on phones or a TV. The [trials](docs/trials.md) on Render and on phones are still open. See the [roadmap](ROADMAP.md).
 
 This is a new app. It takes its idea from `yt-queue-app`, but shares no code, data or accounts with it.
 
@@ -18,7 +18,7 @@ This is a new app. It takes its idea from `yt-queue-app`, but shares no code, da
 
 ## Run it
 
-Needs Node 22.12 or newer, below 25, and MongoDB on this computer or an address in `.env`. Copy `.env.example` to `.env` and choose an `ADMIN_SETUP_CODE`.
+Needs Node 22.12 or newer, below 25, and MongoDB on this computer or an address in `.env`. Copy `.env.example` to `.env` and choose an `ADMIN_SETUP_CODE`. Searching and links need a `YOUTUBE_API_KEY`.
 
 ```
 npm install

@@ -6,39 +6,39 @@ A design to build from. If something changes while building, update this file in
 
 | Collection | One per | Main fields |
 | --- | --- | --- |
-| `videos` | YouTube video | `_id` (video ID), `title`, `channelTitle`, `thumbnailUrl`, `durationSec`, `playable`, `fetchedAt` |
+| `videos` | YouTube video | `_id` (video ID), `title`, `channelTitle`, `thumbnailUrl`, `durationSec`, `playable`, `fetchedAt`. The details are empty once YouTube no longer has the video |
 | `rooms` | room | `name`, `avatar`, `pinAuth`, `createdAt` |
 | `room_queues` | room | `rev`, `applied` (ids of the last 200 commands), `items: [{ queueId, videoId }]`, `isPaused`, `isRepeat`, `volume`, `isMuted` |
 | `room_players` | room | `playerId`, `expiresAt`, `progress: { queueId, position, playing }`, `progressAt` |
-| `library` | room and video | `roomId`, `videoId`, `title`, `searchText`, `addedAt`, `isFavorite`, `lastPlayedAt` |
+| `library` | room and video | `_id` (`<room>:<video>`), `roomId`, `videoId`, `sortTitle`, `searchText`, `addedAt`, `isFavorite`, `lastPlayedAt` |
 | `playlists` | playlist | `roomId`, `name`, `videoIds`, `updatedAt` |
 | `sessions` | sign-in | hashed token, `kind` (room or admin), `roomId`, `secretId` (which PIN or password it was made with), `expiresAt` |
 | `attempts` | room, admin or address | `fails`, `lockedUntil`, `expiresAt` |
-| `search_cache` | search | normalized words, `videoIds`, `expiresAt` |
+| `search_cache` | search and page | normalized words, `videoIds`, `next` (YouTube's name for the next page), `expiresAt` |
 | `youtube_usage` | Pacific day | `searches`, `searchesByRoom`, `units` |
 | `settings` | setting | the admin password hash |
 
 Favorites and recently played are fields of the library entry, not separate lists. That works because everything queued is also in the library (Q3).
 
-`title` is copied into `library` for sorting and searching. The refresh job updates both.
+`sortTitle` and `searchText` are made from the title and channel, without capitals and accents. Numbers in `sortTitle` are padded, so "Part 2" comes before "Part 10". The refresh job updates both.
 
 ### Indexes
 
 | Collection | Index | For |
 | --- | --- | --- |
-| `library` | `roomId + videoId`, unique | One entry per video |
-| `library` | `roomId + title + _id`, ignoring case, numbers in order | Title order |
+| `library` | `roomId + sortTitle + _id` | Title order |
 | `library` | `roomId + addedAt + _id` | Newest first |
-| `library` | `roomId + lastPlayedAt` | Recently played |
+| `library` | `roomId + lastPlayedAt + _id` | Recently played |
+| `library` | `videoId` | Refresh job |
 | `playlists` | `roomId + updatedAt` | Listing |
 | `videos` | `fetchedAt` | Refresh job |
 | `sessions`, `attempts`, `search_cache` | `expiresAt`, expiring | Automatic cleanup |
 
-Library search checks each word against `searchText` within one room. With at most 20,000 entries this needs no search engine; phase 4 measures it.
+Library search checks each word against `searchText` within one room. With at most 20,000 entries this needs no search engine: a test requires an answer in under half a second.
 
 ### Refresh job
 
-At start-up, and hourly while awake, the server refreshes videos not updated for 25 days, 50 per call. Videos YouTube no longer returns are marked not playable and lose their stored details. On a sleeping free server the job waits for the next visit.
+At start-up, and hourly while awake, the server refreshes videos not updated for 25 days, 50 per call. Videos YouTube no longer returns are marked not playable and lose their stored details. Videos that no library or queue uses, such as old search results, are deleted instead. On a sleeping free server the job waits for the next visit.
 
 ## Live messages
 
@@ -66,7 +66,7 @@ Sent as `room:command`, each with its own `id`. A command whose id is among the 
 
 A command about an item that is gone succeeds and changes nothing. Play now, Next, and adding to an empty queue also end a pause.
 
-The server accepts only video IDs it already has in `videos`; search and links put them there. Until phase 4 there is no `videos` collection, and it accepts the fixed list `TEST_VIDEOS`.
+The server accepts only video IDs it already has in `videos`; search and links put them there. `queue.add` also saves them to the library.
 
 A change that could not be sent for 30 seconds is given up, with a message, rather than surprising the room later. What the playing device reports is always sent, because it already happened.
 
@@ -76,8 +76,9 @@ A video that ended, or could not be played, is reported by the player as `queue.
 | --- | --- |
 | `player:update` | `playerId`, `takeover`, `hidden`, `progress`. Asks for the lease or keeps it, every 20 seconds and whenever the progress changes unexpectedly. Answered with the player's state, or that another device has the lease |
 | `player:release` | `playerId` |
+| `player:failed` | `playerId`, `videoId`. YouTube refuses to play it here. Marks it not playable until the next refresh; believed only from the playing device |
 
-Phase 4 adds what the library needs: that a video started (recently played), and that one cannot be played.
+When the progress shows that a queue item started, its library entry gets a new `lastPlayedAt`.
 
 ### Events
 
@@ -88,7 +89,7 @@ Phase 4 adds what the library needs: that a video started (recently played), and
 | `room:devices` | count. Tabs sharing a sign-in count as one |
 | `room:updated` | the room's new name or avatar |
 | `room:closed` | PIN changed, or room deleted |
-| `data:changed` | `library` or `playlists`: load it again |
+| `data:changed` | `library`, or `played` when only the recently played ones changed: load it again |
 
 ## HTTP
 
@@ -104,10 +105,13 @@ All under `/api`. Lists come in pages with a `cursor`.
 | `POST /admin/session`, `GET`, `DELETE` | anyone | Admin sign-in, status, sign-out |
 | `PUT /admin/password` | admin | Change it |
 | `POST /rooms`, `PATCH /rooms/:id`, `DELETE` | admin | Manage rooms |
+| `GET /find/left` | room | Searches left today |
 | `GET /find/search?q=&page=` | room | Search YouTube, through the cache. Also returns searches left |
-| `POST /find/link` | room | Read a video, playlist or channel link, 50 videos at a time |
+| `POST /find/link` | room | What a link leads to: a video, or the id of a list |
+| `GET /find/list?id=&page=` | room | A playlist's or channel's videos, 50 at a time |
 | `GET /library?view=&sort=&q=&cursor=` | room | Browse and search the library |
-| `GET /library/ids?view=&sort=&q=` | room | IDs of everything shown, for "Queue all" and "Select all" |
+| `GET /library/playable?view=&sort=&q=` | room | Up to 1,000 videos of what is shown, for "Queue all" |
+| `GET /library/ids?view=&sort=&q=` | room | IDs of everything shown, for "Select all" |
 | `POST /library` | room | Save videos |
 | `PATCH /library/:videoId` | room | Set favorite |
 | `POST /library/delete` | room | Delete videos, also from playlists |

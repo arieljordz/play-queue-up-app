@@ -17,6 +17,8 @@ export default tseslint.config(
     // The web app and the server only meet through @pqu/shared.
     files: ["apps/**", "packages/**"],
     rules: {
+      // Lets { id: _, ...rest } leave something out.
+      "@typescript-eslint/no-unused-vars": ["error", { ignoreRestSiblings: true }],
       "no-restricted-imports": [
         "error",
         { patterns: ["@pqu/web*", "@pqu/server*", "**/apps/web/**", "**/apps/server/**"] },

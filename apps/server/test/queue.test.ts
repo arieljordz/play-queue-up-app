@@ -2,7 +2,6 @@ import {
   applyAction,
   createRandom,
   EMPTY_QUEUE,
-  TEST_VIDEOS,
   type CommandReply,
   type Queue,
   type QueueAction,
@@ -12,6 +11,7 @@ import {
 } from "@pqu/shared";
 import { randomBytes } from "node:crypto";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { TEST_VIDEOS } from "../../../packages/shared/test/videos.js";
 import { randomAction } from "../../../packages/shared/test/randomAction.js";
 import { startServer } from "../src/server.js";
 import { outcome, startTestServer, type Browser, type Client } from "./helpers.js";
@@ -131,12 +131,10 @@ describe("the shared queue", () => {
     const other = await startServer(server.config);
     const a = await enter();
     const run = (action: QueueAction) => a.send(action);
-    const { createQueues } = await import("../src/services/queues.js");
-    const second = createQueues(other.db);
     await Promise.all(
       [...Array(5)].flatMap(() => [
         run(add()).catch(() => null),
-        second.run(room.id, { ...add(), id: newId() }, () => {}),
+        other.queues.run(room.id, { ...add(), id: newId() }, () => {}),
       ]),
     );
     const doc = await saved();

@@ -6,6 +6,7 @@ const LIMIT = MAX_QUEUE.toLocaleString("en");
 
 /** Puts videos at the end of the queue, and says what happened. */
 export function addVideos(videos: Video[]) {
+  if (videos.length === 0) return showToast("None of these can be played here.");
   const free = MAX_QUEUE - useRoom.getState().sync.shown.items.length;
   const fitting = videos.slice(0, free);
   if (fitting.length === 0) return showToast(`The queue is full. It holds up to ${LIMIT} videos.`);

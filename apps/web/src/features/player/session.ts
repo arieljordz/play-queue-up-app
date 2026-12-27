@@ -4,6 +4,7 @@ import { PLAYER_UPDATE_MS } from "@pqu/shared";
 import { newId } from "../../live/ids";
 import {
   releasePlayer,
+  reportUnplayable,
   run,
   showToast,
   updatePlayer,
@@ -145,10 +146,10 @@ export function startPlayer(
       {
         // Removing, not skipping: also right when someone played another video meanwhile.
         onEnded: (queueId) => run({ type: "queue.remove", queueId }, { happened: true }),
-        onFailed: (queueId) => {
-          const { sync, videos } = useRoom.getState();
-          const item = sync.shown.items.find((i) => i.queueId === queueId);
-          const title = (item && videos[item.videoId]?.title) ?? "a video";
+        onFailed: (queueId, { id, isFinal }) => {
+          const title = useRoom.getState().videos[id]?.title || "a video";
+          // Not when it may have been the network.
+          if (isFinal) reportUnplayable(playerId, id);
           run({ type: "queue.remove", queueId }, { happened: true });
           showToast(`Skipped ${title}. It cannot be played here.`);
         },
