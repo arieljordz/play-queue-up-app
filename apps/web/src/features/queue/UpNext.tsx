@@ -6,6 +6,7 @@ import { run, useRoom } from "../../live/roomStore";
 import Button from "../../ui/Button";
 import Chip from "../../ui/Chip";
 import Dialog from "../../ui/Dialog";
+import DialogAction from "../../ui/DialogAction";
 import Empty from "../../ui/Empty";
 import IconButton from "../../ui/IconButton";
 import RowMenu, { MoveAndRemove } from "../../ui/RowMenu";
@@ -125,16 +126,18 @@ export default function UpNext({ narrow = false }: { narrow?: boolean }) {
       {clearing && (
         <Dialog title="Clear the queue?" onClose={() => setClearing(false)}>
           <p>This also stops the playing video.</p>
-          <Button
-            look="danger"
-            icon={Trash2}
-            onClick={() => {
-              setClearing(false);
-              run({ type: "queue.clear" }, { done: "Queue cleared" });
-            }}
-          >
-            Clear
-          </Button>
+          <DialogAction>
+            <Button
+              look="danger"
+              icon={Trash2}
+              onClick={() => {
+                setClearing(false);
+                run({ type: "queue.clear" }, { done: "Queue cleared" });
+              }}
+            >
+              Clear
+            </Button>
+          </DialogAction>
         </Dialog>
       )}
     </section>

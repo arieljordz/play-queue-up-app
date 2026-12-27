@@ -2,6 +2,7 @@ import { MAX_PLAYLIST_NAME } from "@pqu/shared";
 import { type LucideIcon } from "lucide-react";
 import { useState, type FormEvent } from "react";
 import Button from "../../ui/Button";
+import DialogAction from "../../ui/DialogAction";
 import Field from "../../ui/Field";
 import Message from "../../ui/Message";
 
@@ -31,9 +32,11 @@ export default function NameForm({ name: start = "", action, icon, busy, error, 
         onChange={(event) => setName(event.target.value)}
       />
       {error && <Message>{error.message}</Message>}
-      <Button type="submit" icon={icon} disabled={busy || !name.trim()}>
-        {action}
-      </Button>
+      <DialogAction>
+        <Button type="submit" icon={icon} disabled={busy || !name.trim()}>
+          {action}
+        </Button>
+      </DialogAction>
     </form>
   );
 }

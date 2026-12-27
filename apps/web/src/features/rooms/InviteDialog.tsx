@@ -4,6 +4,7 @@ import { QRCodeSVG } from "qrcode.react";
 import { useState } from "react";
 import Button from "../../ui/Button";
 import Dialog from "../../ui/Dialog";
+import DialogAction from "../../ui/DialogAction";
 
 /** A QR code and link that open the room's PIN screen. They do not contain the PIN. */
 export default function InviteDialog({ room, onClose }: { room: Room; onClose: () => void }) {
@@ -28,12 +29,12 @@ export default function InviteDialog({ room, onClose }: { room: Room; onClose: (
         className="mx-auto h-auto w-full max-w-64 rounded-lg"
       />
       <p className="break-all select-all">{link}</p>
-      <div className="flex items-center gap-3">
+      <DialogAction>
+        <span role="status">{copied}</span>
         <Button icon={copied === "Copied" ? Check : Copy} onClick={copy}>
           Copy link
         </Button>
-        <span role="status">{copied}</span>
-      </div>
+      </DialogAction>
     </Dialog>
   );
 }

@@ -12,6 +12,7 @@ import { useState, type FormEvent } from "react";
 import { api, queryClient } from "../../app/api";
 import { roomsQuery } from "../../app/queries";
 import Button from "../../ui/Button";
+import DialogAction from "../../ui/DialogAction";
 import Field from "../../ui/Field";
 import Message from "../../ui/Message";
 import PinField from "../../ui/PinField";
@@ -96,9 +97,11 @@ export default function RoomForm({
         onValue={setPin}
       />
       {save.error && <Message>{save.error.message}</Message>}
-      <Button type="submit" icon={room ? Check : Plus} className="w-full" disabled={save.isPending}>
-        {save.isPending ? "Saving…" : room ? "Save" : "Create room"}
-      </Button>
+      <DialogAction>
+        <Button type="submit" icon={room ? Check : Plus} disabled={save.isPending}>
+          {save.isPending ? "Saving…" : room ? "Save" : "Create room"}
+        </Button>
+      </DialogAction>
     </form>
   );
 }

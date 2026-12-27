@@ -101,7 +101,7 @@ One box does everything. How it works is in [architecture](02-architecture.md#fi
 - **T5** The colors of the old app, as shared names in `apps/web/src/index.css`. Red marks what is active, playing or focused. Solid red buttons are only for confirming something destructive.
 - **T6** On phones, Find and Playlists show the playing video above the tabs, with pause and next.
 - **T7** On wide screens the library and the queue scroll by themselves, each with its own scroll bar. The tabs, the search box and the filters stay in view. The room uses the full width.
-- **T8** Every button with words also has an icon, and the same action always has the same one. Popups close with an ✕.
+- **T8** Every button with words also has an icon, and the same action always has the same one. Popups close with an ✕, and their main button is at the bottom right. The ⋮ menus are lists of choices, as wide as the popup.
 
 ## Left out on purpose
 

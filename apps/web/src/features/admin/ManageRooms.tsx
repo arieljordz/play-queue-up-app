@@ -6,6 +6,7 @@ import { api, queryClient } from "../../app/api";
 import { roomsQuery } from "../../app/queries";
 import Button from "../../ui/Button";
 import Dialog from "../../ui/Dialog";
+import DialogAction from "../../ui/DialogAction";
 import Empty from "../../ui/Empty";
 import LoadProblem from "../../ui/LoadProblem";
 import Message from "../../ui/Message";
@@ -135,15 +136,16 @@ function DeleteRoom({ room, onDone }: { room: RoomWithDevices; onDone: () => voi
         <p className="font-medium">{devicesText(room.devices)} connected right now.</p>
       )}
       {remove.error && <Message>{remove.error.message}</Message>}
-      <Button
-        look="danger"
-        icon={Trash2}
-        className="w-full"
-        onClick={() => remove.mutate()}
-        disabled={remove.isPending}
-      >
-        Delete room
-      </Button>
+      <DialogAction>
+        <Button
+          look="danger"
+          icon={Trash2}
+          onClick={() => remove.mutate()}
+          disabled={remove.isPending}
+        >
+          Delete room
+        </Button>
+      </DialogAction>
     </div>
   );
 }

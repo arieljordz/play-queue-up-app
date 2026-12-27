@@ -7,9 +7,12 @@ export default function LoadProblem({ error, retry }: { error: Error; retry: () 
   return (
     <div className="space-y-3">
       <Message>{error.message}</Message>
-      <Button icon={RotateCw} onClick={() => void retry()}>
-        Try again
-      </Button>
+      {/* On the right in a popup, as every button there. */}
+      <div className="flex in-[[role=dialog]]:justify-end">
+        <Button icon={RotateCw} onClick={() => void retry()}>
+          Try again
+        </Button>
+      </div>
     </div>
   );
 }

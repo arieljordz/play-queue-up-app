@@ -5,6 +5,7 @@ import { useRef, useState, type FormEvent, type ReactNode } from "react";
 import { ApiError, api, queryClient } from "../../app/api";
 import { adminQuery } from "../../app/queries";
 import Button from "../../ui/Button";
+import DialogAction from "../../ui/DialogAction";
 import Message from "../../ui/Message";
 import PasswordField from "../../ui/PasswordField";
 
@@ -164,9 +165,11 @@ function SecretForm({ icon, action, onSubmit, isPending, error, children }: Secr
           <Problem error={error} />
         </Message>
       )}
-      <Button type="submit" icon={icon} className="w-full" disabled={isPending}>
-        {isPending ? "Checking…" : action}
-      </Button>
+      <DialogAction>
+        <Button type="submit" icon={icon} disabled={isPending}>
+          {isPending ? "Checking…" : action}
+        </Button>
+      </DialogAction>
     </form>
   );
 }

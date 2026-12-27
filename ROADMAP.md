@@ -157,6 +157,7 @@ Same layout and behavior, better looking.
 - [x] A new enter screen: the room, a name, and one box per PIN digit (R2, R7)
 - [x] Admin sign-in as a popup, and room cards on the admin page (A4)
 - [x] An icon on every button, and an ✕ to close popups (T8)
+- [x] The main button of every popup at the bottom right (T8)
 - [x] The queue as two cards that fit any width, with the total time
 - [x] The old app's volume control: a speaker that opens a slider beside it (Q9)
 - [x] Find with its search box always at hand, fewer rows above the videos, and a scroll bar (T7, L8)

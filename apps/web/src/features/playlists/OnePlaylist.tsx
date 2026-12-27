@@ -8,6 +8,7 @@ import { playlistQuery } from "../../app/queries";
 import { showToast, useRoom } from "../../live/roomStore";
 import Button from "../../ui/Button";
 import Dialog from "../../ui/Dialog";
+import DialogAction from "../../ui/DialogAction";
 import Empty from "../../ui/Empty";
 import IconButton from "../../ui/IconButton";
 import LoadProblem from "../../ui/LoadProblem";
@@ -156,14 +157,16 @@ function Opened({ playlist: { id, name, videos } }: { playlist: Playlist }) {
       {open === "delete" && (
         <Dialog title="Delete this playlist?" onClose={() => setOpen(null)}>
           <p>Its videos stay in the library. This cannot be undone.</p>
-          <Button
-            look="danger"
-            icon={Trash2}
-            disabled={remove.isPending}
-            onClick={() => remove.mutate()}
-          >
-            Delete
-          </Button>
+          <DialogAction>
+            <Button
+              look="danger"
+              icon={Trash2}
+              disabled={remove.isPending}
+              onClick={() => remove.mutate()}
+            >
+              Delete
+            </Button>
+          </DialogAction>
         </Dialog>
       )}
     </div>

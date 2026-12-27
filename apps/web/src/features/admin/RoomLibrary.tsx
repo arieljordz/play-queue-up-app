@@ -7,6 +7,7 @@ import { api, queryClient } from "../../app/api";
 import { adminLibraryPath, adminLibraryQuery, query } from "../../app/queries";
 import Button from "../../ui/Button";
 import Dialog from "../../ui/Dialog";
+import DialogAction from "../../ui/DialogAction";
 import Empty from "../../ui/Empty";
 import IconButton from "../../ui/IconButton";
 import LoadProblem from "../../ui/LoadProblem";
@@ -198,15 +199,16 @@ export default function RoomLibrary({ room, others }: Props) {
             This cannot be undone.
           </p>
           {remove.error && <Message>{remove.error.message}</Message>}
-          <Button
-            look="danger"
-            icon={Trash2}
-            className="w-full"
-            disabled={remove.isPending}
-            onClick={() => remove.mutate(asking === "clear")}
-          >
-            {remove.isPending ? "Deleting…" : asking === "clear" ? "Clear library" : "Delete"}
-          </Button>
+          <DialogAction>
+            <Button
+              look="danger"
+              icon={Trash2}
+              disabled={remove.isPending}
+              onClick={() => remove.mutate(asking === "clear")}
+            >
+              {remove.isPending ? "Deleting…" : asking === "clear" ? "Clear library" : "Delete"}
+            </Button>
+          </DialogAction>
         </Dialog>
       )}
       {asking === "copy" && (

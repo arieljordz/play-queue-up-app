@@ -6,6 +6,7 @@ import { api, queryClient } from "../../app/api";
 import { adminLibraryPath } from "../../app/queries";
 import Button from "../../ui/Button";
 import Dialog from "../../ui/Dialog";
+import DialogAction from "../../ui/DialogAction";
 import Message from "../../ui/Message";
 import RoomLabel from "../rooms/RoomLabel";
 
@@ -54,9 +55,11 @@ export default function CopyVideos({ from, to, videoIds, title, onClose }: Props
             );
           })}
         </ul>
-        <Button icon={Check} className="w-full" onClick={onClose}>
-          Done
-        </Button>
+        <DialogAction>
+          <Button icon={Check} onClick={onClose}>
+            Done
+          </Button>
+        </DialogAction>
       </Dialog>
     );
   }
@@ -90,14 +93,15 @@ export default function CopyVideos({ from, to, videoIds, title, onClose }: Props
             ))}
           </fieldset>
           {copy.error && <Message>{copy.error.message}</Message>}
-          <Button
-            icon={Copy}
-            className="w-full"
-            disabled={ticked.length === 0 || copy.isPending}
-            onClick={() => copy.mutate()}
-          >
-            {copy.isPending ? "Copying…" : "Copy"}
-          </Button>
+          <DialogAction>
+            <Button
+              icon={Copy}
+              disabled={ticked.length === 0 || copy.isPending}
+              onClick={() => copy.mutate()}
+            >
+              {copy.isPending ? "Copying…" : "Copy"}
+            </Button>
+          </DialogAction>
         </>
       )}
     </Dialog>

@@ -17,6 +17,7 @@ import { showToast, useRoom } from "../../live/roomStore";
 import Button from "../../ui/Button";
 import Chip from "../../ui/Chip";
 import Dialog from "../../ui/Dialog";
+import DialogAction from "../../ui/DialogAction";
 import Empty from "../../ui/Empty";
 import LoadProblem from "../../ui/LoadProblem";
 import AddToPlaylist from "../playlists/AddToPlaylist";
@@ -187,15 +188,17 @@ export default function LibraryList({ q }: { q: string }) {
             This adds {total > 1000 ? "the first 1,000 of " : ""}
             {total.toLocaleString("en")} videos to the queue.
           </p>
-          <Button
-            icon={ListPlus}
-            onClick={() => {
-              setAsking(null);
-              queueAll.mutate();
-            }}
-          >
-            Queue all
-          </Button>
+          <DialogAction>
+            <Button
+              icon={ListPlus}
+              onClick={() => {
+                setAsking(null);
+                queueAll.mutate();
+              }}
+            >
+              Queue all
+            </Button>
+          </DialogAction>
         </Dialog>
       )}
       {asking === "playlist" && (
