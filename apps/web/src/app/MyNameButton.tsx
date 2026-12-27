@@ -1,5 +1,5 @@
 import { MAX_PERSON_NAME } from "@pqu/shared";
-import { UserRound } from "lucide-react";
+import { Check, UserRound } from "lucide-react";
 import { useState, type FormEvent } from "react";
 import Button from "../ui/Button";
 import Dialog from "../ui/Dialog";
@@ -45,7 +45,9 @@ function NameForm({ start, onDone }: { start: string; onDone: () => void }) {
         value={name}
         onChange={(event) => setName(event.target.value)}
       />
-      <Button type="submit">Save</Button>
+      <Button type="submit" icon={Check}>
+        Save
+      </Button>
     </form>
   );
 }

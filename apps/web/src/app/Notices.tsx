@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from "react";
+import { RotateCw } from "lucide-react";
 import Button from "../ui/Button";
 import Message from "../ui/Message";
 import { useServerState } from "./serverState";
@@ -32,7 +33,7 @@ export default function Notices() {
       {waiting && (
         <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-line bg-surface p-3">
           <p role="status">A new version is ready.</p>
-          <Button look="plain" onClick={() => waiting.postMessage("update")}>
+          <Button look="plain" icon={RotateCw} onClick={() => waiting.postMessage("update")}>
             Reload
           </Button>
         </div>

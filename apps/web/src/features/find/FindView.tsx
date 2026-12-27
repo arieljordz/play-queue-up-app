@@ -1,6 +1,6 @@
 import { parseLink, withWord } from "@pqu/shared";
 import { useQuery } from "@tanstack/react-query";
-import { Captions, MicVocal } from "lucide-react";
+import { Captions, MicVocal, Search } from "lucide-react";
 import { useDeferredValue, type FormEvent } from "react";
 import { searchesLeftQuery } from "../../app/queries";
 import Button from "../../ui/Button";
@@ -43,8 +43,15 @@ export default function FindView() {
           onChange={(event) => setFind({ text: event.target.value, search: null })}
           className="min-h-11 min-w-0 flex-1 rounded-lg border border-muted bg-transparent px-3 text-base"
         />
-        <Button type="submit" disabled={!text.trim() || link !== null}>
-          <span className="max-sm:sr-only">Search </span>YouTube
+        <Button
+          type="submit"
+          icon={Search}
+          className="max-[22rem]:[&>svg]:hidden"
+          disabled={!text.trim() || link !== null}
+        >
+          <span>
+            <span className="max-sm:sr-only">Search </span>YouTube
+          </span>
         </Button>
       </form>
       {!link && text.trim() && (

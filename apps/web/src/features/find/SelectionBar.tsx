@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { Check, CheckCheck } from "lucide-react";
 import Button from "../../ui/Button";
 import type { Selection } from "./useSelection";
 
@@ -12,11 +13,11 @@ export default function SelectionBar({ selection, onAll, children }: Props) {
       <span role="status" className="mr-auto min-w-28 font-medium">
         {count.toLocaleString("en")} selected
       </span>
-      <Button look="plain" onClick={onAll}>
+      <Button look="plain" icon={CheckCheck} onClick={onAll}>
         All
       </Button>
       {children}
-      <Button look="plain" onClick={selection.stop}>
+      <Button look="plain" icon={Check} onClick={selection.stop}>
         Done
       </Button>
     </div>

@@ -1,4 +1,5 @@
 import type { Room } from "@pqu/shared";
+import { Check, Copy } from "lucide-react";
 import { QRCodeSVG } from "qrcode.react";
 import { useState } from "react";
 import Button from "../../ui/Button";
@@ -28,7 +29,9 @@ export default function InviteDialog({ room, onClose }: { room: Room; onClose: (
       />
       <p className="break-all select-all">{link}</p>
       <div className="flex items-center gap-3">
-        <Button onClick={copy}>Copy link</Button>
+        <Button icon={copied === "Copied" ? Check : Copy} onClick={copy}>
+          Copy link
+        </Button>
         <span role="status">{copied}</span>
       </div>
     </Dialog>

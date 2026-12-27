@@ -6,6 +6,7 @@ import {
   type Room,
   type UpdateRoomInput,
 } from "@pqu/shared";
+import { Check, Plus } from "lucide-react";
 import { useMutation } from "@tanstack/react-query";
 import { useState, type FormEvent } from "react";
 import { api, queryClient } from "../../app/api";
@@ -95,7 +96,7 @@ export default function RoomForm({
         onValue={setPin}
       />
       {save.error && <Message>{save.error.message}</Message>}
-      <Button type="submit" className="w-full" disabled={save.isPending}>
+      <Button type="submit" icon={room ? Check : Plus} className="w-full" disabled={save.isPending}>
         {save.isPending ? "Saving…" : room ? "Save" : "Create room"}
       </Button>
     </form>

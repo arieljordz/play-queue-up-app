@@ -138,20 +138,19 @@ function Header({ room }: { room: Room }) {
         <div className="flex shrink-0 gap-2">
           <Button
             look="plain"
-            className="flex items-center gap-2"
+            icon={QrCode}
+            className="max-[22rem]:[&>svg]:hidden"
             onClick={() => setInviting(true)}
           >
-            <QrCode aria-hidden className="size-5 max-[22rem]:hidden" />
             Invite
           </Button>
           <Button
             look="plain"
-            className="flex items-center gap-2 max-sm:px-3"
+            icon={LogOut}
             title="Leave the room"
             onClick={() => leave.mutate()}
             disabled={leave.isPending}
           >
-            <LogOut aria-hidden className="size-5" />
             <span className="max-sm:sr-only">Leave</span>
           </Button>
         </div>

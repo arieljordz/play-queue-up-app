@@ -1,4 +1,5 @@
 import type { ComponentProps } from "react";
+import { type LucideIcon } from "lucide-react";
 
 const LOOKS = {
   main: "bg-primary text-primary-ink hover:bg-primary-hover",
@@ -9,14 +10,24 @@ const LOOKS = {
   danger: "bg-accent text-white hover:bg-accent-hover",
 };
 
-type Props = ComponentProps<"button"> & { look?: keyof typeof LOOKS };
+type Props = ComponentProps<"button"> & { icon: LucideIcon; look?: keyof typeof LOOKS };
 
-export default function Button({ look = "main", className = "", ...props }: Props) {
+/** Every button with words has an icon too (T8). The icon is not read out. */
+export default function Button({
+  icon: Icon,
+  look = "main",
+  className = "",
+  children,
+  ...props
+}: Props) {
   return (
     <button
       type="button"
-      className={`min-h-11 rounded-lg px-4 font-medium disabled:opacity-50 ${LOOKS[look]} ${className}`}
+      className={`inline-flex min-h-11 items-center justify-center gap-2 rounded-lg px-4 max-sm:gap-1.5 max-sm:px-3 font-medium disabled:opacity-50 ${LOOKS[look]} ${className}`}
       {...props}
-    />
+    >
+      <Icon aria-hidden className="size-5 shrink-0 max-sm:size-4" />
+      {children}
+    </button>
   );
 }

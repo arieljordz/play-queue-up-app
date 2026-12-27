@@ -1,4 +1,5 @@
 import { useInfiniteQuery } from "@tanstack/react-query";
+import { ArrowLeft, ChevronDown } from "lucide-react";
 import { searchQuery } from "../../app/queries";
 import Button from "../../ui/Button";
 import LoadProblem from "../../ui/LoadProblem";
@@ -19,8 +20,9 @@ export default function SearchResults({ q }: { q: string }) {
       <button
         type="button"
         onClick={() => setFind({ search: null })}
-        className="min-h-11 underline"
+        className="inline-flex min-h-11 items-center gap-2 underline"
       >
+        <ArrowLeft aria-hidden className="size-5" />
         Back to the library
       </button>
       {data ? (
@@ -33,7 +35,12 @@ export default function SearchResults({ q }: { q: string }) {
       )}
       {error && <LoadProblem error={error} retry={data ? fetchNextPage : refetch} />}
       {hasNextPage && !error && (
-        <Button look="plain" disabled={isFetchingNextPage} onClick={() => void fetchNextPage()}>
+        <Button
+          look="plain"
+          icon={ChevronDown}
+          disabled={isFetchingNextPage}
+          onClick={() => void fetchNextPage()}
+        >
           {isFetchingNextPage ? "Searching…" : "More results"}
         </Button>
       )}

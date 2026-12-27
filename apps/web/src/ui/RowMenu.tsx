@@ -5,9 +5,8 @@ import {
   ArrowUpToLine,
   EllipsisVertical,
   Trash2,
-  type LucideIcon,
 } from "lucide-react";
-import { useEffect, useRef, useState, type ComponentProps, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import Button from "./Button";
 import Dialog from "./Dialog";
 import IconButton from "./IconButton";
@@ -88,20 +87,30 @@ export function MoveAndRemove(props: Props) {
         {(place + 1).toLocaleString("en")} of {keys.length.toLocaleString("en")}
       </p>
       <div className="grid grid-cols-2 gap-2">
-        <Choice icon={ArrowUp} disabled={isFirst} onClick={() => moveTo(place - 1)}>
+        <Button look="plain" icon={ArrowUp} disabled={isFirst} onClick={() => moveTo(place - 1)}>
           Up
-        </Choice>
-        <Choice icon={ArrowDown} disabled={isLast} onClick={() => moveTo(place + 1)}>
+        </Button>
+        <Button look="plain" icon={ArrowDown} disabled={isLast} onClick={() => moveTo(place + 1)}>
           Down
-        </Choice>
-        <Choice icon={ArrowUpToLine} disabled={isFirst} onClick={andClose(() => moveTo(0))}>
+        </Button>
+        <Button
+          look="plain"
+          icon={ArrowUpToLine}
+          disabled={isFirst}
+          onClick={andClose(() => moveTo(0))}
+        >
           {firstLabel}
-        </Choice>
-        <Choice icon={ArrowDownToLine} disabled={isLast} onClick={andClose(() => moveTo(last))}>
+        </Button>
+        <Button
+          look="plain"
+          icon={ArrowDownToLine}
+          disabled={isLast}
+          onClick={andClose(() => moveTo(last))}
+        >
           To the end
-        </Choice>
+        </Button>
       </div>
-      <Choice
+      <Button
         icon={Trash2}
         look="delete"
         className="w-full"
@@ -109,25 +118,7 @@ export function MoveAndRemove(props: Props) {
         onClick={andClose(onRemove)}
       >
         Remove
-      </Choice>
+      </Button>
     </div>
-  );
-}
-
-function Choice({
-  icon: Icon,
-  className = "",
-  children,
-  ...props
-}: ComponentProps<typeof Button> & { icon: LucideIcon }) {
-  return (
-    <Button
-      look="plain"
-      className={`flex items-center justify-center gap-2 ${className}`}
-      {...props}
-    >
-      <Icon aria-hidden className="size-5 shrink-0" />
-      {children}
-    </Button>
   );
 }

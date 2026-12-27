@@ -1,4 +1,5 @@
 import type { Video } from "@pqu/shared";
+import { Library, ListChecks, ListMusic, ListPlus } from "lucide-react";
 import { useState, type ReactNode } from "react";
 import { useRoom } from "../../live/roomStore";
 import Button from "../../ui/Button";
@@ -37,7 +38,7 @@ export default function FoundVideos({ videos, title, playlistName }: Props) {
       <div className="flex min-h-11 items-center justify-between gap-3">
         <h2 className="mr-auto min-w-0 truncate font-semibold">{title}</h2>
         {!selection.ids && videos.length > 0 && (
-          <Button look="plain" onClick={() => selection.set([])}>
+          <Button look="plain" icon={ListChecks} onClick={() => selection.set([])}>
             Select
           </Button>
         )}
@@ -48,13 +49,24 @@ export default function FoundVideos({ videos, title, playlistName }: Props) {
           selection={selection}
           onAll={() => selection.set(videos.map((video) => video.id))}
         >
-          <Button look="plain" disabled={chosen.length === 0 || saving} onClick={save}>
+          <Button
+            look="plain"
+            icon={Library}
+            disabled={chosen.length === 0 || saving}
+            onClick={save}
+          >
             Save to library
           </Button>
-          <Button look="plain" disabled={chosen.length === 0} onClick={() => setPicking(true)}>
+          <Button
+            look="plain"
+            icon={ListMusic}
+            disabled={chosen.length === 0}
+            onClick={() => setPicking(true)}
+          >
             Add to playlist
           </Button>
           <Button
+            icon={ListPlus}
             disabled={!ready || chosen.length === 0}
             onClick={() => {
               addVideos(chosen);

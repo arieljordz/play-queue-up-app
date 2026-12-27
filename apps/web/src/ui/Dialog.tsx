@@ -1,6 +1,7 @@
 import * as Radix from "@radix-ui/react-dialog";
+import { X } from "lucide-react";
 import { useState, type ReactNode } from "react";
-import Button from "./Button";
+import IconButton from "./IconButton";
 
 type Props = { title: string; onClose: () => void; children: ReactNode };
 
@@ -27,7 +28,7 @@ export default function Dialog({ title, onClose, children }: Props) {
               {title}
             </Radix.Title>
             <Radix.Close asChild>
-              <Button look="plain">Close</Button>
+              <IconButton icon={X} label="Close" className="-mr-2" />
             </Radix.Close>
           </div>
           {children}

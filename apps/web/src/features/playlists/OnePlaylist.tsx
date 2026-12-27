@@ -1,6 +1,6 @@
 import type { ChangePlaylistInput, Playlist, Video } from "@pqu/shared";
 import { useMutation, useQuery } from "@tanstack/react-query";
-import { ListMusic, Pencil, Trash2 } from "lucide-react";
+import { ArrowLeft, Check, ListMusic, ListPlus, Pencil, Play, Trash2 } from "lucide-react";
 import { useState, type ReactNode } from "react";
 import { Link, useNavigate } from "react-router";
 import { api, queryClient } from "../../app/api";
@@ -24,7 +24,8 @@ export default function OnePlaylist({ id }: { id: string }) {
   const { data, error, refetch } = useQuery(playlistQuery(id));
   return (
     <div className="space-y-4">
-      <Link to="/room/playlists" className="inline-flex min-h-11 items-center underline">
+      <Link to="/room/playlists" className="inline-flex min-h-11 items-center gap-2 underline">
+        <ArrowLeft aria-hidden className="size-5" />
         All playlists
       </Link>
       {data ? (
@@ -100,11 +101,16 @@ function Opened({ playlist: { id, name, videos } }: { playlist: Playlist }) {
           />
         </div>
         <div className="flex flex-wrap gap-2">
-          <Button disabled={!ready || playable.length === 0} onClick={() => playVideos(playable)}>
+          <Button
+            icon={Play}
+            disabled={!ready || playable.length === 0}
+            onClick={() => playVideos(playable)}
+          >
             Play
           </Button>
           <Button
             look="plain"
+            icon={ListPlus}
             disabled={!ready || playable.length === 0}
             onClick={() => addVideos(playable)}
           >
@@ -140,6 +146,7 @@ function Opened({ playlist: { id, name, videos } }: { playlist: Playlist }) {
           <NameForm
             name={name}
             action="Rename"
+            icon={Check}
             busy={change.isPending}
             error={null}
             onName={(next) => change.mutate({ name: next.trim() })}
@@ -149,7 +156,12 @@ function Opened({ playlist: { id, name, videos } }: { playlist: Playlist }) {
       {open === "delete" && (
         <Dialog title="Delete this playlist?" onClose={() => setOpen(null)}>
           <p>Its videos stay in the library. This cannot be undone.</p>
-          <Button look="danger" disabled={remove.isPending} onClick={() => remove.mutate()}>
+          <Button
+            look="danger"
+            icon={Trash2}
+            disabled={remove.isPending}
+            onClick={() => remove.mutate()}
+          >
             Delete
           </Button>
         </Dialog>

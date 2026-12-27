@@ -1,6 +1,16 @@
 import type { LibraryFilter, Video } from "@pqu/shared";
 import { useInfiniteQuery, useMutation } from "@tanstack/react-query";
-import { History, Library, SearchX, Star } from "lucide-react";
+import {
+  History,
+  Library,
+  ListChecks,
+  ListMusic,
+  ListPlus,
+  Search,
+  SearchX,
+  Star,
+  Trash2,
+} from "lucide-react";
 import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { api } from "../../app/api";
 import { libraryQuery, query } from "../../app/queries";
@@ -20,9 +30,9 @@ import { useSelection } from "./useSelection";
 import VideoList from "./VideoList";
 
 const VIEWS = [
-  { view: "all", label: "All" },
-  { view: "favorites", label: "Favorites" },
-  { view: "recent", label: "Recently played" },
+  { view: "all", label: "All", icon: Library },
+  { view: "favorites", label: "Favorites", icon: Star },
+  { view: "recent", label: "Recently played", icon: History },
 ] as const;
 /** Queueing more than this asks first. */
 const MANY = 25;
@@ -40,6 +50,8 @@ export default function LibraryList({ q }: { q: string }) {
             aria-pressed={view === option.view}
             onClick={() => setFind({ view: option.view })}
           >
+            {/* On phones the three only fit on one row without. */}
+            <option.icon aria-hidden className="size-4 max-sm:hidden" />
             {option.label}
           </Chip>
         ))}
@@ -110,13 +122,24 @@ function Videos({ filter }: { filter: LibraryFilter }) {
     <div className="space-y-2">
       {selection.ids ? (
         <SelectionBar selection={selection} onAll={() => selectAll.mutate()}>
-          <Button look="delete" disabled={count === 0} onClick={() => setAsking("delete")}>
+          <Button
+            look="delete"
+            icon={Trash2}
+            disabled={count === 0}
+            onClick={() => setAsking("delete")}
+          >
             Delete
           </Button>
-          <Button look="plain" disabled={count === 0} onClick={() => setAsking("playlist")}>
+          <Button
+            look="plain"
+            icon={ListMusic}
+            disabled={count === 0}
+            onClick={() => setAsking("playlist")}
+          >
             Add to playlist
           </Button>
           <Button
+            icon={ListPlus}
             // Only what is loaded: for everything there is "Queue all".
             disabled={!ready || selection.of(videos).length === 0}
             onClick={() => {
@@ -134,11 +157,12 @@ function Videos({ filter }: { filter: LibraryFilter }) {
           </p>
           {total > 0 && (
             <>
-              <Button look="plain" onClick={() => selection.set([])}>
+              <Button look="plain" icon={ListChecks} onClick={() => selection.set([])}>
                 Select
               </Button>
               <Button
                 look="plain"
+                icon={ListPlus}
                 disabled={!ready || queueAll.isPending}
                 onClick={() => {
                   if (isPlaceholderData) return; // The count is still the previous list's.
@@ -163,7 +187,7 @@ function Videos({ filter }: { filter: LibraryFilter }) {
         <LoadMore key={videos.length} busy={isFetching} onMore={() => void fetchNextPage()} />
       )}
       {filter.q && (
-        <Button look="plain" onClick={() => setFind({ search: filter.q })}>
+        <Button look="plain" icon={Search} onClick={() => setFind({ search: filter.q })}>
           Search YouTube for “{filter.q}”
         </Button>
       )}
@@ -175,6 +199,7 @@ function Videos({ filter }: { filter: LibraryFilter }) {
             {total.toLocaleString("en")} videos to the queue.
           </p>
           <Button
+            icon={ListPlus}
             onClick={() => {
               setAsking(null);
               queueAll.mutate();
@@ -202,7 +227,12 @@ function Videos({ filter }: { filter: LibraryFilter }) {
         >
           <p>They leave this room&apos;s library and its playlists. This cannot be undone.</p>
           {remove.error && <p role="alert">{remove.error.message}</p>}
-          <Button look="danger" disabled={remove.isPending} onClick={() => remove.mutate()}>
+          <Button
+            look="danger"
+            icon={Trash2}
+            disabled={remove.isPending}
+            onClick={() => remove.mutate()}
+          >
             {remove.isPending ? "Deleting…" : "Delete"}
           </Button>
         </Dialog>

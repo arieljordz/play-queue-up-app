@@ -100,6 +100,7 @@ export default function UpNext() {
           <p>This also stops the playing video.</p>
           <Button
             look="danger"
+            icon={Trash2}
             onClick={() => {
               setClearing(false);
               run({ type: "queue.clear" }, { done: "Queue cleared" });

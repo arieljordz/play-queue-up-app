@@ -1,4 +1,5 @@
 import { MIN_PASSWORD, type AdminStatus } from "@pqu/shared";
+import { type LucideIcon, Check, KeyRound, LogIn } from "lucide-react";
 import { useMutation } from "@tanstack/react-query";
 import { useRef, useState, type FormEvent, type ReactNode } from "react";
 import { ApiError, api, queryClient } from "../../app/api";
@@ -22,7 +23,7 @@ export function SignInForm() {
     },
   });
   return (
-    <SecretForm action="Sign in" onSubmit={signIn.mutate} isPending={signIn.isPending}>
+    <SecretForm icon={LogIn} action="Sign in" onSubmit={signIn.mutate} isPending={signIn.isPending}>
       <PasswordField
         ref={field}
         label="Admin password"
@@ -48,7 +49,7 @@ export function SetupForm() {
     onSuccess: signedIn,
   });
   return (
-    <SecretForm action="Save" onSubmit={setup.mutate} {...setup}>
+    <SecretForm icon={Check} action="Save" onSubmit={setup.mutate} {...setup}>
       <PasswordField
         label="Setup code"
         hint="ADMIN_SETUP_CODE in the server's settings"
@@ -71,7 +72,7 @@ export function ChangePasswordForm({ onDone }: { onDone: () => void }) {
     onSuccess: onDone,
   });
   return (
-    <SecretForm action="Change password" onSubmit={change.mutate} {...change}>
+    <SecretForm icon={KeyRound} action="Change password" onSubmit={change.mutate} {...change}>
       <PasswordField
         label="Current password"
         autoFocus
@@ -101,6 +102,7 @@ function NewPasswordField(props: { value: string; onValue: (value: string) => vo
 }
 
 type SecretFormProps = {
+  icon: LucideIcon;
   action: string;
   onSubmit: () => void;
   isPending: boolean;
@@ -109,7 +111,7 @@ type SecretFormProps = {
   children: ReactNode;
 };
 
-function SecretForm({ action, onSubmit, isPending, error, children }: SecretFormProps) {
+function SecretForm({ icon, action, onSubmit, isPending, error, children }: SecretFormProps) {
   const submit = (event: FormEvent) => {
     event.preventDefault();
     onSubmit();
@@ -122,7 +124,7 @@ function SecretForm({ action, onSubmit, isPending, error, children }: SecretForm
           <Problem error={error} />
         </Message>
       )}
-      <Button type="submit" className="w-full" disabled={isPending}>
+      <Button type="submit" icon={icon} className="w-full" disabled={isPending}>
         {isPending ? "Checking…" : action}
       </Button>
     </form>

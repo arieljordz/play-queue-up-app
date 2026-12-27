@@ -1,7 +1,7 @@
 import { MAX_PERSON_NAME, PIN_LENGTH, type Room } from "@pqu/shared";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { useRef, useState, type FormEvent } from "react";
-import { ArrowLeft } from "lucide-react";
+import { ArrowLeft, LogIn } from "lucide-react";
 import { Link, Navigate, useLocation, useParams } from "react-router";
 import { ApiError, api, queryClient } from "../../app/api";
 import { setMyName, useMyName } from "../../app/myName";
@@ -115,7 +115,7 @@ function PinForm({ roomId }: { roomId: string }) {
           )
         }
       />
-      <Button type="submit" className="w-full" disabled={enter.isPending}>
+      <Button type="submit" icon={LogIn} className="w-full" disabled={enter.isPending}>
         {enter.isPending ? "Checking…" : "Enter"}
       </Button>
       <p className="text-center text-sm text-muted">

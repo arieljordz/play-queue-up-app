@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { MonitorPlay, RotateCw } from "lucide-react";
 import { useRoom } from "../../live/roomStore";
 import Button from "../../ui/Button";
 import Message from "../../ui/Message";
@@ -42,12 +43,16 @@ export default function Player({ takeover, className = "" }: Props) {
               ? "Another device took over."
               : "Another device is playing this room."}
           </p>
-          <Button onClick={start}>Play here instead</Button>
+          <Button icon={MonitorPlay} onClick={start}>
+            Play here instead
+          </Button>
         </div>
       ) : view.problem ? (
         <div className="space-y-2">
           <Message>{view.problem}</Message>
-          <Button onClick={start}>Try again</Button>
+          <Button icon={RotateCw} onClick={start}>
+            Try again
+          </Button>
         </div>
       ) : (
         <p role="status" className="truncate text-sm">

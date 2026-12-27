@@ -1,6 +1,6 @@
 import type { PlaylistResult } from "@pqu/shared";
 import { useMutation, useQuery } from "@tanstack/react-query";
-import { ListMusic } from "lucide-react";
+import { ListMusic, Plus } from "lucide-react";
 import { useState } from "react";
 import { Link, useNavigate, useParams } from "react-router";
 import { api } from "../../app/api";
@@ -36,7 +36,9 @@ function AllPlaylists() {
     <div className="space-y-4">
       <div className="flex items-center justify-between gap-3">
         <h2 className="font-semibold">Playlists</h2>
-        <Button onClick={() => setCreating(true)}>New playlist</Button>
+        <Button icon={Plus} onClick={() => setCreating(true)}>
+          New playlist
+        </Button>
       </div>
       {data.length === 0 && (
         <Empty icon={ListMusic} title="No playlists yet">
@@ -65,6 +67,7 @@ function AllPlaylists() {
         <Dialog title="New playlist" onClose={() => setCreating(false)}>
           <NameForm
             action="Create"
+            icon={Plus}
             busy={create.isPending}
             error={create.error}
             onName={(name) => create.mutate(name)}

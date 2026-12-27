@@ -1,4 +1,5 @@
 import { hasEveryWord, MAX_LIST, type FoundLink } from "@pqu/shared";
+import { ChevronsDown, ListMusic } from "lucide-react";
 import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { linkQuery, listQuery } from "../../app/queries";
@@ -25,6 +26,7 @@ export default function LinkResult({ text }: { text: string }) {
       {playlistId && (
         <Button
           look="plain"
+          icon={ListMusic}
           onClick={() => setFind({ text: `https://www.youtube.com/playlist?list=${playlistId}` })}
         >
           Show the whole playlist
@@ -98,6 +100,7 @@ function ListResult({ list }: { list: Exclude<FoundLink, { kind: "video" }> }) {
       {hasNextPage && !error && (
         <Button
           look="plain"
+          icon={ChevronsDown}
           disabled={loadingAll || isFetchingNextPage}
           onClick={() => void loadAll()}
         >

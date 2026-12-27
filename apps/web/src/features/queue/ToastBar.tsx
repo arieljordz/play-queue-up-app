@@ -1,4 +1,4 @@
-import { X } from "lucide-react";
+import { Undo2, X } from "lucide-react";
 import { closeToast, undoLast, useRoom } from "../../live/roomStore";
 import IconButton from "../../ui/IconButton";
 
@@ -19,8 +19,9 @@ export default function ToastBar() {
               type="button"
               disabled={!ready}
               onClick={undoLast}
-              className="min-h-11 rounded-lg px-3 font-semibold text-accent-ink underline"
+              className="flex min-h-11 items-center gap-2 rounded-lg px-3 font-semibold text-accent-ink underline"
             >
+              <Undo2 aria-hidden className="size-5" />
               Undo
             </button>
           )}

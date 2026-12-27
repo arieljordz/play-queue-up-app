@@ -1,4 +1,5 @@
 import { useRoom } from "../../live/roomStore";
+import { ExternalLink, MonitorPlay } from "lucide-react";
 import { useNow } from "../../ui/useNow";
 import Button from "../../ui/Button";
 
@@ -21,6 +22,7 @@ export default function PlayerChoice({ onPlayHere }: { onPlayHere: (takeover: bo
         {isTaken ? "Another device or tab is playing." : "No device is playing this room."}
       </p>
       <Button
+        icon={MonitorPlay}
         look={isTaken ? "plain" : "main"}
         disabled={!ready}
         onClick={() => onPlayHere(isTaken)}
@@ -31,8 +33,9 @@ export default function PlayerChoice({ onPlayHere }: { onPlayHere: (takeover: bo
         <a
           href="/player"
           target="pqu-player"
-          className="flex min-h-11 items-center rounded-lg border border-line bg-raised px-4 font-medium hover:bg-line"
+          className="flex min-h-11 items-center gap-2 rounded-lg border border-line bg-raised px-4 max-sm:gap-1.5 max-sm:px-3 font-medium hover:bg-line"
         >
+          <ExternalLink aria-hidden className="size-5 max-sm:size-4" />
           Open in its own tab
         </a>
       )}

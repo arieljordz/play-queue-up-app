@@ -52,28 +52,17 @@ export default function ManageRooms() {
         </div>
         <div className="flex flex-wrap gap-2">
           <Button
-            className="flex items-center gap-2"
+            icon={Plus}
             onClick={() => show({ dialog: "create" })}
             disabled={!rooms.data || full}
           >
-            <Plus aria-hidden className="size-5" />
             New room
           </Button>
-          <Button
-            look="plain"
-            className="flex items-center gap-2"
-            onClick={() => show({ dialog: "password" })}
-          >
-            <KeyRound aria-hidden className="size-5" />
+          <Button look="plain" icon={KeyRound} onClick={() => show({ dialog: "password" })}>
             Password
           </Button>
           {/* Leaving the page signs out. */}
-          <Button
-            look="plain"
-            className="flex items-center gap-2"
-            onClick={() => void navigate("/")}
-          >
-            <LogOut aria-hidden className="size-5" />
+          <Button look="plain" icon={LogOut} onClick={() => void navigate("/")}>
             Sign out
           </Button>
         </div>
@@ -89,20 +78,20 @@ export default function ManageRooms() {
               <span className="flex gap-2">
                 <Button
                   look="plain"
-                  className="flex flex-1 items-center justify-center gap-2"
+                  icon={Pencil}
+                  className="flex-1"
                   aria-label={`Edit ${room.name}`}
                   onClick={() => show({ dialog: "edit", room })}
                 >
-                  <Pencil aria-hidden className="size-4" />
                   Edit
                 </Button>
                 <Button
                   look="delete"
-                  className="flex flex-1 items-center justify-center gap-2"
+                  icon={Trash2}
+                  className="flex-1"
                   aria-label={`Delete ${room.name}`}
                   onClick={() => show({ dialog: "delete", room })}
                 >
-                  <Trash2 aria-hidden className="size-4" />
                   Delete
                 </Button>
               </span>
@@ -166,6 +155,7 @@ function DeleteRoom({ room, onDone }: { room: RoomWithDevices; onDone: () => voi
       {remove.error && <Message>{remove.error.message}</Message>}
       <Button
         look="danger"
+        icon={Trash2}
         className="w-full"
         onClick={() => remove.mutate()}
         disabled={remove.isPending}

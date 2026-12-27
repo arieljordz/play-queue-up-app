@@ -1,4 +1,5 @@
 import { MAX_PLAYLIST_NAME, type PlaylistResult } from "@pqu/shared";
+import { Plus } from "lucide-react";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { api, queryClient } from "../../app/api";
 import { playlistsQuery } from "../../app/queries";
@@ -58,6 +59,7 @@ export default function AddToPlaylist({ videoIds, name, onClose, onDone }: Props
       <NameForm
         name={name?.slice(0, MAX_PLAYLIST_NAME) ?? ""}
         action="Create and add"
+        icon={Plus}
         busy={add.isPending}
         error={add.error}
         onName={(chosen) => add.mutate({ name: chosen })}
