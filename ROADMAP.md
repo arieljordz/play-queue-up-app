@@ -159,6 +159,7 @@ Same layout and behavior, better looking.
 - [x] The queue as two cards that fit any width, with the total time
 - [x] The old app's volume control: a speaker that opens a slider beside it (Q9)
 - [x] Find with its search box always at hand, fewer rows above the videos, and a scroll bar (T7, L8)
+- [x] The player's own tab fills the window, with "Up next" in the space the video leaves (P11)
 
 **Done when** nothing scrolls sideways or blocks a tap from 320 px phones to a TV, also on its side and while playing.
 

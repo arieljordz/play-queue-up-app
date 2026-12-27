@@ -8,11 +8,13 @@ import { startPlayer, STARTING, type PlayerView } from "./session";
 type Props = {
   /** Start even if another device is playing. */
   takeover: boolean;
+  /** Fills the box it is in, in the player's own tab. */
+  full?: boolean;
   className?: string;
 };
 
 /** The video, and below it whatever there is to say. Nothing may cover the video. */
-export default function Player({ takeover, className = "" }: Props) {
+export default function Player({ takeover, full = false, className = "" }: Props) {
   const holder = useRef<HTMLDivElement>(null);
   const [attempt, setAttempt] = useState({ takeover });
   const [view, setView] = useState<PlayerView>(STARTING);
@@ -23,6 +25,7 @@ export default function Player({ takeover, className = "" }: Props) {
     return item && state.videos[item.videoId]?.title;
   });
   const isEmpty = useRoom((state) => state.sync.shown.items.length === 0);
+  const isPlain = view.phase !== "starting" && !view.blocked;
   const start = () => {
     setView(STARTING);
     setAttempt({ takeover: true });
@@ -30,14 +33,20 @@ export default function Player({ takeover, className = "" }: Props) {
   const isOff = view.phase === "elsewhere" || view.phase === "taken";
 
   return (
-    <div className="space-y-2">
+    <div className={full ? "flex min-h-0 min-w-0 flex-col bg-black" : "space-y-2"}>
       <div
         ref={holder}
         hidden={isOff}
-        className={`aspect-video min-h-50 w-full overflow-hidden rounded-lg bg-black ${className}`}
+        className={`min-h-50 w-full overflow-hidden bg-black ${full ? "flex-1 stacked:aspect-video stacked:flex-none" : "aspect-video rounded-lg"} ${className}`}
       />
       {isOff ? (
-        <div className="flex flex-wrap items-center justify-between gap-3">
+        <div
+          className={
+            full
+              ? "flex min-h-50 flex-1 flex-col items-center justify-center gap-4 p-4 text-center sm:text-xl"
+              : "flex flex-wrap items-center justify-between gap-3"
+          }
+        >
           <p role="status">
             {view.phase === "taken"
               ? "Another device took over."
@@ -48,14 +57,18 @@ export default function Player({ takeover, className = "" }: Props) {
           </Button>
         </div>
       ) : view.problem ? (
-        <div className="space-y-2">
+        <div className={full ? "flex flex-wrap items-center gap-2 p-2" : "space-y-2"}>
           <Message>{view.problem}</Message>
           <Button icon={RotateCw} onClick={start}>
             Try again
           </Button>
         </div>
       ) : (
-        <p role="status" className="truncate text-sm">
+        <p
+          role="status"
+          // The full player shows the queue itself where there is room for it.
+          className={`truncate text-sm ${full ? "px-3 py-1 text-center" : ""} ${full && isPlain ? "stacked:hidden beside:hidden" : ""}`}
+        >
           {view.phase === "starting"
             ? "Starting the player…"
             : view.blocked

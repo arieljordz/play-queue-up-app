@@ -22,8 +22,12 @@ const keyOf = (item: QueueItem) => item.queueId;
 const move = (queueId: string, beforeId: string | null) =>
   run({ type: "queue.move", queueId, beforeId });
 const renderRow = (item: QueueItem, handle: ReactNode) => <Row item={item} handle={handle} />;
+const renderNarrow = (item: QueueItem, handle: ReactNode) => (
+  <Row item={item} handle={handle} narrow />
+);
 
-export default function UpNext() {
+/** Narrow: beside a large video, where the titles need the room even on a wide screen. */
+export default function UpNext({ narrow = false }: { narrow?: boolean }) {
   const ready = useRoom((state) => state.ready);
   const items = useRoom((state) => state.sync.shown.items);
   const takeTurns = useRoom((state) => state.sync.shown.takeTurns);
@@ -40,7 +44,7 @@ export default function UpNext() {
       aria-labelledby="up-next"
       className="space-y-2 rounded-xl border border-line bg-surface p-2 sm:p-3"
     >
-      <div className="flex items-center justify-between gap-2 pl-2">
+      <div className="@container flex items-center justify-between gap-2 pl-2">
         <div className="min-w-0">
           <h2 id="up-next" className="font-semibold">
             Up next
@@ -59,12 +63,13 @@ export default function UpNext() {
         </div>
         <span className="flex shrink-0">
           <Chip
+            title="Take turns"
             aria-pressed={takeTurns}
             disabled={!ready}
             onClick={() => run({ type: "queue.setTurns", takeTurns: !takeTurns })}
           >
-            <Users aria-hidden className="size-4 max-[22rem]:hidden" />
-            Take turns
+            <Users aria-hidden className={`size-4 ${narrow ? "" : "max-[22rem]:hidden"}`} />
+            <span className={narrow ? "@max-[18rem]:sr-only" : ""}>Take turns</span>
           </Chip>
           <IconButton
             icon={Shuffle}
@@ -114,7 +119,7 @@ export default function UpNext() {
         titleOf={titleOf}
         disabled={!ready}
         onMove={move}
-        renderRow={renderRow}
+        renderRow={narrow ? renderNarrow : renderRow}
       />
 
       {clearing && (
@@ -136,7 +141,9 @@ export default function UpNext() {
   );
 }
 
-function Row({ item, handle }: { item: QueueItem; handle: ReactNode }) {
+type RowProps = { item: QueueItem; handle: ReactNode; narrow?: boolean };
+
+function Row({ item, handle, narrow = false }: RowProps) {
   const ready = useRoom((state) => state.ready);
   const video = useRoom((state) => state.videos[item.videoId]);
   const title = titleOf(item);
@@ -152,25 +159,29 @@ function Row({ item, handle }: { item: QueueItem; handle: ReactNode }) {
         }}
       />
       {/* On phones the title needs the room, so the star is in the menu. */}
-      {video && (
+      {video && !narrow && (
         <span className="max-sm:hidden">
           <FavoriteButton video={video} />
         </span>
       )}
-      <RowMenu title={title}>{(close) => <Choices item={item} close={close} />}</RowMenu>
+      <RowMenu title={title}>
+        {(close) => <Choices item={item} narrow={narrow} close={close} />}
+      </RowMenu>
     </>
   );
 }
 
+type ChoicesProps = { item: QueueItem; narrow: boolean; close: () => void };
+
 /** Follows the queue only while it is open. */
-function Choices({ item: { queueId }, close }: { item: QueueItem; close: () => void }) {
+function Choices({ item: { queueId }, narrow, close }: ChoicesProps) {
   const ready = useRoom((state) => state.ready);
   const items = useRoom((state) => state.sync.shown.items);
   const item = items.find((item) => item.queueId === queueId);
   const video = useRoom((state) => item && state.videos[item.videoId]);
   return (
     <>
-      {video && <FavoriteChoice video={video} className="w-full sm:hidden" />}
+      {video && <FavoriteChoice video={video} className={`w-full ${narrow ? "" : "sm:hidden"}`} />}
       <MoveAndRemove
         keys={items.slice(1).map(keyOf)}
         itemKey={queueId}

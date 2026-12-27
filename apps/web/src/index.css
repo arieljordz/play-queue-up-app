@@ -6,6 +6,10 @@
 /* Beside the queue, with enough height for the list to scroll in a box of its own. */
 @custom-variant pane (@media (min-width: 64rem) and (min-height: 34rem));
 
+/* The player's own tab: whether the video leaves room for the queue below or beside it. */
+@custom-variant stacked (@media (max-aspect-ratio: 9/10));
+@custom-variant beside (@media (min-aspect-ratio: 37/20) and (min-width: 44rem));
+
 /* The only place that names colors (T5). Screens use these names, such as bg-surface. */
 :root {
   --page: #ffffff;

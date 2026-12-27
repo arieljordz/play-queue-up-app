@@ -1,14 +1,12 @@
-import { Pause, Play, Repeat, SkipForward } from "lucide-react";
-import { run, useRoom } from "../../live/roomStore";
-import IconButton from "../../ui/IconButton";
+import { useRoom } from "../../live/roomStore";
 import FavoriteButton from "../find/FavoriteButton";
 import Elapsed from "./Elapsed";
+import PlaybackButtons from "./PlaybackButtons";
 import { videoDetails, VideoPicture, videoTitle } from "./VideoLabel";
 import Volume from "./Volume";
 
 export default function NowPlaying() {
-  const ready = useRoom((state) => state.ready);
-  const { isPaused, isRepeat } = useRoom((state) => state.sync.shown);
+  const isPaused = useRoom((state) => state.sync.shown.isPaused);
   const item = useRoom((state) => state.sync.shown.items[0]);
   const video = useRoom((state) => item && state.videos[item.videoId]);
   // Only while a device really plays it.
@@ -58,26 +56,7 @@ export default function NowPlaying() {
         <Volume />
       </div>
       <div className="flex flex-wrap items-center gap-1 @2xs:gap-2">
-        <IconButton
-          icon={isPaused ? Play : Pause}
-          label={isPaused ? "Play" : "Pause"}
-          className="size-12! rounded-full! bg-primary text-primary-ink hover:bg-primary-hover!"
-          disabled={!ready || !item}
-          onClick={() => run({ type: "playback.set", isPaused: !isPaused })}
-        />
-        <IconButton
-          icon={SkipForward}
-          label="Next"
-          disabled={!ready || !item}
-          onClick={() => item && run({ type: "queue.skip", queueId: item.queueId })}
-        />
-        <IconButton
-          icon={Repeat}
-          label="Repeat this video"
-          aria-pressed={isRepeat}
-          disabled={!ready}
-          onClick={() => run({ type: "playback.set", isRepeat: !isRepeat })}
-        />
+        <PlaybackButtons />
       </div>
     </section>
   );

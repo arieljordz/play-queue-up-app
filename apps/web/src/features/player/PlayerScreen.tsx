@@ -1,11 +1,11 @@
 import type { Room } from "@pqu/shared";
 import { useLayoutEffect } from "react";
-import { Link } from "react-router";
-import NowPlaying from "../queue/NowPlaying";
-import ToastBar from "../queue/ToastBar";
+import { useRoom } from "../../live/roomStore";
+import UpNext from "../queue/UpNext";
 import RoomGate from "../rooms/RoomGate";
 import { useTitle } from "../../ui/useTitle";
 import Player from "./Player";
+import PlayerBar from "./PlayerBar";
 
 /** The player in a browser tab of its own, for the TV or laptop. */
 export default function PlayerScreen() {
@@ -17,21 +17,21 @@ export default function PlayerScreen() {
   return <RoomGate>{(room) => <FullPlayer room={room} />}</RoomGate>;
 }
 
+/**
+ * The video goes from edge to edge, with one bar of controls below it. The queue takes
+ * what the video cannot use: beside it in a wide window, below it on an upright phone.
+ * On a screen shaped like the video nothing is left, so only the video shows (P11).
+ */
 function FullPlayer({ room }: { room: Room }) {
   useTitle(`Player · ${room.name}`);
+  const loaded = useRoom((state) => state.sync.rev >= 0);
   return (
-    // As large as fits, with the controls still in view.
-    <main className="mx-auto w-full max-w-[max(24rem,calc((100dvh-19.5rem)*16/9))] space-y-3 p-3">
-      <div className="flex items-center justify-between gap-3">
-        <h1 className="truncate font-semibold">{room.name}</h1>
-        <Link to="/room" className="flex min-h-11 shrink-0 items-center underline">
-          Back to the queue
-        </Link>
+    <main className="grid h-dvh min-h-72 grid-cols-[minmax(0,1fr)] grid-rows-[minmax(0,1fr)_var(--bar)] overflow-hidden pr-[env(safe-area-inset-right)] pb-[env(safe-area-inset-bottom)] pl-[env(safe-area-inset-left)] [--bar:5.5rem] short:[--bar:4rem] beside:grid-cols-[minmax(0,1fr)_clamp(20rem,calc(100vw-(100dvh-var(--bar))*16/9),44rem)] stacked:grid-rows-[auto_auto_minmax(0,1fr)]">
+      <Player takeover={false} full />
+      <PlayerBar room={room} />
+      <div className="hidden overflow-y-auto p-2 [scrollbar-width:thin] beside:col-start-2 beside:row-start-1 beside:block stacked:block">
+        {loaded ? <UpNext narrow /> : <p role="status">Loading the queue…</p>}
       </div>
-      <Player takeover={false} className="w-full" />
-      <NowPlaying />
-      {/* Not floating: in a low window it could cover the video. */}
-      <ToastBar />
     </main>
   );
 }

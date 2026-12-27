@@ -58,6 +58,7 @@ Rule IDs (such as Q3) are used in the roadmap and should be used in test names.
 - **P8** The screen stays on while playing. Lock-screen controls offer play, pause and next.
 - **P9** A video that turns out to be unplayable is skipped, with a message.
 - **P10** Messages such as "Up next" appear beside the video, never over it.
+- **P11** In its own tab the player fills the window, with one bar of controls. "Up next" shows where the video leaves room: beside it in a wide window, below it on an upright phone. A button fills the whole screen, where the browser allows it.
 
 ## Finding videos
 
