@@ -151,6 +151,13 @@ export function createLibrary(db: Db, videos: Videos, changed: Changed) {
         return deletedCount;
       }),
 
+    /** Which of these videos are in the library. */
+    async having(roomId: string, videoIds: string[]) {
+      const keys = videoIds.map((id) => entryId(roomId, id));
+      const docs = await db.library.find({ _id: { $in: keys } }).toArray();
+      return docs.map((doc) => doc.videoId);
+    },
+
     /** The player started an item of the queue. */
     async played(roomId: string, queueId: string) {
       const queue = await db.queues.findOne(

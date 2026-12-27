@@ -32,6 +32,14 @@ export type LibraryDoc = {
   isFavorite: boolean;
   lastPlayedAt: Date | null;
 };
+export type PlaylistDoc = {
+  _id: string;
+  roomId: string;
+  name: string;
+  /** In order, each once. All are in the room's library. */
+  videoIds: string[];
+  updatedAt: Date;
+};
 export type SearchDoc = {
   /** The page and the words. */
   _id: string;
@@ -88,6 +96,7 @@ export function openDb(uri: string, name: string) {
     players: db.collection<PlayerDoc>("room_players"),
     videos: db.collection<VideoDoc>("videos"),
     library: db.collection<LibraryDoc>("library"),
+    playlists: db.collection<PlaylistDoc>("playlists"),
     searches: db.collection<SearchDoc>("search_cache"),
     usage: db.collection<UsageDoc>("youtube_usage"),
     sessions: db.collection<SessionDoc>("sessions"),
@@ -110,6 +119,7 @@ export function openDb(uri: string, name: string) {
         collections.library.createIndex({ roomId: 1, sortTitle: 1, _id: 1 }),
         collections.library.createIndex({ roomId: 1, lastPlayedAt: -1, _id: -1 }),
         collections.library.createIndex({ videoId: 1 }),
+        collections.playlists.createIndex({ roomId: 1, updatedAt: -1 }),
       ]);
     } catch (error) {
       if (closed) return;

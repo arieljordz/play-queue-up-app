@@ -2,6 +2,7 @@ export * from "./library.js";
 export * from "./links.js";
 export * from "./live.js";
 export * from "./player.js";
+export * from "./playlists.js";
 export * from "./queue.js";
 export * from "./rooms.js";
 export * from "./trial.js";

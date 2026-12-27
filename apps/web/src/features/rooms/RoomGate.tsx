@@ -3,7 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useState, type ReactNode } from "react";
 import { Navigate } from "react-router";
 import { queryClient } from "../../app/api";
-import { sessionQuery } from "../../app/queries";
+import { enterRoom, sessionQuery } from "../../app/queries";
 import { useRoomConnection } from "../../live/useRoomConnection";
 import LoadProblem from "../../ui/LoadProblem";
 
@@ -49,6 +49,8 @@ type ConnectedProps = {
 };
 
 function Connected({ roomId, onSignedOut, children }: ConnectedProps) {
+  // Before anything below asks for its data.
+  useState(() => enterRoom(roomId));
   useRoomConnection(roomId, onSignedOut);
   return children;
 }

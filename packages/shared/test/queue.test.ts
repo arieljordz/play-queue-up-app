@@ -109,6 +109,30 @@ describe("next, remove, clear and shuffle (Q6, Q8)", () => {
   });
 });
 
+describe("playing a playlist instead (Y2)", () => {
+  const play = (list: string, instead: string): QueueAction => ({
+    type: "queue.replace",
+    queueIds: [...instead].map(id),
+    items: [...list].map(item),
+  });
+  it("replaces the queue and starts", () => {
+    const queue = after(queueOf("abc", { isPaused: true }), play("xy", "abc"));
+    expect([names(queue), queue.isPaused]).toEqual(["xy", false]);
+  });
+  it("keeps what someone else added meanwhile, also when undone (Q12)", () => {
+    const seen = queueOf("abc");
+    const undo = undoOf(seen, play("xy", "abc"))!;
+    const now = after(seen, add("n"), play("xy", "abc"), add("m"));
+    expect(names(now)).toBe("xynm");
+    expect(names(after(now, undo))).toBe("abcnm");
+  });
+  it("can be undone in an empty room", () => {
+    const undo = undoOf(EMPTY_QUEUE, play("xy", ""))!;
+    expect(queueCommand.safeParse({ ...undo, id: id("u") }).success).toBe(true);
+    expect(after(EMPTY_QUEUE, play("xy", ""), undo).items).toEqual([]);
+  });
+});
+
 describe("undo (Q7)", () => {
   const undo = (queue: Queue, action: QueueAction) => {
     const back = undoOf(queue, action);

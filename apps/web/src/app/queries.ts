@@ -6,12 +6,14 @@ import {
   type LibraryFilter,
   type LibraryPage,
   type ListPage,
+  type Playlist,
+  type PlaylistSummary,
   type Room,
   type RoomWithDevices,
   type SearchPage,
 } from "@pqu/shared";
 import { infiniteQueryOptions, queryOptions } from "@tanstack/react-query";
-import { api, queryClient } from "./api";
+import { ApiError, api, queryClient } from "./api";
 
 export const roomsQuery = queryOptions({
   queryKey: ["rooms"],
@@ -55,8 +57,37 @@ export const libraryQuery = (filter: LibraryFilter) =>
     placeholderData: (previous) => previous,
   });
 
+export const playlistsQuery = queryOptions({
+  queryKey: ["playlists"],
+  queryFn: () =>
+    api<{ playlists: PlaylistSummary[] }>("GET", "/playlists").then((data) => data.playlists),
+});
+export const playlistQuery = (id: string) =>
+  queryOptions({
+    queryKey: ["playlists", id],
+    queryFn: () =>
+      api<{ playlist: Playlist }>("GET", `/playlists/${id}`).then((data) => data.playlist),
+    retry: (count, error) =>
+      count < 3 && !(error instanceof ApiError && error.code === "NOT_FOUND"),
+  });
+
+let lastRoom: string | null = null;
+/** Forgets what was loaded in another room. */
+export function enterRoom(roomId: string) {
+  if (lastRoom !== null && lastRoom !== roomId) {
+    for (const key of ["library", "playlists", "searches-left"]) {
+      queryClient.removeQueries({ queryKey: [key] });
+    }
+  }
+  lastRoom = roomId;
+}
+
 /** Another device changed something: loads it again where it is on the screen. */
 export function dataChanged(what: DataChanged) {
+  if (what === "playlists") {
+    void queryClient.invalidateQueries({ queryKey: ["playlists"] });
+    return;
+  }
   void queryClient.invalidateQueries({
     queryKey: ["library"],
     predicate: ({ queryKey }) =>

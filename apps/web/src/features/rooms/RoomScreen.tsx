@@ -10,6 +10,7 @@ import Message from "../../ui/Message";
 import Player from "../player/Player";
 import PlayerChoice from "../player/PlayerChoice";
 import FindView from "../find/FindView";
+import PlaylistsView from "../playlists/PlaylistsView";
 import QueueView from "../queue/QueueView";
 import ToastBar from "../queue/ToastBar";
 import InviteDialog from "./InviteDialog";
@@ -22,8 +23,9 @@ export default function RoomScreen() {
 }
 
 const TABS = [
-  { to: "/room", label: "Queue" },
+  { to: "/room", label: "Queue", end: true },
   { to: "/room/find", label: "Find" },
+  { to: "/room/playlists", label: "Playlists" },
 ];
 
 function OpenRoom({ room }: { room: Room }) {
@@ -79,18 +81,18 @@ function OpenRoom({ room }: { room: Room }) {
         aria-label="Room"
         className="flex gap-1 border-b border-neutral-300 dark:border-neutral-700"
       >
-        {TABS.map(({ to, label }) => (
+        {TABS.map(({ to, label, end = false }) => (
           <NavLink
             key={to}
             to={to}
-            end
+            end={end}
             className="flex min-h-11 items-center border-b-2 border-transparent px-4 font-medium aria-[current=page]:border-teal-600"
           >
             {label}
           </NavLink>
         ))}
       </nav>
-      {tab === "find" ? <FindView /> : <QueueView />}
+      {tab === "find" ? <FindView /> : tab === "playlists" ? <PlaylistsView /> : <QueueView />}
       <ToastBar />
       {inviting && <InviteDialog room={room} onClose={() => setInviting(false)} />}
     </div>

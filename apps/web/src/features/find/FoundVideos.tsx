@@ -2,17 +2,26 @@ import type { Video } from "@pqu/shared";
 import { useState, type ReactNode } from "react";
 import { useRoom } from "../../live/roomStore";
 import Button from "../../ui/Button";
+import AddToPlaylist from "../playlists/AddToPlaylist";
 import { addVideos } from "../queue/addVideos";
 import { saveVideos } from "./saveVideos";
 import SelectionBar from "./SelectionBar";
 import { useSelection } from "./useSelection";
 import VideoList from "./VideoList";
 
+type Props = {
+  videos: Video[];
+  title: ReactNode;
+  /** Suggested when making a playlist of them. */
+  playlistName?: string;
+};
+
 /** Videos from YouTube, to add one by one or several at once. */
-export default function FoundVideos({ videos, title }: { videos: Video[]; title: ReactNode }) {
+export default function FoundVideos({ videos, title, playlistName }: Props) {
   const ready = useRoom((state) => state.ready);
   const selection = useSelection();
   const [saving, setSaving] = useState(false);
+  const [picking, setPicking] = useState(false);
   const chosen = selection.of(videos);
 
   const save = async () => {
@@ -40,6 +49,9 @@ export default function FoundVideos({ videos, title }: { videos: Video[]; title:
           <Button look="plain" disabled={chosen.length === 0 || saving} onClick={save}>
             Save to library
           </Button>
+          <Button look="plain" disabled={chosen.length === 0} onClick={() => setPicking(true)}>
+            Add to playlist
+          </Button>
           <Button
             disabled={!ready || chosen.length === 0}
             onClick={() => {
@@ -52,6 +64,17 @@ export default function FoundVideos({ videos, title }: { videos: Video[]; title:
         </SelectionBar>
       )}
       <VideoList videos={videos} selection={selection} />
+      {picking && (
+        <AddToPlaylist
+          videoIds={chosen.map((video) => video.id)}
+          name={playlistName}
+          onClose={() => setPicking(false)}
+          onDone={() => {
+            setPicking(false);
+            selection.stop();
+          }}
+        />
+      )}
       <p className="text-sm text-neutral-600 dark:text-neutral-400">From YouTube</p>
     </div>
   );

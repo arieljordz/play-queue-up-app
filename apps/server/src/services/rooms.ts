@@ -11,6 +11,7 @@ import type { Live } from "../live/live.js";
 import type { Attempts } from "./attempts.js";
 import type { Library } from "./library.js";
 import type { Players } from "./players.js";
+import type { Playlists } from "./playlists.js";
 import type { Queues } from "./queues.js";
 import { AppError, roomGone } from "./errors.js";
 import { hashSecret, secretMatches } from "./secrets.js";
@@ -29,11 +30,12 @@ type Needs = {
   queues: Queues;
   players: Players;
   library: Library;
+  playlists: Playlists;
   live: Live;
 };
 
 export function createRooms(needs: Needs) {
-  const { db, sessions, attempts, queues, players, library, live } = needs;
+  const { db, sessions, attempts, queues, players, library, playlists, live } = needs;
   const inTurn = createTurns();
 
   return {
@@ -108,6 +110,7 @@ export function createRooms(needs: Needs) {
         queues.remove(roomId),
         players.remove(roomId),
         library.remove(roomId),
+        playlists.remove(roomId),
         db.attempts.deleteOne({ _id: `room:${roomId}` }),
       ]);
       if (deletedCount === 0) throw roomGone();

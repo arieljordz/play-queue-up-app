@@ -9,6 +9,7 @@ import Button from "../../ui/Button";
 import Dialog from "../../ui/Dialog";
 import IconButton from "../../ui/IconButton";
 import LoadProblem from "../../ui/LoadProblem";
+import AddToPlaylist from "../playlists/AddToPlaylist";
 import { addVideos } from "../queue/addVideos";
 import { videoTitle } from "../queue/VideoLabel";
 import { setFind, useFind } from "./findStore";
@@ -65,7 +66,7 @@ function Videos({ filter }: { filter: LibraryFilter }) {
   const library = useInfiniteQuery(libraryQuery(filter));
   const { data, error, refetch, hasNextPage, fetchNextPage, isFetching } = library;
   const selection = useSelection();
-  const [asking, setAsking] = useState<"queue" | "delete" | null>(null);
+  const [asking, setAsking] = useState<"queue" | "delete" | "playlist" | null>(null);
   const videos = data?.pages.flatMap((page) => page.videos) ?? [];
   const total = data?.pages[0]?.total ?? 0;
   const count = selection.ids?.size ?? 0;
@@ -106,6 +107,9 @@ function Videos({ filter }: { filter: LibraryFilter }) {
         <SelectionBar selection={selection} onAll={() => selectAll.mutate()}>
           <Button look="danger" disabled={count === 0} onClick={() => setAsking("delete")}>
             Delete
+          </Button>
+          <Button look="plain" disabled={count === 0} onClick={() => setAsking("playlist")}>
+            Add to playlist
           </Button>
           <Button
             // Only what is loaded: for everything there is "Queue all".
@@ -180,12 +184,23 @@ function Videos({ filter }: { filter: LibraryFilter }) {
           </Button>
         </Dialog>
       )}
+      {asking === "playlist" && (
+        <AddToPlaylist
+          // A playlist holds up to 1,000. The rest is reported as not fitting.
+          videoIds={[...(selection.ids ?? [])].slice(0, 2000)}
+          onClose={() => setAsking(null)}
+          onDone={() => {
+            setAsking(null);
+            selection.stop();
+          }}
+        />
+      )}
       {asking === "delete" && (
         <Dialog
           title={`Delete ${count.toLocaleString("en")} ${count === 1 ? "video" : "videos"}?`}
           onClose={() => setAsking(null)}
         >
-          <p>They leave this room&apos;s library. This cannot be undone.</p>
+          <p>They leave this room&apos;s library and its playlists. This cannot be undone.</p>
           {remove.error && <p role="alert">{remove.error.message}</p>}
           <Button look="danger" disabled={remove.isPending} onClick={() => remove.mutate()}>
             {remove.isPending ? "Deleting…" : "Delete"}

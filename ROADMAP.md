@@ -74,8 +74,8 @@ Each phase ends with something that works on Render. Finish a phase's "done when
 
 ## Phase 5: Playlists
 
-- [ ] Create, edit, reorder, delete (Y1)
-- [ ] Play, add to queue, add a whole YouTube playlist (Y2, Y3)
+- [x] Create, edit, reorder, delete (Y1)
+- [x] Play, add to queue, add a whole YouTube playlist (Y2, Y3)
 
 **Done when** changes appear on a second device without a reload.
 

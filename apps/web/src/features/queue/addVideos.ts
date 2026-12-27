@@ -4,6 +4,22 @@ import { run, showToast, useRoom } from "../../live/roomStore";
 
 const LIMIT = MAX_QUEUE.toLocaleString("en");
 
+/** Plays these instead of the queue. Undo brings the old one back. */
+export function playVideos(videos: Video[]) {
+  const { items } = useRoom.getState().sync.shown;
+  run(
+    {
+      type: "queue.replace",
+      queueIds: items.map((item) => item.queueId),
+      items: videos.map((v) => ({ queueId: newId(), videoId: v.id })),
+    },
+    {
+      videos,
+      done: `Playing ${videos.length === 1 ? videos[0]!.title : `${videos.length} videos`}`,
+    },
+  );
+}
+
 /** Puts videos at the end of the queue, and says what happened. */
 export function addVideos(videos: Video[]) {
   if (videos.length === 0) return showToast("None of these can be played here.");

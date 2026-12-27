@@ -59,7 +59,7 @@ Sent as `room:command`, each with its own `id`. A command whose id is among the 
 | `queue.skip` | `queueId` | Q6. Ignored unless it is playing |
 | `queue.clear` | | Q6 |
 | `queue.shuffle` | `seed` | Q6. The seed gives everyone the same order |
-| `queue.replace` | `items` | Y2 and its Undo |
+| `queue.replace` | `queueIds`, `items` | Y2 and its Undo. Takes the listed items away and puts the new ones in front. What someone added meanwhile is not listed, so it stays |
 | `queue.insert` | `items`, `afterId` or null for the front | Undo of remove and clear. If the item before was played meanwhile, they come next |
 | `queue.reorder` | `queueIds` | Undo of shuffle. Unlisted items go last |
 | `playback.set` | any of `isPaused`, `isRepeat`, `volume`, `isMuted` | Q9 |
@@ -89,7 +89,7 @@ When the progress shows that a queue item started, its library entry gets a new 
 | `room:devices` | count. Tabs sharing a sign-in count as one |
 | `room:updated` | the room's new name or avatar |
 | `room:closed` | PIN changed, or room deleted |
-| `data:changed` | `library`, or `played` when only the recently played ones changed: load it again |
+| `data:changed` | `library`, `playlists`, or `played` when only the recently played ones changed: load it again |
 
 ## HTTP
 
@@ -115,7 +115,8 @@ All under `/api`. Lists come in pages with a `cursor`.
 | `POST /library` | room | Save videos |
 | `PATCH /library/:videoId` | room | Set favorite |
 | `POST /library/delete` | room | Delete videos, also from playlists |
-| `GET /playlists`, `GET /playlists/:id`, `POST`, `PATCH /:id`, `DELETE /:id` | room | Playlists |
+| `GET /playlists`, `GET /playlists/:id`, `POST`, `DELETE /:id` | room | Playlists |
+| `PATCH /playlists/:id` | room | One change: `name`, `add` videos, `remove` one, or `move` one `before` another |
 | `POST /player/release` | room | Release the lease while a page closes |
 
 Errors look like `{ "error": { "code": "LOCKED", "message": "…", "retryAfterMs": 900000 } }`.

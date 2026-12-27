@@ -7,8 +7,9 @@ import { createLive } from "./live/live.js";
 import { createAdmin } from "./services/admin.js";
 import { createAttempts } from "./services/attempts.js";
 import { createFind } from "./services/find.js";
-import { createLibrary } from "./services/library.js";
+import { createLibrary, type Changed } from "./services/library.js";
 import { createPlayers } from "./services/players.js";
+import { createPlaylists } from "./services/playlists.js";
 import { createQueues } from "./services/queues.js";
 import { createRooms } from "./services/rooms.js";
 import { createSessions } from "./services/sessions.js";
@@ -25,16 +26,18 @@ export async function startServer(config: Config) {
   const youtube = createYouTube(config.youtube, usage);
   const videos = createVideos(db, youtube);
   const find = createFind({ db, youtube, usage, videos });
-  const library = createLibrary(db, videos, (roomId, what) => live.sendChanged(roomId, what));
+  const changed: Changed = (roomId, what) => live.sendChanged(roomId, what);
+  const library = createLibrary(db, videos, changed);
+  const playlists = createPlaylists({ db, videos, library, changed });
   const queues = createQueues({ db, videos, library });
   const players = createPlayers(db, library);
 
   // The live server needs the HTTP server, and the pages need the live server.
   const http = createServer((req, res) => app(req, res));
   const live = createLive(http, config, { sessions, queues, players, videos });
-  const rooms = createRooms({ db, sessions, attempts, queues, players, library, live });
+  const rooms = createRooms({ db, sessions, attempts, queues, players, library, playlists, live });
   const admin = createAdmin({ db, sessions, attempts, setupCode: config.adminSetupCode });
-  const app = createApp(config, { rooms, admin, sessions, live, find, library });
+  const app = createApp(config, { rooms, admin, sessions, live, find, library, playlists });
 
   await new Promise<void>((resolve, reject) => {
     http.once("error", reject);

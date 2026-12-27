@@ -28,6 +28,11 @@ export function randomAction(random: () => number, queue: Queue): QueueAction {
       type: "queue.reorder",
       queueIds: queue.items.filter(() => random() < 0.7).map((item) => item.queueId),
     }),
+    () => ({
+      type: "queue.replace",
+      queueIds: queue.items.filter(() => random() < 0.5).map((item) => item.queueId),
+      items: newItems(),
+    }),
     () => ({ type: "playback.set", isPaused: random() < 0.5 }),
     () => ({ type: "playback.set", volume: Math.floor(random() * 101), isRepeat: random() < 0.5 }),
   ];

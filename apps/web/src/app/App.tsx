@@ -22,7 +22,7 @@ export default function App() {
             <Route element={<Layout />}>
               <Route path="/" element={<RoomsScreen />} />
               <Route path="/enter/:id" element={<EnterScreen />} />
-              <Route path="/room/:tab?" element={<RoomScreen />} />
+              <Route path="/room/:tab?/:id?" element={<RoomScreen />} />
               <Route path="/admin" element={<AdminScreen />} />
               <Route path="/trial/live" element={<LiveTrial />} />
               <Route path="/trial/player" element={<PlayerTrial />} />

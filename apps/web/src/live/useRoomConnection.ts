@@ -34,6 +34,7 @@ export function useRoomConnection(
       // The room may have changed while this device was away.
       void queryClient.invalidateQueries({ queryKey: sessionQuery.queryKey });
       dataChanged("library");
+      dataChanged("playlists");
     };
     const onDisconnect = (reason: string) => {
       connection.lost();

@@ -28,6 +28,16 @@ export const queueCommand = z.discriminatedUnion("type", [
     items: queueItems,
     afterId: queueId.nullable(),
   }),
+  /**
+   * Takes the given items away and puts others in front. What someone added
+   * meanwhile is not listed, so it stays.
+   */
+  z.object({
+    id,
+    type: z.literal("queue.replace"),
+    queueIds: z.array(queueId).max(MAX_QUEUE),
+    items: z.array(queueItem).max(MAX_QUEUE),
+  }),
   /** Puts Up next in the given order. */
   z.object({
     id,
@@ -114,6 +124,14 @@ export function applyAction(queue: Queue, action: QueueAction): Queue {
       if (items.length < 3) return queue;
       return { ...queue, items: [items[0]!, ...shuffled(items.slice(1), action.seed)] };
 
+    case "queue.replace": {
+      const leaving = new Set(action.queueIds);
+      const rest = items.filter((item) => !leaving.has(item.queueId));
+      const base = rest.length === items.length ? queue : { ...queue, items: rest };
+      const next = insertAt(base, 0, action.items);
+      return next === queue ? queue : { ...next, isPaused: false };
+    }
+
     case "queue.reorder": {
       if (items.length < 3) return queue;
       const place = new Map(action.queueIds.map((wanted, index) => [wanted, index]));
@@ -153,6 +171,12 @@ export function undoOf(queue: Queue, action: QueueAction): QueueAction | null {
     }
     case "queue.clear":
       return { type: "queue.insert", items, afterId: null };
+    case "queue.replace":
+      return {
+        type: "queue.replace",
+        queueIds: action.items.map((item) => item.queueId),
+        items: items.filter((item) => action.queueIds.includes(item.queueId)),
+      };
     case "queue.shuffle":
       return { type: "queue.reorder", queueIds: items.slice(1).map((item) => item.queueId) };
     default:

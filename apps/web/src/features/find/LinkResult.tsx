@@ -82,7 +82,7 @@ function ListResult({ list }: { list: Exclude<FoundLink, { kind: "video" }> }) {
       />
       {data ? (
         <>
-          <FoundVideos key={id} videos={shown} title={list.title} />
+          <FoundVideos key={id} videos={shown} title={list.title} playlistName={list.title} />
           <p role="status" className="text-sm text-neutral-600 dark:text-neutral-400">
             {words.trim() && `${shown.length.toLocaleString("en")} match. `}
             {hasNextPage

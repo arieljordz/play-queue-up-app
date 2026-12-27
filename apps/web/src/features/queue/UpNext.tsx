@@ -1,42 +1,31 @@
-import {
-  DragDropContext,
-  Draggable,
-  Droppable,
-  type DraggableProvided,
-  type DropResult,
-} from "@hello-pangea/dnd";
 import type { QueueItem } from "@pqu/shared";
-import { GripVertical, Play, Shuffle, Trash2, X } from "lucide-react";
-import { memo, useState } from "react";
+import { Play, Shuffle, Trash2, X } from "lucide-react";
+import { useMemo, useState, type ReactNode } from "react";
 import { run, useRoom } from "../../live/roomStore";
 import Button from "../../ui/Button";
 import Dialog from "../../ui/Dialog";
 import IconButton from "../../ui/IconButton";
-import VideoLabel from "./VideoLabel";
+import SortableList from "../../ui/SortableList";
+import VideoLabel, { videoTitle } from "./VideoLabel";
+
+const titleOf = ({ videoId }: QueueItem) => {
+  const video = useRoom.getState().videos[videoId];
+  return video ? videoTitle(video) : "video";
+};
+const keyOf = (item: QueueItem) => item.queueId;
+const renderRow = (item: QueueItem, handle: ReactNode) => <Row item={item} handle={handle} />;
 
 export default function UpNext() {
   const ready = useRoom((state) => state.ready);
   const items = useRoom((state) => state.sync.shown.items);
-  // The list as it was when dragging began. It holds still under the finger while
-  // others change the queue.
-  const [held, setHeld] = useState<QueueItem[] | null>(null);
+  const next = useMemo(() => items.slice(1), [items]);
   const [clearing, setClearing] = useState(false);
-  const list = held ?? items.slice(1);
-
-  const drop = ({ source, destination }: DropResult) => {
-    setHeld(null);
-    const moved = list[source.index];
-    if (!moved || !destination || destination.index === source.index) return;
-    const others = list.filter((item) => item !== moved);
-    const beforeId = others[destination.index]?.queueId ?? null;
-    run({ type: "queue.move", queueId: moved.queueId, beforeId });
-  };
 
   return (
     <section aria-labelledby="up-next" className="space-y-2">
       <div className="flex items-center justify-between">
         <h2 id="up-next" className="font-semibold">
-          Up next{list.length > 0 && ` (${list.length.toLocaleString("en")})`}
+          Up next{next.length > 0 && ` (${next.length.toLocaleString("en")})`}
         </h2>
         <span className="flex">
           <IconButton
@@ -58,35 +47,16 @@ export default function UpNext() {
           />
         </span>
       </div>
-      {list.length === 0 && <p>Nothing yet.</p>}
-      <DragDropContext onBeforeDragStart={() => setHeld(items.slice(1))} onDragEnd={drop}>
-        <Droppable droppableId="up-next">
-          {({ innerRef, droppableProps, placeholder }) => (
-            <ul ref={innerRef} {...droppableProps}>
-              {list.map((item, index) => (
-                <Draggable
-                  key={item.queueId}
-                  draggableId={item.queueId}
-                  index={index}
-                  isDragDisabled={!ready}
-                >
-                  {(provided, { isDragging }) => (
-                    <Row
-                      item={item}
-                      dragRef={provided.innerRef}
-                      dragProps={provided.draggableProps}
-                      handleProps={provided.dragHandleProps}
-                      isDragging={isDragging}
-                      ready={ready}
-                    />
-                  )}
-                </Draggable>
-              ))}
-              {placeholder}
-            </ul>
-          )}
-        </Droppable>
-      </DragDropContext>
+      {next.length === 0 && <p>Nothing yet.</p>}
+      <SortableList
+        id="up-next"
+        items={next}
+        keyOf={keyOf}
+        titleOf={titleOf}
+        disabled={!ready}
+        onMove={(queueId, beforeId) => run({ type: "queue.move", queueId, beforeId })}
+        renderRow={renderRow}
+      />
 
       {clearing && (
         <Dialog title="Clear the queue?" onClose={() => setClearing(false)}>
@@ -106,32 +76,13 @@ export default function UpNext() {
   );
 }
 
-type RowProps = {
-  item: QueueItem;
-  dragRef: DraggableProvided["innerRef"];
-  dragProps: DraggableProvided["draggableProps"];
-  handleProps: DraggableProvided["dragHandleProps"];
-  isDragging: boolean;
-  ready: boolean;
-};
-
-const Row = memo(function Row(props: RowProps) {
-  const { item, dragRef, dragProps, handleProps, isDragging, ready } = props;
+function Row({ item, handle }: { item: QueueItem; handle: ReactNode }) {
+  const ready = useRoom((state) => state.ready);
   const video = useRoom((state) => state.videos[item.videoId]);
-  const title = video?.title ?? "video";
+  const title = titleOf(item);
   return (
-    <li
-      ref={dragRef}
-      {...dragProps}
-      className={`flex items-center gap-1 rounded-lg py-1 ${isDragging ? "bg-neutral-200 shadow-lg dark:bg-neutral-800" : ""}`}
-    >
-      <span
-        {...handleProps}
-        aria-label={`Move ${title}`}
-        className="flex h-11 w-8 shrink-0 items-center justify-center rounded-lg"
-      >
-        <GripVertical aria-hidden className="size-5" />
-      </span>
+    <>
+      {handle}
       <VideoLabel video={video} />
       <IconButton
         icon={Play}
@@ -147,6 +98,6 @@ const Row = memo(function Row(props: RowProps) {
           run({ type: "queue.remove", queueId: item.queueId }, { done: `Removed ${title}` })
         }
       />
-    </li>
+    </>
   );
-});
+}

@@ -5,7 +5,7 @@ import type { ErrorCode, Room } from "./rooms.js";
 import type { Video } from "./videos.js";
 
 /** played: only which videos were played recently. */
-export type DataChanged = "library" | "played";
+export type DataChanged = "library" | "played" | "playlists";
 export type RoomClosedReason = "pin-changed" | "deleted";
 
 /** Everything a device needs to show the room. */

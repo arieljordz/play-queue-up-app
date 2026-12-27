@@ -1,0 +1,145 @@
+import type { ChangePlaylistInput, Playlist, Video } from "@pqu/shared";
+import { useMutation, useQuery } from "@tanstack/react-query";
+import { Pencil, Trash2, X } from "lucide-react";
+import { useState, type ReactNode } from "react";
+import { Link, useNavigate } from "react-router";
+import { api, queryClient } from "../../app/api";
+import { playlistQuery } from "../../app/queries";
+import { showToast, useRoom } from "../../live/roomStore";
+import Button from "../../ui/Button";
+import Dialog from "../../ui/Dialog";
+import IconButton from "../../ui/IconButton";
+import LoadProblem from "../../ui/LoadProblem";
+import SortableList from "../../ui/SortableList";
+import { addVideos, playVideos } from "../queue/addVideos";
+import VideoLabel, { videoTitle } from "../queue/VideoLabel";
+import NameForm from "./NameForm";
+
+const keyOf = (video: Video) => video.id;
+
+export default function OnePlaylist({ id }: { id: string }) {
+  const { data, error, refetch } = useQuery(playlistQuery(id));
+  return (
+    <div className="space-y-4">
+      <Link to="/room/playlists" className="inline-flex min-h-11 items-center underline">
+        All playlists
+      </Link>
+      {data ? (
+        <Opened playlist={data} />
+      ) : error ? (
+        <LoadProblem error={error} retry={refetch} />
+      ) : (
+        <p role="status">Loading the playlist…</p>
+      )}
+    </div>
+  );
+}
+
+function Opened({ playlist: { id, name, videos } }: { playlist: Playlist }) {
+  const ready = useRoom((state) => state.ready);
+  const navigate = useNavigate();
+  const [open, setOpen] = useState<"rename" | "delete" | null>(null);
+  const playable = videos.filter((video) => video.playable);
+
+  const change = useMutation({
+    mutationFn: (input: ChangePlaylistInput) => api("PATCH", `/playlists/${id}`, input),
+    // Shown at once. The answer, or another device's change, then corrects it.
+    onMutate: (input) => {
+      const { queryKey } = playlistQuery(id);
+      void queryClient.cancelQueries({ queryKey });
+      queryClient.setQueryData(queryKey, (old) => old && changed(old, input));
+    },
+    onSuccess: () => setOpen(null),
+    onError: (error) => showToast(error.message),
+    onSettled: () => queryClient.invalidateQueries({ queryKey: ["playlists"] }),
+  });
+  const remove = useMutation({
+    mutationFn: () => api("DELETE", `/playlists/${id}`),
+    onSuccess: () => navigate("/room/playlists", { replace: true }),
+    onError: (error) => showToast(error.message),
+  });
+
+  const row = (video: Video, handle: ReactNode) => (
+    <>
+      {handle}
+      <VideoLabel video={video} />
+      <IconButton
+        icon={X}
+        label={`Remove ${videoTitle(video)}`}
+        onClick={() => change.mutate({ remove: video.id })}
+      />
+    </>
+  );
+
+  return (
+    <>
+      <div className="flex items-center gap-1">
+        <h2 className="min-w-0 flex-1 text-lg font-semibold break-words">{name}</h2>
+        <IconButton icon={Pencil} label="Rename" onClick={() => setOpen("rename")} />
+        <IconButton icon={Trash2} label="Delete playlist" onClick={() => setOpen("delete")} />
+      </div>
+      <div className="flex flex-wrap gap-2">
+        <Button disabled={!ready || playable.length === 0} onClick={() => playVideos(playable)}>
+          Play
+        </Button>
+        <Button
+          look="plain"
+          disabled={!ready || playable.length === 0}
+          onClick={() => addVideos(playable)}
+        >
+          Add to queue
+        </Button>
+      </div>
+      {videos.length === 0 && (
+        <p>
+          Empty. In{" "}
+          <Link to="/room/find" className="underline">
+            Find
+          </Link>
+          , press Select, tick videos, and choose “Add to playlist”.
+        </p>
+      )}
+      <SortableList
+        id="playlist"
+        items={videos}
+        keyOf={keyOf}
+        titleOf={videoTitle}
+        disabled={false}
+        onMove={(move, before) => change.mutate({ move, before })}
+        renderRow={row}
+      />
+      {open === "rename" && (
+        <Dialog title="Rename playlist" onClose={() => setOpen(null)}>
+          <NameForm
+            name={name}
+            action="Rename"
+            busy={change.isPending}
+            error={null}
+            onName={(next) => change.mutate({ name: next.trim() })}
+          />
+        </Dialog>
+      )}
+      {open === "delete" && (
+        <Dialog title="Delete this playlist?" onClose={() => setOpen(null)}>
+          <p>Its videos stay in the library. This cannot be undone.</p>
+          <Button look="danger" disabled={remove.isPending} onClick={() => remove.mutate()}>
+            Delete
+          </Button>
+        </Dialog>
+      )}
+    </>
+  );
+}
+
+function changed(playlist: Playlist, input: ChangePlaylistInput): Playlist {
+  if ("name" in input) return { ...playlist, name: input.name };
+  if ("add" in input) return playlist;
+  const id = "move" in input ? input.move : input.remove;
+  const moving = playlist.videos.find((video) => video.id === id);
+  const videos = playlist.videos.filter((video) => video.id !== id);
+  if ("move" in input && moving) {
+    const before = videos.findIndex((video) => video.id === input.before);
+    videos.splice(before < 0 ? videos.length : before, 0, moving);
+  }
+  return { ...playlist, videos };
+}
