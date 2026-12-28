@@ -107,8 +107,9 @@ One box does everything. How it works is in [architecture](02-architecture.md#fi
 - **T6** On phones, Find and Playlists show the playing video above the tabs, with pause and next.
 - **T7** On wide screens the library and the queue scroll by themselves, each with its own scroll bar. The tabs, the search box and the filters stay in view. The room uses the full width.
 - **T8** Every button with words also has an icon, except the library's filters, and the same action always has the same one. Popups close with an ✕, and their main button is at the bottom right. The ⋮ menus are lists of choices, as wide as the popup.
-- **T9** Only what is used all the time is in view. Sorting, list or grid, Select and "Queue all" are in the library's menu, "Take turns" and clearing in the queue's, and the name, theme, admin and leaving in the menu at the top.
+- **T9** Only what is used all the time is in view. Sorting, list or grid, Select and "Queue all" are in the library's menu, "Take turns" and clearing in the queue's, and the name, theme, admin, support and leaving in the menu at the top.
 - **T10** In a row of the library only + always shows. With a mouse, the star, the handle and ⋮ appear on the row under it or with the Tab key, and favorites keep their star, except in the Favorites view. On touch screens the handle and ⋮ always show, and the star is in the ⋮ menu.
+- **T11** "Support" in the menu at the top opens a popup with the owner's InstaPay QR code, their partly hidden name, and a button that saves the picture, because a phone cannot scan its own screen. Anyone who can open the app can see it, also without a PIN. It never opens by itself and is not in the player's own tab. To change it, replace `apps/web/src/features/support/instapay-qr.jpg` and scan the new one with a bank app.
 
 ## Left out on purpose
 
@@ -124,4 +125,4 @@ These exist in the old app. Any can come back; say which.
 | Restoring one room, scheduled backups, and clearing the database | A backup of everything, by hand (A8), and clearing one library (A5) |
 | Full library copy on every device for offline use | The server searches it. Playing needs a connection anyway |
 | Five ready-made rooms, room descriptions, unique PINs | The admin creates what is needed |
-| Support page | Nothing |
+| Support page | A popup in the menu (T11) |

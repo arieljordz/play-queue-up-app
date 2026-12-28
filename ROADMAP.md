@@ -222,6 +222,13 @@ Same layout and behavior, better looking.
 
 **Done when** all videos are still shown, nothing moves while scrolling, and 20,000 videos still load quickly.
 
+## Phase 20: Support
+
+- [x] "Support" in the menu, with an InstaPay QR code that can be saved (T11)
+- [x] The owner scanned it with a bank app and saw the right name
+
+**Done when** someone can pay from another phone, or from the same one with the saved picture.
+
 ## Later, if wanted
 
 - Guests who can add but not skip or clear

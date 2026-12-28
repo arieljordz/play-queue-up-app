@@ -1,8 +1,9 @@
 import { useMutation, useQuery } from "@tanstack/react-query";
-import { LogOut, ShieldUser, UserRound } from "lucide-react";
+import { Coffee, LogOut, ShieldUser, UserRound } from "lucide-react";
 import { useState } from "react";
 import { Link, useLocation } from "react-router";
 import { useAdminDoor } from "../features/admin/AdminLink";
+import SupportDialog from "../features/support/SupportDialog";
 import { showToast } from "../live/roomStore";
 import Button, { buttonClass } from "../ui/Button";
 import MenuButton from "../ui/MenuButton";
@@ -12,10 +13,11 @@ import { useMyName } from "./myName";
 import { sessionQuery } from "./queries";
 import ThemeChoice from "./ThemeChoice";
 
-/** What is needed now and then: theme, name, admin, and leaving the room. */
+/** What is needed now and then: theme, name, admin, support, and leaving the room. */
 export default function AppMenu() {
   const { name } = useMyName();
   const [naming, setNaming] = useState(false);
+  const [supporting, setSupporting] = useState(false);
   const admin = useAdminDoor();
   const isRoom = /^\/room(\/|$)/.test(useLocation().pathname);
   const { data: session } = useQuery({ ...sessionQuery, enabled: isRoom });
@@ -57,6 +59,17 @@ export default function AppMenu() {
               <ShieldUser aria-hidden className="size-5 shrink-0 max-sm:size-4" />
               Admin
             </Link>
+            <Button
+              look="plain"
+              icon={Coffee}
+              className="w-full"
+              onClick={() => {
+                close();
+                setSupporting(true);
+              }}
+            >
+              Support
+            </Button>
             {isRoom && session && (
               <Button
                 look="plain"
@@ -75,6 +88,7 @@ export default function AppMenu() {
         )}
       </MenuButton>
       {naming && <MyNameDialog onClose={() => setNaming(false)} />}
+      {supporting && <SupportDialog onClose={() => setSupporting(false)} />}
       {admin.popup}
     </>
   );

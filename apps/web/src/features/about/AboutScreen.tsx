@@ -70,6 +70,10 @@ export default function AboutScreen() {
         There are no accounts or email addresses, and no advertising or tracking by this app.
         Nothing is sold or shared.
       </p>
+      <p>
+        Support, in the menu, only shows a QR code. Whoever pays does so in their own bank&apos;s
+        app. This app does not see or store payments.
+      </p>
       <h2 className="text-lg font-semibold">Questions</h2>
       <p>
         {data?.contact
