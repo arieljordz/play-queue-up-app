@@ -12,6 +12,7 @@ import Empty from "../../ui/Empty";
 import IconButton from "../../ui/IconButton";
 import LoadProblem from "../../ui/LoadProblem";
 import Message from "../../ui/Message";
+import CloseMatches from "../find/CloseMatches";
 import LayoutSwitch from "../find/LayoutSwitch";
 import LoadMore from "../find/LoadMore";
 import { useSelection } from "../find/useSelection";
@@ -169,6 +170,7 @@ export default function RoomLibrary({ room, others }: Props) {
         </div>
       )}
       {!data && !error && <p role="status">Loading the library…</p>}
+      <CloseMatches to={data?.pages[0]?.isClose && !isPlaceholderData && q} />
       <VideoList videos={videos} selection={selection} />
       {data &&
         total === 0 &&

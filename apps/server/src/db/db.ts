@@ -1,5 +1,5 @@
-import type { Avatar, PlayerProgress, Queue, Video } from "@pqu/shared";
-import { MongoClient } from "mongodb";
+import { searchText, type Avatar, type PlayerProgress, type Queue, type Video } from "@pqu/shared";
+import { MongoClient, type AnyBulkWriteOperation, type Collection } from "mongodb";
 import type { Secret } from "../services/secrets.js";
 import { finishSwap } from "./swap.js";
 
@@ -115,8 +115,8 @@ export function openDb(uri: string, name: string) {
   let retry: NodeJS.Timeout | undefined;
   let closed = false;
   /**
-   * Finishes a restore that was interrupted, and creates the indexes. Creating one
-   * that exists does nothing, so this runs at every start.
+   * Finishes a restore that was interrupted, creates the indexes, and renews old
+   * search texts. What is already done is left as it is, so this runs at every start.
    */
   const ensureIndexes = async () => {
     try {
@@ -133,6 +133,7 @@ export function openDb(uri: string, name: string) {
         collections.library.createIndex({ videoId: 1 }),
         collections.playlists.createIndex({ roomId: 1, updatedAt: -1 }),
       ]);
+      await renewSearchTexts(collections.library);
     } catch (error) {
       if (closed) return;
       console.error("Could not prepare the database; trying again in 30 seconds.", error);
@@ -151,4 +152,27 @@ export function openDb(uri: string, name: string) {
       await client.close();
     },
   };
+}
+
+/**
+ * Earlier versions kept the punctuation. Looks at every start, because during a deploy
+ * the old version still saves videos.
+ */
+async function renewSearchTexts(library: Collection<LibraryDoc>) {
+  let changes: AnyBulkWriteOperation<LibraryDoc>[] = [];
+  const write = async () => {
+    if (changes.length > 0) await library.bulkWrite(changes, { ordered: false });
+    changes = [];
+  };
+  const entries = library.find().project<Pick<LibraryDoc, "_id" | "searchText">>({ searchText: 1 });
+  for await (const { _id, searchText: old } of entries) {
+    const renewed = searchText(old);
+    if (renewed === old) continue;
+    // Not if the title was changed meanwhile.
+    changes.push({
+      updateOne: { filter: { _id, searchText: old }, update: { $set: { searchText: renewed } } },
+    });
+    if (changes.length === 1000) await write();
+  }
+  await write();
 }

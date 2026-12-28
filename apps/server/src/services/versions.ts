@@ -47,10 +47,8 @@ export function versionWords(video: Video) {
 /** Judges text that was stored for searching, before its video is read. */
 export function couldBeVersion(video: Video) {
   const { song } = titleOf(video);
-  return (searchText: string) => {
-    const text = searchText.replace(/['’`]/g, "");
-    return song.filter((word) => text.includes(word)).length >= song.length * ENOUGH;
-  };
+  return (searchText: string) =>
+    song.filter((word) => searchText.includes(word)).length >= song.length * ENOUGH;
 }
 
 /** The most likely other uploads of a video: by title first, then by length. */

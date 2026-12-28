@@ -1,7 +1,7 @@
 // The format of a backup: zipped, one document per line, each after its collection's name.
 import { createGunzip, createGzip } from "node:zlib";
 import { pipeline, Readable } from "node:stream";
-import { AVATARS, roomId, videoId } from "@pqu/shared";
+import { AVATARS, roomId, searchText, videoId } from "@pqu/shared";
 import { BSON, type Db, type Document } from "mongodb";
 import { z } from "zod";
 
@@ -159,5 +159,8 @@ function readLine(line: string, isOurs: boolean): BackupEntry {
   const collection = COLLECTIONS.find((known) => known === name);
   if (!collection) throw notOurs();
   if (!SHAPES[collection].safeParse(doc).success) throw damaged();
-  return { collection, doc: doc as Document };
+  const entryDoc = doc as Document;
+  // Older backups have the punctuation in it.
+  if (collection === "library") entryDoc.searchText = searchText(entryDoc.searchText);
+  return { collection, doc: entryDoc };
 }

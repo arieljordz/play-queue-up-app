@@ -1,4 +1,4 @@
-import { hasEveryWord, MAX_LIST, type FoundLink } from "@pqu/shared";
+import { MAX_LIST, searchList, type FoundLink } from "@pqu/shared";
 import { ChevronsDown, ListMusic } from "lucide-react";
 import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import { useState } from "react";
@@ -6,6 +6,7 @@ import { linkQuery, listQuery } from "../../app/queries";
 import Button from "../../ui/Button";
 import Field from "../../ui/Field";
 import LoadProblem from "../../ui/LoadProblem";
+import CloseMatches from "./CloseMatches";
 import FoundVideos from "./FoundVideos";
 import { setFind } from "./findStore";
 import { BlockedActions } from "./OtherVersions";
@@ -50,7 +51,9 @@ function ListResult({ list }: { list: Exclude<FoundLink, { kind: "video" }> }) {
   const pages = data?.pages ?? [];
   // A playlist can hold the same video twice.
   const all = [...new Map(pages.flatMap((p) => p.videos).map((v) => [v.id, v])).values()];
-  const shown = words.trim() ? all.filter((video) => hasEveryWord(video.title, words)) : all;
+  const { found: shown, isClose } = words.trim()
+    ? searchList(all, (video) => video.title, words)
+    : { found: all, isClose: false };
   const total = Math.min(pages[0]?.total ?? 0, MAX_LIST);
   const skipped = pages.reduce((sum, page) => sum + page.skipped, 0);
 
@@ -86,6 +89,7 @@ function ListResult({ list }: { list: Exclude<FoundLink, { kind: "video" }> }) {
       />
       {data ? (
         <>
+          <CloseMatches to={isClose && words.trim()} />
           <FoundVideos key={id} videos={shown} title={list.title} playlistName={list.title} />
           <p role="status" className="text-sm text-muted">
             {words.trim() && `${shown.length.toLocaleString("en")} match. `}

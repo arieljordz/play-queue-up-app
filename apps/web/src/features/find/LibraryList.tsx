@@ -31,6 +31,7 @@ import MenuButton from "../../ui/MenuButton";
 import AddToPlaylist from "../playlists/AddToPlaylist";
 import { addVideos } from "../queue/addVideos";
 import { videoTitle } from "../queue/VideoLabel";
+import CloseMatches from "./CloseMatches";
 import FavoriteButton, { FavoriteChoice, FavoriteMark } from "./FavoriteButton";
 import { newOrder, renewOldOrder, setFind, useFind } from "./findStore";
 import { setVideoLayout, useVideoLayout } from "./layout";
@@ -203,6 +204,7 @@ export default function LibraryList({ q }: { q: string }) {
         </div>
       )}
       {!data && !error && <p role="status">Loading the library…</p>}
+      <CloseMatches to={data?.pages[0]?.isClose && !isPlaceholderData && filter.q} />
       <VideoList
         videos={videos}
         selection={selection}

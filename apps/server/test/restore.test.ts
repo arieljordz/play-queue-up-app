@@ -125,6 +125,14 @@ describe("a restore (A8)", () => {
     expect(await server.db.library.indexes()).toHaveLength(5);
   });
 
+  it("makes an older backup searchable without punctuation (L10)", async () => {
+    await enterWithVideos();
+    const _id = `${room.id}:${videoIds[0]}`;
+    await server.db.library.updateOne({ _id }, { $set: { searchText: "that’s r&b" } });
+    expect((await restore(await save())).status).toBe(204);
+    expect((await server.db.library.findOne({ _id }))?.searchText).toBe("thats r and b");
+  });
+
   it("ignores the admin password in a file from the backup command", async () => {
     const lines = linesOf(await save());
     const settings = JSON.stringify(["settings", { _id: "admin", auth: { salt: "a", hash: "b" } }]);

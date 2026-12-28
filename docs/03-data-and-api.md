@@ -20,7 +20,7 @@ A design to build from. If something changes while building, update this file in
 
 Favorites and recently played are fields of the library entry, not separate lists. That works because everything queued is also in the library (Q3).
 
-`sortTitle` and `searchText` are made from the title and channel, without capitals and accents. Numbers in `sortTitle` are padded, so "Part 2" comes before "Part 10". The refresh job updates both.
+`sortTitle` is made from the title, and `searchText` from the title and channel, both without capitals and accents. `searchText` also has no punctuation, and "and" for "&" (L10). At every start the server renews those an earlier version made, and a restore does so for an older backup. Numbers in `sortTitle` are padded, so "Part 2" comes before "Part 10". The refresh job updates both.
 
 ### Indexes
 
@@ -34,7 +34,7 @@ Favorites and recently played are fields of the library entry, not separate list
 | `videos` | `fetchedAt` | Refresh job |
 | `sessions`, `attempts`, `search_cache` | `expiresAt`, expiring | Automatic cleanup |
 
-Library search checks each word against `searchText` within one room. With at most 20,000 entries this needs no search engine: a test requires an answer in under half a second.
+Library search checks each word against `searchText` within one room. If nothing matches, it reads the texts of what is shown, looks for words close to the typed ones, and searches for those too (L10). Pages of a library say so with `isClose`. The rules are in `packages/shared/src/words.ts`, which the web app also uses for pasted playlists. With at most 20,000 entries this needs no search engine: tests require an answer in under half a second, also with a typing mistake. Only the first such search after a start may take a little longer.
 
 ### Recommended order
 

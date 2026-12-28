@@ -9,3 +9,4 @@ export * from "./rooms.js";
 export * from "./usage.js";
 export * from "./videos.js";
 export * from "./text.js";
+export * from "./words.js";

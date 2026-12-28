@@ -1,17 +1,19 @@
 import {
   MAX_LIBRARY,
   MAX_QUEUE,
+  closePatterns,
   type DataChanged,
   type LibraryFilter,
   type LibraryPage,
   type SaveResult,
   type Video,
+  wordPatterns,
 } from "@pqu/shared";
 import { MongoBulkWriteError, type Filter, type Sort } from "mongodb";
 import type { Db, LibraryDoc } from "../db/db.js";
 import { AppError, roomGone } from "./errors.js";
 import { createOrders, scoreVideos } from "./recommend.js";
-import { everyWord, libraryText } from "./text.js";
+import { libraryText } from "./text.js";
 import { createTurns } from "./turns.js";
 import type { Videos } from "./videos.js";
 
@@ -33,15 +35,9 @@ const sortBy = ({ field, direction }: Order): Sort => ({ [field]: direction, _id
 const isRecommended = ({ view, sort }: LibraryFilter) =>
   sort === "recommended" && view !== "recent";
 
-const filterOf = (roomId: string, { view, q }: LibraryFilter): Filter<LibraryDoc> => {
-  const words = everyWord(q);
-  return {
-    roomId,
-    ...(view === "favorites" && { isFavorite: true }),
-    ...(view === "recent" && { lastPlayedAt: { $ne: null } }),
-    ...(words.length > 0 && { $and: words }),
-  };
-};
+const everyOne = (patterns: string[]): Filter<LibraryDoc> => ({
+  $and: patterns.map((pattern) => ({ searchText: { $regex: pattern } })),
+});
 const entryId = (roomId: string, videoId: string) => `${roomId}:${videoId}`;
 
 /** Each room's own collection of videos. */
@@ -49,8 +45,46 @@ export function createLibrary(db: Db, videos: Videos, changed: Changed) {
   const inTurn = createTurns();
   const inOrder = createOrders();
 
-  /** Everything the filter shows, the recommended first. */
-  const recommended = async (roomId: string, filter: LibraryFilter) => {
+  /** Finds what is shown. Forgives typing mistakes if nothing has the typed words (L10). */
+  const search = async (
+    roomId: string,
+    { view, q }: LibraryFilter,
+  ): Promise<{ shown: Filter<LibraryDoc>; isClose: boolean }> => {
+    const inView: Filter<LibraryDoc> = {
+      roomId,
+      ...(view === "favorites" && { isFavorite: true }),
+      ...(view === "recent" && { lastPlayedAt: { $ne: null } }),
+    };
+    if (!q) return { shown: inView, isClose: false };
+    const patterns = wordPatterns(q);
+    // Only punctuation, which finds nothing.
+    if (patterns.length === 0) return { shown: { _id: "" }, isClose: false };
+
+    // The room by its ids. By roomId, MongoDB first tries every index that starts with it,
+    // which takes several times as long when there is nothing to find.
+    const { roomId: _, ...rest } = inView;
+    const byIds = { ...rest, _id: { $gt: `${roomId}:`, $lt: `${roomId};` } };
+    const hasAny = async (words: Filter<LibraryDoc>) =>
+      (await db.library.findOne({ ...byIds, ...words }, { projection: { _id: 1 } })) !== null;
+
+    const exact = everyOne(patterns);
+    if (await hasAny(exact)) return { shown: { ...inView, ...exact }, isClose: false };
+    const docs = await db.library.find(byIds, { projection: { _id: 0, searchText: 1 } }).toArray();
+    const near = closePatterns(
+      q,
+      docs.map((doc) => doc.searchText),
+    );
+    const close = near && everyOne(near);
+    if (!close || !(await hasAny(close))) return { shown: { _id: "" }, isClose: false };
+    return { shown: { ...inView, ...close }, isClose: true };
+  };
+
+  /** All that is shown, the recommended first. */
+  const recommended = async (
+    roomId: string,
+    shown: Filter<LibraryDoc>,
+    order: string | undefined,
+  ) => {
     const score = async () => {
       const entries = await db.library
         .find({ roomId }, { projection: { _id: 0, searchText: 0, sortTitle: 0, roomId: 0 } })
@@ -64,13 +98,10 @@ export function createLibrary(db: Db, videos: Videos, changed: Changed) {
         .toArray();
       return scoreVideos(entries, new Map(known.map((video) => [video._id, video])), Date.now());
     };
-    const { order } = filter;
     const [scores, docs] = await Promise.all([
       order ? inOrder(`${roomId}:${order}`, score) : score(),
       db.library
-        .find(filterOf(roomId, filter), {
-          projection: { _id: 0, videoId: 1, isFavorite: 1, addedAt: 1 },
-        })
+        .find(shown, { projection: { _id: 0, videoId: 1, isFavorite: 1, addedAt: 1 } })
         .toArray(),
     ]);
     return docs
@@ -129,8 +160,9 @@ export function createLibrary(db: Db, videos: Videos, changed: Changed) {
     save,
 
     async page(roomId: string, query: LibraryFilter & { cursor?: string }): Promise<LibraryPage> {
+      const { shown: filter, isClose } = await search(roomId, query);
       if (isRecommended(query)) {
-        const all = await recommended(roomId, query);
+        const all = await recommended(roomId, filter, query.order);
         let rest = all;
         if (query.cursor !== undefined) {
           const [score, videoId] = readCursor(query.cursor);
@@ -143,9 +175,9 @@ export function createLibrary(db: Db, videos: Videos, changed: Changed) {
           videos: withDetails(shown, await videos.read(shown.map((entry) => entry.videoId))),
           total: query.cursor === undefined ? all.length : 0,
           next: rest.length > PAGE ? cursorOf(end!.score, end!.videoId) : null,
+          isClose,
         };
       }
-      const filter = filterOf(roomId, query);
       const order = orderOf(query);
       const from = query.cursor === undefined ? {} : after(order, query.cursor);
       const [docs, total] = await Promise.all([
@@ -163,15 +195,17 @@ export function createLibrary(db: Db, videos: Videos, changed: Changed) {
         videos: withDetails(shown, details),
         total,
         next: docs.length > PAGE ? cursorAt(order, shown.at(-1)!) : null,
+        isClose,
       };
     },
 
     /** Everything shown that can be queued, as far as a queue can hold it. */
     async playable(roomId: string, filter: LibraryFilter): Promise<Video[]> {
+      const { shown } = await search(roomId, filter);
       const docs = isRecommended(filter)
-        ? (await recommended(roomId, filter)).slice(0, MAX_QUEUE)
+        ? (await recommended(roomId, shown, filter.order)).slice(0, MAX_QUEUE)
         : await db.library
-            .find(filterOf(roomId, filter), { projection: { videoId: 1 } })
+            .find(shown, { projection: { videoId: 1 } })
             .sort(sortBy(orderOf(filter)))
             .limit(MAX_QUEUE)
             .toArray();
@@ -181,9 +215,8 @@ export function createLibrary(db: Db, videos: Videos, changed: Changed) {
     },
 
     async ids(roomId: string, filter: LibraryFilter): Promise<string[]> {
-      const docs = await db.library
-        .find(filterOf(roomId, filter), { projection: { _id: 0, videoId: 1 } })
-        .toArray();
+      const { shown } = await search(roomId, filter);
+      const docs = await db.library.find(shown, { projection: { _id: 0, videoId: 1 } }).toArray();
       return docs.map((doc) => doc.videoId);
     },
 

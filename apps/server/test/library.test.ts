@@ -88,6 +88,51 @@ describe("the library", () => {
     expect(await titles("q=BEYONC%C3%89")).toHaveLength(1);
   });
 
+  it("ignores punctuation (L10)", async () => {
+    await server.db.videos.updateOne({ _id: IDS[0]! }, { $set: { title: "That’s Hip-Hop" } });
+    await save(IDS);
+    for (const typed of ["That's", "thats", "that’s", "hiphop", "hip-hop"]) {
+      expect(await titles(`q=${encodeURIComponent(typed)}`), typed).toEqual(["That’s Hip-Hop"]);
+    }
+  });
+
+  it("shows close matches, and says so, when nothing has the typed words (L10)", async () => {
+    await save(IDS);
+    const exact = await page("q=caminandes");
+    expect(exact).toMatchObject({ isClose: false });
+    expect(exact.total).toBeGreaterThan(0);
+    for (const sort of ["added", "title", "recommended"]) {
+      const { videos } = await page(`q=caminandes&sort=${sort}`);
+      expect(await page(`q=camimandes&sort=${sort}`)).toMatchObject({
+        isClose: true,
+        total: exact.total,
+        videos: videos.map(({ id }) => ({ id })),
+      });
+    }
+    // What acts on everything shown takes the same videos.
+    const ids = await device.send("GET", "/library/ids?q=camimandes");
+    expect(ids.body.videoIds).toHaveLength(exact.total);
+    const playable = await device.send("GET", "/library/playable?q=camimandes");
+    expect(playable.body.videos).toHaveLength(exact.total);
+    // The admin's Library searches the same way.
+    const byAdmin = await admin.send("GET", `/admin/rooms/${room.id}/library?q=camimandes`);
+    expect(byAdmin.body).toMatchObject({ isClose: true, total: exact.total });
+    // Only among what is shown.
+    expect(await page("view=favorites&q=camimandes")).toMatchObject({ isClose: false, total: 0 });
+    expect(await page("q=nothinglikethis")).toMatchObject({ isClose: false, total: 0 });
+  });
+
+  it("renews the search texts of earlier versions, and nothing else (L10)", async () => {
+    await save(IDS.slice(0, 2));
+    const _id = `${room.id}:${IDS[0]}`;
+    await server.db.library.updateOne({ _id }, { $set: { searchText: "that’s r&b", plays: 3 } });
+    const before = await server.db.library.find().sort({ _id: 1 }).toArray();
+    await server.db.ensureIndexes();
+    expect(await server.db.library.find().sort({ _id: 1 }).toArray()).toEqual(
+      before.map((doc) => (doc._id === _id ? { ...doc, searchText: "thats r and b" } : doc)),
+    );
+  });
+
   it("saves a deleted video again when it becomes a favorite (L6)", async () => {
     const set = (id: string, isFavorite: boolean) =>
       device.send("PATCH", `/library/${id}`, { isFavorite });
@@ -164,6 +209,15 @@ describe("the library", () => {
     const took = performance.now() - started;
     expect(found.total).toBeGreaterThan(200);
     expect(took).toBeLessThan(500);
+    // With a typing mistake. The first one after a start is slower, so the best of three counts.
+    const times: number[] = [];
+    for (let i = 0; i < 3; i += 1) {
+      const startedClose = performance.now();
+      const close = await page("q=sumner%20band%2042%20song&sort=title");
+      times.push(performance.now() - startedClose);
+      expect(close).toMatchObject({ isClose: true, total: found.total });
+    }
+    expect(Math.min(...times)).toBeLessThan(500);
     const { body } = await save(IDS);
     expect(body).toEqual({ added: 1, already: 0, leftOut: 9 });
     const all = await device.send("GET", "/library/ids");

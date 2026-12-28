@@ -51,7 +51,13 @@ export const listQuery = z.object({
 
 export type LibraryFilter = z.infer<typeof libraryFilter>;
 export type LibraryVideo = Video & { isFavorite: boolean };
-export type LibraryPage = { videos: LibraryVideo[]; total: number; next: string | null };
+export type LibraryPage = {
+  videos: LibraryVideo[];
+  total: number;
+  next: string | null;
+  /** Nothing has the typed words. These have words that are nearly the same (L10). */
+  isClose: boolean;
+};
 export type SaveResult = { added: number; already: number; leftOut: number };
 export type CopyResult = SaveResult & { roomId: string };
 

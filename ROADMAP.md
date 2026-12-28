@@ -229,6 +229,14 @@ Same layout and behavior, better looking.
 
 **Done when** someone can pay from another phone, or from the same one with the saved picture.
 
+## Phase 21: Smarter search
+
+- [x] Punctuation is ignored, and "&" is the same as "and" (L10)
+- [x] Close matches, with a note, when nothing has the typed words (L10)
+- [x] Saved videos and older backups get the new search text by themselves
+
+**Done when** "thats", "that's" and "that’s" find the same songs, and 20,000 videos are still searched in under half a second.
+
 ## Later, if wanted
 
 - Guests who can add but not skip or clear
