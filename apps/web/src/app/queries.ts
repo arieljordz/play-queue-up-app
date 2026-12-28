@@ -12,6 +12,7 @@ import {
   type RoomWithDevices,
   type SearchPage,
   type UsageReport,
+  type VersionsFound,
 } from "@pqu/shared";
 import { infiniteQueryOptions, queryOptions } from "@tanstack/react-query";
 import { ApiError, api, queryClient } from "./api";
@@ -114,7 +115,7 @@ let lastRoom: string | null = null;
 /** Forgets what was loaded in another room. */
 export function enterRoom(roomId: string) {
   if (lastRoom !== null && lastRoom !== roomId) {
-    for (const key of ["library", "playlists", "searches-left"]) {
+    for (const key of ["library", "playlists", "searches-left", "versions"]) {
       queryClient.removeQueries({ queryKey: [key] });
     }
   }
@@ -161,6 +162,22 @@ export const searchQuery = (q: string) =>
     },
     initialPageParam: 1,
     getNextPageParam: (page, _pages, last) => (page.hasMore && last < 20 ? last + 1 : null),
+  });
+
+/** Other uploads of a video that cannot be played here. Only a search costs something. */
+export async function findVersions(id: string, search: boolean) {
+  const path = `/find/versions?${query({ id, search: search ? "yes" : undefined })}`;
+  const found = await api<VersionsFound>("GET", path);
+  queryClient.setQueryData(searchesLeftQuery.queryKey, found.searchesLeft);
+  return found;
+}
+export const versionsQuery = (id: string) =>
+  queryOptions({
+    ...FROM_YOUTUBE,
+    queryKey: ["versions", id],
+    queryFn: () => findVersions(id, false),
+    // Free, and the library may have changed since.
+    staleTime: 0,
   });
 
 export const linkQuery = (link: string) =>

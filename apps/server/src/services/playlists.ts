@@ -47,6 +47,17 @@ export function createPlaylists({ db, videos, library, changed }: Needs) {
     };
   };
 
+  /** Puts another video in the place of one. If it is there already, it stays where it is. */
+  const replace = async (doc: PlaylistDoc, old: string, wanted: string) => {
+    const already = doc.videoIds.includes(wanted);
+    if (!already) {
+      const { leftOut } = await library.save(doc.roomId, [wanted]);
+      if (leftOut > 0) throw new AppError(409, "INVALID", "The library is full");
+    }
+    doc.videoIds = doc.videoIds.flatMap((id) => (id !== old ? id : already ? [] : wanted));
+    return { id: doc._id, added: already ? 0 : 1, already: already ? 1 : 0, leftOut: 0 };
+  };
+
   return {
     /** The last changed first. */
     async list(roomId: string): Promise<PlaylistSummary[]> {
@@ -103,7 +114,12 @@ export function createPlaylists({ db, videos, library, changed }: Needs) {
         let result: PlaylistResult | null = null;
         if ("name" in input) doc.name = input.name;
         else if ("add" in input) result = await add(doc, input.add);
-        else {
+        else if ("replace" in input) {
+          // Someone else removed or replaced it meanwhile.
+          if (!doc.videoIds.includes(input.replace)) return null;
+          if (input.replace === input.with) return null;
+          result = await replace(doc, input.replace, input.with);
+        } else {
           const moving = "move" in input ? input.move : input.remove;
           if (!doc.videoIds.includes(moving)) return null;
           const rest = doc.videoIds.filter((videoId) => videoId !== moving);

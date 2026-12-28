@@ -21,6 +21,8 @@ export const changePlaylistInput = z.union([
   z.strictObject({ name }),
   z.strictObject({ add: z.array(videoId).min(1).max(2000) }),
   z.strictObject({ remove: videoId }),
+  /** Puts another video in the place of one (Y4). */
+  z.strictObject({ replace: videoId, with: videoId }),
   /** Places a video before another, or last. */
   z.strictObject({ move: videoId, before: videoId.nullable() }),
 ]);

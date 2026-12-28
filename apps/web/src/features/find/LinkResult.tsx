@@ -8,6 +8,7 @@ import Field from "../../ui/Field";
 import LoadProblem from "../../ui/LoadProblem";
 import FoundVideos from "./FoundVideos";
 import { setFind } from "./findStore";
+import { BlockedActions } from "./OtherVersions";
 
 /** What a pasted link leads to: a video, or a playlist's or channel's videos. */
 export default function LinkResult({ text }: { text: string }) {
@@ -23,6 +24,7 @@ export default function LinkResult({ text }: { text: string }) {
         videos={[video]}
         title={video.playable ? "Video" : "This video cannot be played in the app"}
       />
+      <BlockedActions video={video} use={{ place: "queue" }} />
       {playlistId && (
         <Button
           look="plain"

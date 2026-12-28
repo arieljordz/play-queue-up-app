@@ -196,6 +196,14 @@ Same layout and behavior, better looking.
 
 **Done when** everything can still be done with a mouse, the keyboard and a finger, from 320 px phones to a wide screen.
 
+## Phase 17: Videos that play only on YouTube
+
+- [x] "Find another version" for links, the library, playlists and skipped videos (F10, P9)
+- [x] A chosen version takes the blocked one's place in a playlist (Y4)
+- [x] "Open on YouTube" on the playing device (F11)
+
+**Done when** a blocked video never stops the queue, and looking for another version uses a search only after a tap.
+
 ## Later, if wanted
 
 - Guests who can add but not skip or clear

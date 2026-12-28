@@ -17,8 +17,16 @@ import { addLocal, NEW_SYNC, onApplied, onReply, onSnapshot, type Sync } from ".
 
 const REPLY_MS = 10_000;
 const TOAST_MS = 10_000;
+/** With something to decide, on a screen nobody may be holding. */
+const LONG_TOAST_MS = 30_000;
 
-export type Toast = { id: string; text: string; undo: QueueAction | null };
+export type Toast = {
+  id: string;
+  text: string;
+  undo: QueueAction | null;
+  /** The video that was skipped, to find another version of it (F10). */
+  skipped: Video | null;
+};
 
 /** The room's player, with this device's clock. */
 export type RoomPlayer = {
@@ -88,10 +96,14 @@ export function undoLast() {
 }
 
 let toastTimer: ReturnType<typeof setTimeout> | undefined;
-export function showToast(text: string, undo: QueueAction | null = null) {
+export function showToast(
+  text: string,
+  undo: QueueAction | null = null,
+  skipped: Video | null = null,
+) {
   clearTimeout(toastTimer);
-  set({ toast: { id: newId(), text, undo } });
-  toastTimer = setTimeout(closeToast, TOAST_MS);
+  set({ toast: { id: newId(), text, undo, skipped } });
+  toastTimer = setTimeout(closeToast, skipped ? LONG_TOAST_MS : TOAST_MS);
 }
 export function closeToast() {
   clearTimeout(toastTimer);

@@ -6,6 +6,7 @@ import IconButton from "../../ui/IconButton";
 import { addVideos } from "../queue/addVideos";
 import VideoLabel, { videoDetails, VideoPicture, videoTitle } from "../queue/VideoLabel";
 import { useVideoLayout } from "./layout";
+import { BlockedActions, type VersionFor } from "./OtherVersions";
 import type { Selection } from "./useSelection";
 
 type Props<T> = {
@@ -15,10 +16,13 @@ type Props<T> = {
   actions?: (video: T) => ReactNode;
   /** Before the details of each video. */
   mark?: (video: T) => ReactNode;
+  /** Offers other versions of videos that cannot be played, for this. */
+  versionsFor?: VersionFor;
 };
 
 /** Videos to add to the queue, or to tick: rows or tiles (L7). */
-export default function VideoList<T extends Video>({ videos, selection, actions, mark }: Props<T>) {
+export default function VideoList<T extends Video>(props: Props<T>) {
+  const { videos, selection, actions, mark, versionsFor } = props;
   const ready = useRoom((state) => state.ready);
   const isGrid = useVideoLayout() === "grid";
   const Item = isGrid ? Tile : Row;
@@ -57,12 +61,16 @@ export default function VideoList<T extends Video>({ videos, selection, actions,
                 buttons={
                   <>
                     {actions?.(video)}
-                    <IconButton
-                      icon={Plus}
-                      label={`Add ${videoTitle(video)} to the queue`}
-                      disabled={!ready || !video.playable}
-                      onClick={() => addVideos([video])}
-                    />
+                    {versionsFor && !video.playable && video.title ? (
+                      <BlockedActions video={video} use={versionsFor} inRow />
+                    ) : (
+                      <IconButton
+                        icon={Plus}
+                        label={`Add ${videoTitle(video)} to the queue`}
+                        disabled={!ready || !video.playable}
+                        onClick={() => addVideos([video])}
+                      />
+                    )}
                   </>
                 }
               />

@@ -1,9 +1,18 @@
-import { normalize, parseLink, type FoundLink, type ListPage, type SearchPage } from "@pqu/shared";
+import {
+  normalize,
+  parseLink,
+  type FoundLink,
+  type ListPage,
+  type SearchPage,
+  type VersionsFound,
+  type Video,
+} from "@pqu/shared";
 import type { Db } from "../db/db.js";
 import { outOfSearches, type YouTube } from "../youtube/client.js";
 import type { Usage } from "../youtube/usage.js";
 import { AppError } from "./errors.js";
 import { createTurns } from "./turns.js";
+import { couldBeVersion, pickVersions, versionWords } from "./versions.js";
 import type { Videos } from "./videos.js";
 
 const CACHE_MS = 24 * 60 * 60 * 1000;
@@ -18,8 +27,36 @@ export function createFind({ db, youtube, usage, videos }: Needs) {
 
   const cached = (key: string) => db.searches.findOne({ _id: key, expiresAt: { $gt: new Date() } });
 
+  /** Videos of the room's library and of all kept searches that could be another version. */
+  const nearby = async (roomId: string, video: Video) => {
+    const isClose = couldBeVersion(video);
+    const [entries, searches] = await Promise.all([
+      db.library.find({ roomId }, { projection: { videoId: 1, searchText: 1 } }).toArray(),
+      db.searches.find({ expiresAt: { $gt: new Date() } }).toArray(),
+    ]);
+    const ids = new Set([
+      ...entries.filter((entry) => isClose(entry.searchText)).map((entry) => entry.videoId),
+      ...searches.flatMap((search) => search.videoIds),
+    ]);
+    return [...(await videos.read([...ids])).values()];
+  };
+
   return {
     searchesLeft: usage.searchesLeft,
+
+    /** Other uploads of a video (F10). Searches YouTube only when told to. */
+    async versions(roomId: string, id: string, maySearch: boolean): Promise<VersionsFound> {
+      const video = (await videos.read([id])).get(id);
+      if (!video?.title) throw notFound("YouTube no longer has this video.");
+      const words = versionWords(video);
+      if (maySearch) await this.search(roomId, words, 1);
+      const [candidates, hit, searchesLeft] = await Promise.all([
+        nearby(roomId, video),
+        cached(`1 ${normalize(words)}`),
+        usage.searchesLeft(roomId),
+      ]);
+      return { videos: pickVersions(video, candidates), searched: hit !== null, searchesLeft };
+    },
 
     async search(roomId: string, q: string, page: number): Promise<SearchPage> {
       const words = normalize(q);

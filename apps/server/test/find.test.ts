@@ -241,6 +241,66 @@ describe("links (F3 to F5)", () => {
   });
 });
 
+describe("other versions of a blocked video (F10)", () => {
+  const BLOCKED = "blocked0001";
+  const WORDS = "adele hello";
+  const status = { embeddable: false, privacyStatus: "public", uploadStatus: "processed" };
+  const versions = async (id = BLOCKED, extra = "") =>
+    device.send("GET", `/find/versions?id=${id}${extra}`);
+  const idsOf = (body: { videos: { id: string }[] }) => body.videos.map((video) => video.id);
+  const add = (id: string, title: string, more = {}) => youtube.videos.set(id, { title, ...more });
+
+  beforeEach(async () => {
+    add(BLOCKED, "Adele - Hello (Official Music Video)", { broken: { status } });
+    expect((await link(`https://youtu.be/${BLOCKED}`)).body.video.playable).toBe(false);
+  });
+
+  it("come from the library and kept searches, without using a search", async () => {
+    add("library0001", "Adele - Hello (Lyrics)");
+    add("library0002", "Adele - Skyfall");
+    await link("https://youtu.be/library0001");
+    await link("https://youtu.be/library0002");
+    await device.send("POST", "/library", { videoIds: ["library0001", "library0002"] });
+    add("search00001", "Hello - Adele (Audio)");
+    add("search00002", "Adele Hello", { broken: { status } });
+    youtube.searches.set("slow songs", ["search00001", "search00002"]);
+    await search("slow songs");
+
+    const { body } = await versions();
+    expect(idsOf(body).sort()).toEqual(["library0001", "search00001"]);
+    expect(body).toMatchObject({ searched: false, searchesLeft: 2 });
+    expect(youtube.count("search")).toBe(1);
+  });
+
+  it("are searched for on YouTube only when asked, and once a day", async () => {
+    add("search00001", "Adele - Hello (Lyrics)");
+    youtube.searches.set(WORDS, ["search00001"]);
+    expect((await versions()).body).toEqual({ videos: [], searched: false, searchesLeft: 3 });
+    expect(youtube.count("search")).toBe(0);
+
+    const found = (await versions(BLOCKED, "&search=yes")).body;
+    expect(found).toMatchObject({ searched: true, searchesLeft: 2 });
+    expect(idsOf(found)).toEqual(["search00001"]);
+    expect((await versions()).body).toEqual(found);
+    expect((await versions(BLOCKED, "&search=yes")).body).toEqual(found);
+    expect(youtube.count("search")).toBe(1);
+  });
+
+  it("keep to the room's searches", async () => {
+    for (const q of ["a", "b", "c"]) await search(q);
+    const { status, body } = await versions(BLOCKED, "&search=yes");
+    expect([status, body.error.code]).toEqual([429, "SEARCH_LIMIT"]);
+    expect((await versions()).status).toBe(200);
+  });
+
+  it("are not looked for without a title, or outside a room", async () => {
+    expect((await versions("unknown0000")).status).toBe(404);
+    expect((await versions("bad")).status).toBe(400);
+    const { status } = await server.browser().send("GET", `/find/versions?id=${BLOCKED}`);
+    expect(status).toBe(401);
+  });
+});
+
 describe("keeping details fresh", () => {
   const setUp = () => {
     const usage = createUsage(server.db, settings());

@@ -86,6 +86,8 @@ Commands name items by `queueId`, never by position, so they stay correct when t
 - Progress is sent only when it changes unexpectedly: start, pause, seek or stall. Devices count the seconds themselves.
 - `engine.ts` decides when to load, start, restart and skip. It does not know the page or the server, so its tests use a simulated YouTube player. `session.ts` connects it to the lease, the queue and the browser.
 - A pause counts as a person's only when the page is visible and YouTube's frame has the focus. Any other pause, such as a phone's, is undone when possible.
+- A video whose owner turned off embedding cannot be played here by any setting (errors 101 and 150). Downloading or relaying it would break YouTube's terms, so the app offers another upload or YouTube itself (F10, F11).
+- `playerHere.ts` remembers the player this browser started, so its other tabs know that they are on the playing device.
 - After five videos in a row fail, the player stops instead of emptying the queue: the problem is then likely the device.
 
 ## Finding videos on YouTube
@@ -108,6 +110,7 @@ How a YouTube search works:
 - It asks for 50 results, the most possible, because the cost is per search, not per result. "More results" uses another search.
 - Only embeddable videos are requested. A second call adds lengths.
 - Searches are normalized (case, spaces) before checking the cache.
+- "Find another version" (F10) compares titles without words such as "official video", and puts karaoke, live or cover versions after the same kind. `versions.ts` holds the rules. Its search is kept like any other, so asking again is free for 24 hours.
 - Each room has its own daily share, 40 by default, so one room cannot use all 100.
 
 A channel's videos without Shorts come from a list YouTube keeps for every channel, named `UULF` plus the channel's ID. It is not documented. If it ever stops working, "Include Shorts" still reads the documented list of all uploads.

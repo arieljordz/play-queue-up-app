@@ -30,6 +30,11 @@ export const searchQuery = z.object({
   q: words.min(1, "Type what to search for"),
   page: z.coerce.number().int().min(1).max(20).default(1),
 });
+export const versionsQuery = z.object({
+  id: videoId,
+  /** Also searches YouTube, which uses one of the day's searches. */
+  search: z.literal("yes").optional(),
+});
 export const linkInput = z.object({ link: z.string().trim().min(1).max(2000) });
 export const listQuery = z.object({
   id: z.string().regex(/^[\w-]{2,100}$/),
@@ -46,6 +51,14 @@ export type SaveResult = { added: number; already: number; leftOut: number };
 export type CopyResult = SaveResult & { roomId: string };
 
 export type SearchPage = { videos: Video[]; hasMore: boolean; searchesLeft: number };
+/** Other uploads of a video that cannot be played in the app (F10). */
+export type VersionsFound = {
+  /** The most likely first. */
+  videos: Video[];
+  /** Whether YouTube was searched for them, now or in the last 24 hours. */
+  searched: boolean;
+  searchesLeft: number;
+};
 export type FoundLink =
   | { kind: "video"; video: Video; /** The playlist it was opened in. */ playlistId: string | null }
   | {

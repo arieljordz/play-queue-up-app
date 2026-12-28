@@ -6,6 +6,7 @@ import { queryClient } from "../../app/api";
 import { enterRoom, sessionQuery } from "../../app/queries";
 import { useRoomConnection } from "../../live/useRoomConnection";
 import LoadProblem from "../../ui/LoadProblem";
+import OtherVersions from "../find/OtherVersions";
 
 type SignedOut = { roomId: string; reason: RoomClosedReason | "unknown" };
 
@@ -52,5 +53,10 @@ function Connected({ roomId, onSignedOut, children }: ConnectedProps) {
   // Before anything below asks for its data.
   useState(() => enterRoom(roomId));
   useRoomConnection(roomId, onSignedOut);
-  return children;
+  return (
+    <>
+      {children}
+      <OtherVersions />
+    </>
+  );
 }

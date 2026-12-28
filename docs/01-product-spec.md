@@ -57,7 +57,7 @@ Rule IDs (such as Q3) are used in the roadmap and should be used in test names.
 - **P6** Taking over or reloading continues the video where it was.
 - **P7** Pausing with YouTube's own controls pauses the room.
 - **P8** The screen stays on while playing. Lock-screen controls offer play, pause and next.
-- **P9** A video that turns out to be unplayable is skipped, with a message.
+- **P9** A video that turns out to be unplayable is skipped, with a message. When YouTube refuses it for good, the message offers another version (F10), which then plays next, also while taking turns (Q15).
 - **P10** Messages such as "Up next" appear beside the video, never over it.
 - **P11** In its own tab the player fills the window, with one bar of controls. "Up next" shows where the video leaves room: beside it in a wide window, below it on an upright phone. A button fills the whole screen, where the browser allows it.
 
@@ -74,6 +74,8 @@ One box does everything. How it works is in [architecture](02-architecture.md#fi
 - **F7** Only videos that can play in the app are offered. Results show length and channel.
 - **F8** When few searches are left for the day, the app says so and suggests pasting a link.
 - **F9** "Karaoke" and "Lyrics" search YouTube for what is typed plus that word, unless it is already there. Each is a normal search (F2, F8).
+- **F10** "Find another version" is offered for a video that cannot be played in the app: from a pasted link, in the library, in a playlist, and when the player skipped it. It shows up to five other uploads, by title and then by the closest length, and a person chooses. It looks in the library and in the last 24 hours' searches. Only "Search YouTube" in the popup uses a search. What is chosen goes to the queue for a link, to the library beside the blocked one, or in the blocked one's place in that playlist (Y4). Videos removed from YouTube and live ones have no such button. Blocked videos in a pasted playlist or channel are only counted.
+- **F11** "Open on YouTube" is offered for the same videos, and for live ones, but only in the browser that plays the room. It pauses the room and opens a new tab. Nothing tells the app when that video ends, so a person presses play again.
 
 ## Library
 
@@ -91,6 +93,7 @@ One box does everything. How it works is in [architecture](02-architecture.md#fi
 - **Y1** Create, rename, reorder and delete playlists of library videos: up to 200 per room, 1,000 videos each.
 - **Y2** "Play" replaces the queue and offers Undo. "Add to queue" appends.
 - **Y3** Changing the queue never changes the playlist.
+- **Y4** Another version (F10) takes the place of a blocked video, in that playlist only. If it is in the playlist already, the blocked one just leaves. The blocked one stays in the library.
 
 ## App
 
@@ -114,7 +117,7 @@ These exist in the old app. Any can come back; say which.
 | Feature flags (10 switches) | Good defaults, and one switch (A6). Each switch doubles what must be tested |
 | Saved lists, sharing them between rooms, and "My Searches" | Import a playlist or channel straight into the library (F4), and copy it to other rooms (A5) |
 | Import by title search, and oldest first | The normal search. These used the most quota |
-| Videos that only play on youtube.com, with their timer and second tab | They are not offered (F7) |
+| Videos that only play on youtube.com, with their timer and second tab | They are not offered (F7). Another version is (F10), or opening them by hand (F11) |
 | YouTube cost estimates, and quota meters in rooms | A simple warning when searches run low (F8), and the admin's Usage tab (A7) |
 | Backup, restore and clear inside the app | A backup command run by the owner, away from the public site |
 | Full library copy on every device for offline use | The server searches it. Playing needs a connection anyway |

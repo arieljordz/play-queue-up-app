@@ -66,6 +66,35 @@ describe("playlists (Y1)", () => {
     expect(await names()).toEqual(["All"]);
   });
 
+  it("put another video in the place of one, and save it to the library (Y4)", async () => {
+    const { id } = (await create("Party", [A, B, C])).body;
+    const swap = async (replace: string, by: string) => {
+      const { status, body } = await change(id, { replace, with: by });
+      return [status, body.result];
+    };
+    expect(await swap(B, D)).toEqual([200, { id, added: 1, already: 0, leftOut: 0 }]);
+    expect(await videosOf(id)).toEqual([A, D, C]);
+    // The blocked one stays in the library.
+    expect((await device.send("GET", "/library")).body.total).toBe(4);
+    // Someone else did it already.
+    expect(await swap(B, D)).toEqual([200, null]);
+    // One that is there already is not there twice.
+    expect(await swap(A, C)).toEqual([200, { id, added: 0, already: 1, leftOut: 0 }]);
+    expect(await videosOf(id)).toEqual([D, C]);
+    expect((await change(id, { replace: D, with: "unknown0000" })).status).toBe(400);
+    expect(await videosOf(id)).toEqual([D, C]);
+  });
+
+  it("change only the playlist they are asked to", async () => {
+    const one = (await create("One", [A, B])).body.id;
+    const two = (await create("Two", [A, B])).body.id;
+    await change(one, { replace: A, with: C });
+    expect([await videosOf(one), await videosOf(two)]).toEqual([
+      [C, B],
+      [A, B],
+    ]);
+  });
+
   it("lose the videos that are deleted from the library (L4)", async () => {
     const { id } = (await create("Party", [A, B])).body;
     await admin.send("POST", `/admin/rooms/${room.id}/library/delete`, { videoIds: [A] });

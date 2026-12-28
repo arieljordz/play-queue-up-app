@@ -13,6 +13,7 @@ import {
 } from "../../live/roomStore";
 import { PlayerEngine, type EngineStatus, type Wanted } from "./engine";
 import { clearMediaSession, showMediaSession } from "./mediaSession";
+import { startedHere } from "./playerHere";
 import { createWakeLock } from "./wakeLock";
 import { loadYouTube } from "./youtubeApi";
 
@@ -88,6 +89,7 @@ export function startPlayer(
     if (reply?.ok) {
       if (hasPlace) return;
       hasPlace = true;
+      startedHere(playerId);
       const { progress } = reply.state;
       const age = progress?.playing ? Math.min(progress.ageMs, PLAYER_UPDATE_MS) / 1000 : 0;
       void open(progress && { queueId: progress.queueId, position: progress.position + age });
@@ -147,11 +149,12 @@ export function startPlayer(
         // Removing, not skipping: also right when someone played another video meanwhile.
         onEnded: (queueId) => run({ type: "queue.remove", queueId }, { happened: true }),
         onFailed: (queueId, { id, isFinal }) => {
-          const title = useRoom.getState().videos[id]?.title || "a video";
+          const video = useRoom.getState().videos[id];
           // Not when it may have been the network.
           if (isFinal) reportUnplayable(playerId, id);
           run({ type: "queue.remove", queueId }, { happened: true });
-          showToast(`Skipped ${title}. It cannot be played here.`);
+          const text = `Skipped ${video?.title || "a video"}. It cannot be played here.`;
+          showToast(text, null, isFinal && video?.title ? { ...video, playable: false } : null);
         },
         onUserPaused: (isPaused) => run({ type: "playback.set", isPaused }, { happened: true }),
         onProgress: () => void update(),

@@ -1,4 +1,5 @@
 import { MAX_QUEUE, type QueueItem, type Video } from "@pqu/shared";
+import { api } from "../../app/api";
 import { useMyName } from "../../app/myName";
 import { newId } from "../../live/ids";
 import { run, showToast, useRoom } from "../../live/roomStore";
@@ -30,6 +31,20 @@ export function playVideos(videos: Video[]) {
       done: `Playing ${videos.length === 1 ? videos[0]!.title : `${videos.length} videos`}`,
     },
   );
+}
+
+/** Puts a video right after the playing one, whoever's turn it is. */
+export async function playNext(video: Video) {
+  const { items } = useRoom.getState().sync.shown;
+  if (items.length >= MAX_QUEUE) {
+    return showToast(`The queue is full. It holds up to ${LIMIT} videos.`);
+  }
+  run(
+    { type: "queue.insert", items: newItems([video]), afterId: items[0]?.queueId ?? null },
+    { videos: [video], done: `Playing next: ${video.title}` },
+  );
+  // Everything queued is in the library too (Q3). It plays all the same if that is full.
+  await api("POST", "/library", { videoIds: [video.id] }).catch(() => {});
 }
 
 /** Puts videos at the end of the queue, and says what happened. */

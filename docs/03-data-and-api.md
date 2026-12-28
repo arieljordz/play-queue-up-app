@@ -61,7 +61,7 @@ Sent as `room:command`, each with its own `id`. A command whose id is among the 
 | `queue.clear` | | Q6 |
 | `queue.shuffle` | `seed` | Q6. The seed gives everyone the same order |
 | `queue.replace` | `queueIds`, `items` | Y2 and its Undo. Takes the listed items away and puts the new ones in front. What someone added meanwhile is not listed, so it stays |
-| `queue.insert` | `items`, `afterId` or null for the front | Undo of remove and clear. If the item before was played meanwhile, they come next |
+| `queue.insert` | `items`, `afterId` or null for the front | Undo of remove and clear, and the other version of a skipped video (P9). If the item before was played meanwhile, they come next |
 | `queue.reorder` | `queueIds` | Undo of shuffle. Unlisted items go last |
 | `playback.set` | any of `isPaused`, `isRepeat`, `volume`, `isMuted` | Q9 |
 
@@ -115,6 +115,7 @@ All under `/api`. Lists come in pages with a `cursor`.
 | `DELETE /admin/rooms/:id/library` | admin | Clear the library, and empty the playlists |
 | `GET /find/left` | room | Searches left today |
 | `GET /find/search?q=&page=` | room | Search YouTube, through the cache. Also returns searches left |
+| `GET /find/versions?id=&search=` | room | Up to five other uploads of a stored video, whether YouTube was searched for them, and searches left. Only `search=yes` may use a search |
 | `POST /find/link` | room | What a link leads to: a video, or the id of a list |
 | `GET /find/list?id=&page=` | room | A playlist's or channel's videos, 50 at a time |
 | `GET /library?view=&sort=&q=&cursor=` | room | Browse and search the library |
@@ -124,7 +125,7 @@ All under `/api`. Lists come in pages with a `cursor`.
 | `PATCH /library/:videoId` | room | Set favorite. Saves the video again if it was deleted (L6) |
 | `GET /about` | anyone | The contact shown on the privacy page |
 | `GET /playlists`, `GET /playlists/:id`, `POST`, `DELETE /:id` | room | Playlists |
-| `PATCH /playlists/:id` | room | One change: `name`, `add` videos, `remove` one, or `move` one `before` another |
+| `PATCH /playlists/:id` | room | One change: `name`, `add` videos, `remove` one, `replace` one `with` another, or `move` one `before` another |
 | `POST /player/release` | room | Release the lease while a page closes |
 
 Errors look like `{ "error": { "code": "LOCKED", "message": "…", "retryAfterMs": 900000 } }`.

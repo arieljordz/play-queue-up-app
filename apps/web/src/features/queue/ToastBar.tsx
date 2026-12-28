@@ -1,6 +1,7 @@
-import { Undo2, X } from "lucide-react";
+import { Replace, Undo2, X } from "lucide-react";
 import { closeToast, undoLast, useRoom } from "../../live/roomStore";
 import IconButton from "../../ui/IconButton";
+import { askForVersion } from "../find/OtherVersions";
 
 /** Says what just happened, with Undo where there is one. */
 export default function ToastBar() {
@@ -14,6 +15,21 @@ export default function ToastBar() {
           className="pointer-events-auto flex animate-appear items-center gap-2 rounded-xl border border-line bg-raised py-1 pr-1 pl-4 shadow-lg"
         >
           <span className="line-clamp-2 flex-1">{toast.text}</span>
+          {toast.skipped && (
+            <button
+              type="button"
+              onClick={() => {
+                askForVersion(toast.skipped!, { place: "next" });
+                closeToast();
+              }}
+              className="flex min-h-11 shrink-0 items-center gap-2 rounded-lg px-3 font-semibold underline"
+            >
+              <Replace aria-hidden className="size-5 max-sm:hidden" />
+              <span>
+                <span className="max-sm:sr-only">Find </span>another version
+              </span>
+            </button>
+          )}
           {toast.undo && (
             <button
               type="button"

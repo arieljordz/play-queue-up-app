@@ -197,6 +197,7 @@ export default function LibraryList({ q }: { q: string }) {
       <VideoList
         videos={videos}
         selection={selection}
+        versionsFor={{ place: "library" }}
         // Among the favorites every star would be the same.
         mark={(video) => view !== "favorites" && <FavoriteMark video={video} />}
         actions={(video) => (

@@ -14,6 +14,7 @@ import IconButton from "../../ui/IconButton";
 import LoadProblem from "../../ui/LoadProblem";
 import RowMenu, { MoveAndRemove } from "../../ui/RowMenu";
 import SortableList from "../../ui/SortableList";
+import { BlockedActions } from "../find/OtherVersions";
 import { addVideos, playVideos } from "../queue/addVideos";
 import VideoLabel, { videoTitle } from "../queue/VideoLabel";
 import Cover from "./Cover";
@@ -69,6 +70,7 @@ function Opened({ playlist: { id, name, videos } }: { playlist: Playlist }) {
     <>
       {handle}
       <VideoLabel video={video} />
+      <BlockedActions video={video} use={{ place: "playlist", id }} inRow />
       <RowMenu title={videoTitle(video)}>
         {(close) => (
           <MoveAndRemove
@@ -175,7 +177,7 @@ function Opened({ playlist: { id, name, videos } }: { playlist: Playlist }) {
 
 function changed(playlist: Playlist, input: ChangePlaylistInput): Playlist {
   if ("name" in input) return { ...playlist, name: input.name };
-  if ("add" in input) return playlist;
+  if ("add" in input || "replace" in input) return playlist;
   const id = "move" in input ? input.move : input.remove;
   const moving = playlist.videos.find((video) => video.id === id);
   const videos = playlist.videos.filter((video) => video.id !== id);

@@ -9,6 +9,7 @@ import {
   playlistId,
   saveVideosInput,
   searchQuery,
+  versionsQuery,
   videoId,
 } from "@pqu/shared";
 import express, { Router, type Request, type RequestHandler, type Response } from "express";
@@ -33,6 +34,10 @@ export function createRoomApi(roomOnly: RequestHandler, services: RoomServices) 
   api.get("/find/search", async (req, res) => {
     const { q, page } = parse(searchQuery, req.query);
     res.json(await find.search(room(res), q, page));
+  });
+  api.get("/find/versions", async (req, res) => {
+    const { id, search } = parse(versionsQuery, req.query);
+    res.json(await find.versions(room(res), id, search === "yes"));
   });
   api.post("/find/link", async (req, res) => {
     res.json(await find.link(parse(linkInput, req.body).link));
