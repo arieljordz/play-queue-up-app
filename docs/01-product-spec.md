@@ -81,13 +81,14 @@ One box does everything. How it works is in [architecture](02-architecture.md#fi
 ## Library
 
 - **L1** Views: all, favorites, and recently played.
-- **L2** Sort by title or by date added. Search matches every typed word in the title or channel, in any order.
+- **L2** Sort by recommended (L9), which is the default, by date added, or by title. Recently played always shows the last played first. Search matches every typed word in the title or channel, in any order.
 - **L3** Queue one video, or everything shown. More than 25 asks first.
 - **L4** Anyone in the room can select videos, to queue them or add them to a playlist. Only the admin deletes them (A5). They also leave the room's playlists.
 - **L5** Up to 20,000 videos per room. The list loads as it scrolls.
 - **L6** Queue items can be made favorites too, and every device shows it at once. If the video was deleted from the library, this saves it again.
 - **L7** Find shows videos as a list or a grid. Each device remembers its choice. Until then, wide screens show a grid and others a list. A list has one column, two where the titles still have room, and three on very wide screens.
 - **L8** On phones the search box stays in view while the list scrolls. So do the buttons for selected videos. A new search or filter starts at the top.
+- **L9** "Recommended" shows every video, in an order made from what the room does. Favorites, videos played often, and others of their channels come first. Newly added ones are near the top for a day. Those played in the last two days, or often skipped in their first 30 seconds, come later. Some chance, new every day, brings back forgotten ones. Videos that cannot be played come last. It is the same for everyone in the room apart from when each device made its list, and it uses no YouTube searches. Nothing moves while someone looks at the list, and what is added meanwhile goes in front. A new order is made when the app is opened, when someone comes back to the library after 10 minutes, or by choosing "Recommended" again. The admin's Library has no such order.
 
 ## Playlists
 

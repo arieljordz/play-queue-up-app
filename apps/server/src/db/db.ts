@@ -32,6 +32,9 @@ export type LibraryDoc = {
   addedAt: Date;
   isFavorite: boolean;
   lastPlayedAt: Date | null;
+  /** How often it was started, and how often it was skipped early. Missing: never counted. */
+  plays?: number;
+  skips?: number;
 };
 export type PlaylistDoc = {
   _id: string;
@@ -63,6 +66,8 @@ export type PlayerDoc = {
   expiresAt: Date;
   progress: PlayerProgress | null;
   progressAt: Date;
+  /** The last queue item that was counted as played. */
+  started?: string;
 };
 export type SessionDoc = {
   /** Hash of the token in the cookie. */

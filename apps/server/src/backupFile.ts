@@ -45,6 +45,9 @@ const SHAPES = {
     addedAt: z.date(),
     isFavorite: z.boolean(),
     lastPlayedAt: z.date().nullable(),
+    // Older backups have none.
+    plays: z.number().optional(),
+    skips: z.number().optional(),
   }),
   playlists: z.looseObject({
     _id: z.string(),

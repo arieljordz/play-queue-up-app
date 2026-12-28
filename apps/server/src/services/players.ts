@@ -9,6 +9,9 @@ export const PLACE_MS = 90_000;
 /** One in the background: phones suspend such pages, and wake them much later. */
 export const HIDDEN_PLACE_MS = 12 * 60 * 60 * 1000;
 
+/** Next before this many seconds means that nobody wanted to hear it (L9). */
+const EARLY_S = 30;
+
 const NOBODY: PlayerState = { playerId: null, expiresInMs: 0, progress: null };
 
 export type Players = ReturnType<typeof createPlayers>;
@@ -35,6 +38,8 @@ export function createPlayers(db: Db, library: Library) {
         // The room may have been deleted while this waited for its turn.
         if (!doc && !(await db.rooms.findOne({ _id: roomId }))) throw roomGone();
 
+        const { progress } = update;
+        const started = progress?.playing ? progress.queueId : doc?.started;
         const next: PlayerDoc = {
           _id: roomId,
           playerId: update.playerId,
@@ -43,14 +48,14 @@ export function createPlayers(db: Db, library: Library) {
           ...(update.progress || !doc
             ? { progress: update.progress, progressAt: new Date(now) }
             : { progress: doc.progress, progressAt: doc.progressAt }),
+          ...(started && { started }),
         };
         await db.players.replaceOne({ _id: roomId }, next, { upsert: true });
         const state = stateOf(next);
         announce(state);
-        const { progress } = update;
         const before = doc?.progress;
         if (progress?.playing && !(before?.playing && before.queueId === progress.queueId)) {
-          await library.played(roomId, progress.queueId);
+          await library.played(roomId, progress.queueId, started !== doc?.started);
         }
         return state;
       }),
@@ -82,6 +87,13 @@ export function createPlayers(db: Db, library: Library) {
     /** Forgets a deleted room's player. */
     remove: (roomId: string) => inTurn(roomId, () => db.players.deleteOne({ _id: roomId })),
   };
+}
+
+/** Whether the item was started, and has not come far. */
+export function isEarly(doc: PlayerDoc | null, queueId: string) {
+  return (
+    doc?.started === queueId && doc.progress?.queueId === queueId && positionNow(doc) < EARLY_S
+  );
 }
 
 /** Never further than a playing device can be since its last update. */

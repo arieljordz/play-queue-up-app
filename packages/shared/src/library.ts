@@ -13,7 +13,12 @@ export const libraryFilter = z.object({
   /** recent: the videos played last. */
   view: z.enum(["all", "favorites", "recent"]).default("all"),
   /** Recent always shows the last played first. */
-  sort: z.enum(["added", "title"]).default("added"),
+  sort: z.enum(["recommended", "added", "title"]).default("added"),
+  /** Recommended only: any id. As long as it is the same, no video changes its place (L9). */
+  order: z
+    .string()
+    .regex(/^[a-z0-9]{12}$/)
+    .optional(),
   q: words.default(""),
 });
 export const libraryQuery = libraryFilter.extend({ cursor: z.string().max(1000).optional() });

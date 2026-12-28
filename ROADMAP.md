@@ -215,6 +215,13 @@ Same layout and behavior, better looking.
 
 **Done when** a restored room opens with its old PIN, queue, library and playlists, every device was told why it was signed out, and a damaged file changes nothing.
 
+## Phase 19: Recommended videos
+
+- [x] Plays and early skips are counted for each video of a room (L9)
+- [x] "Recommended" as the library's default order, beside Newest and A to Z (L2, L9)
+
+**Done when** all videos are still shown, nothing moves while scrolling, and 20,000 videos still load quickly.
+
 ## Later, if wanted
 
 - Guests who can add but not skip or clear

@@ -17,14 +17,14 @@ export default function ChoiceGroup<T extends string>(props: Props<T>) {
       <p id={id} className="text-sm text-muted">
         {label}
       </p>
-      <div className="flex gap-1 rounded-lg border border-line p-1">
+      <div className="flex flex-wrap gap-1 rounded-lg border border-line p-1">
         {choices.map((choice) => (
           <button
             key={choice.value}
             type="button"
             aria-pressed={choice.value === value}
             onClick={() => onChoose(choice.value)}
-            className="flex min-h-11 flex-1 items-center justify-center gap-2 rounded-md px-2 text-sm font-medium hover:bg-line aria-pressed:bg-primary aria-pressed:text-primary-ink"
+            className="flex min-h-11 flex-auto items-center justify-center gap-1.5 rounded-md px-1 text-sm font-medium whitespace-nowrap hover:bg-line aria-pressed:bg-primary aria-pressed:text-primary-ink"
           >
             <choice.icon aria-hidden className="size-4 shrink-0" />
             {choice.label}

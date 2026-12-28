@@ -9,6 +9,7 @@ import { MongoServerError } from "mongodb";
 import type { Db, QueueDoc } from "../db/db.js";
 import { AppError, roomGone } from "./errors.js";
 import type { Library } from "./library.js";
+import { isEarly } from "./players.js";
 import { createTurns } from "./turns.js";
 import type { Videos } from "./videos.js";
 
@@ -71,6 +72,10 @@ export function createQueues({ db, videos, library }: Needs) {
         if (added.some((item) => !details.has(item.videoId))) {
           throw new AppError(400, "INVALID", "This video is not available");
         }
+        // Asked first: the player soon reports the next video.
+        const isEarlySkip =
+          command.type === "queue.skip" &&
+          isEarly(await db.players.findOne({ _id: roomId }), command.queueId);
         for (let tries = 0; tries < MAX_TRIES; tries += 1) {
           const doc = await load(roomId);
           if (doc.applied.includes(command.id)) return doc.rev;
@@ -82,6 +87,7 @@ export function createQueues({ db, videos, library }: Needs) {
           const applied = [...doc.applied, command.id].slice(-MAX_APPLIED);
           if (!(await save({ ...next, rev, applied }))) continue;
           announce({ rev, command, videos: [...details.values()] });
+          if (isEarlySkip) await library.skipped(roomId, doc.items[0]!.videoId);
           return rev;
         }
         throw new Error(`Could not save the queue of room ${roomId}`);

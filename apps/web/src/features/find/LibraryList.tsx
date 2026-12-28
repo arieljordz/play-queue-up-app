@@ -13,9 +13,10 @@ import {
   Search,
   SearchX,
   SlidersHorizontal,
+  Sparkles,
   Star,
 } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { api } from "../../app/api";
 import { libraryQuery, query } from "../../app/queries";
 import { showToast, useRoom } from "../../live/roomStore";
@@ -31,7 +32,7 @@ import AddToPlaylist from "../playlists/AddToPlaylist";
 import { addVideos } from "../queue/addVideos";
 import { videoTitle } from "../queue/VideoLabel";
 import FavoriteButton, { FavoriteChoice, FavoriteMark } from "./FavoriteButton";
-import { setFind, useFind } from "./findStore";
+import { newOrder, renewOldOrder, setFind, useFind } from "./findStore";
 import { setVideoLayout, useVideoLayout } from "./layout";
 import LoadMore from "./LoadMore";
 import SelectionBar from "./SelectionBar";
@@ -44,6 +45,7 @@ const VIEWS = [
   { view: "recent", label: "Recent" },
 ] as const;
 const SORTS = [
+  { value: "recommended", label: "Recommended", icon: Sparkles },
   { value: "added", label: "Newest", icon: CalendarArrowDown },
   { value: "title", label: "A to Z", icon: ArrowDownAZ },
 ] as const;
@@ -56,8 +58,13 @@ const MANY = 25;
 
 /** The room's own videos, filtered by what is typed. */
 export default function LibraryList({ q }: { q: string }) {
-  const { view, sort } = useFind();
-  const filter = { view, sort, q };
+  const { view, sort, order } = useFind();
+  const filter = { view, sort, q, ...(sort === "recommended" && { order }) };
+  useEffect(() => {
+    renewOldOrder();
+    document.addEventListener("visibilitychange", renewOldOrder);
+    return () => document.removeEventListener("visibilitychange", renewOldOrder);
+  }, []);
   const ready = useRoom((state) => state.ready);
   const library = useInfiniteQuery(libraryQuery(filter));
   const { data, error, refetch, hasNextPage, fetchNextPage, isFetching, isPlaceholderData } =
@@ -146,6 +153,8 @@ export default function LibraryList({ q }: { q: string }) {
                     value={sort}
                     onChoose={(chosen) => {
                       setFind({ sort: chosen });
+                      // Choosing it again asks for a new one.
+                      if (chosen === "recommended") newOrder();
                       close();
                     }}
                   />

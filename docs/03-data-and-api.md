@@ -9,8 +9,8 @@ A design to build from. If something changes while building, update this file in
 | `videos` | YouTube video | `_id` (video ID), `title`, `channelTitle`, `thumbnailUrl`, `durationSec`, `playable`, `fetchedAt`. The details are empty once YouTube no longer has the video |
 | `rooms` | room | `name`, `avatar`, `pinAuth`, `createdAt` |
 | `room_queues` | room | `rev`, `applied` (ids of the last 200 commands), `items: [{ queueId, videoId, addedBy, device }]` (the last two only if known), `isPaused`, `isRepeat`, `volume`, `isMuted`, `takeTurns` |
-| `room_players` | room | `playerId`, `expiresAt`, `progress: { queueId, position, playing }`, `progressAt` |
-| `library` | room and video | `_id` (`<room>:<video>`), `roomId`, `videoId`, `sortTitle`, `searchText`, `addedAt`, `isFavorite`, `lastPlayedAt` |
+| `room_players` | room | `playerId`, `expiresAt`, `progress: { queueId, position, playing }`, `progressAt`, `started` (the last queue item counted as played) |
+| `library` | room and video | `_id` (`<room>:<video>`), `roomId`, `videoId`, `sortTitle`, `searchText`, `addedAt`, `isFavorite`, `lastPlayedAt`, `plays` and `skips` (missing until first counted) |
 | `playlists` | playlist | `roomId`, `name`, `videoIds`, `updatedAt` |
 | `sessions` | sign-in | hashed token, `kind` (room or admin), `roomId`, `secretId` (which PIN or password it was made with), `trusted` (an admin device that is not asked for the password), `expiresAt` |
 | `attempts` | room, admin or address | `fails`, `lockedUntil`, `expiresAt` |
@@ -35,6 +35,10 @@ Favorites and recently played are fields of the library entry, not separate list
 | `sessions`, `attempts`, `search_cache` | `expiresAt`, expiring | Automatic cleanup |
 
 Library search checks each word against `searchText` within one room. With at most 20,000 entries this needs no search engine: a test requires an answer in under half a second.
+
+### Recommended order
+
+`services/recommend.ts` gives every video of a room a score (L9). The server reads the whole library for it, so it keeps the scores in memory: the last 20 orders, each named by the `order` a device sends. The same `order` gives the same places, also for a search or the favorites. A restart forgets them, and the next request makes new ones. Without `order` they are made for that one request.
 
 ### Refresh job
 
@@ -79,7 +83,7 @@ A video that ended, or could not be played, is reported by the player as `queue.
 | `player:release` | `playerId` |
 | `player:failed` | `playerId`, `videoId`. YouTube refuses to play it here. Marks it not playable until the next refresh; believed only from the playing device |
 
-When the progress shows that a queue item started, its library entry gets a new `lastPlayedAt`.
+When the progress shows that a queue item started, its library entry gets a new `lastPlayedAt`. The first time for that queue item, `plays` goes up by one; going on after a pause does not count. A `queue.skip` in the first 30 seconds of a started item raises `skips`.
 
 ### Events
 
@@ -121,8 +125,8 @@ All under `/api`. Lists come in pages with a `cursor`.
 | `GET /find/versions?id=&search=` | room | Up to five other uploads of a stored video, whether YouTube was searched for them, and searches left. Only `search=yes` may use a search |
 | `POST /find/link` | room | What a link leads to: a video, or the id of a list |
 | `GET /find/list?id=&page=` | room | A playlist's or channel's videos, 50 at a time |
-| `GET /library?view=&sort=&q=&cursor=` | room | Browse and search the library |
-| `GET /library/playable?view=&sort=&q=` | room | Up to 1,000 videos of what is shown, for "Queue all" |
+| `GET /library?view=&sort=&order=&q=&cursor=` | room | Browse and search the library. `sort` is `added`, `title` or `recommended`, the last with an `order` |
+| `GET /library/playable?view=&sort=&order=&q=` | room | Up to 1,000 videos of what is shown, for "Queue all" |
 | `GET /library/ids?view=&sort=&q=` | room | IDs of everything shown, for "Select all" |
 | `POST /library` | room | Save videos |
 | `PATCH /library/:videoId` | room | Set favorite. Saves the video again if it was deleted (L6) |

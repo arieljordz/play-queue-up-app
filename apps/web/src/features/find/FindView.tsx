@@ -20,7 +20,7 @@ const WORDS = [
 
 /** One box: typing filters the library, Enter searches YouTube, and links are opened. */
 export default function FindView() {
-  const { text, search, view, sort } = useFind();
+  const { text, search, view, sort, order } = useFind();
   const link = parseLink(text);
   const filter = useDeferredValue(text.trim());
   const { data: left } = useQuery(searchesLeftQuery);
@@ -28,7 +28,7 @@ export default function FindView() {
   const root = useRef<HTMLDivElement>(null);
   const box = useRef<HTMLInputElement>(null);
   // Something else is shown, so start at its top. Not on opening the page.
-  const shows = [filter, search, view, sort].join("\n");
+  const shows = [filter, search, view, sort, order].join("\n");
   const shown = useRef(shows);
   useEffect(() => {
     if (shown.current === shows) return;

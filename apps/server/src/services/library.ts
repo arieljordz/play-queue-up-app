@@ -10,6 +10,7 @@ import {
 import { MongoBulkWriteError, type Filter, type Sort } from "mongodb";
 import type { Db, LibraryDoc } from "../db/db.js";
 import { AppError, roomGone } from "./errors.js";
+import { createOrders, scoreVideos } from "./recommend.js";
 import { everyWord, libraryText } from "./text.js";
 import { createTurns } from "./turns.js";
 import type { Videos } from "./videos.js";
@@ -28,6 +29,10 @@ const orderOf = ({ view, sort }: LibraryFilter): Order =>
       : { field: "addedAt", direction: -1 };
 const sortBy = ({ field, direction }: Order): Sort => ({ [field]: direction, _id: direction });
 
+/** Recent has its own order. */
+const isRecommended = ({ view, sort }: LibraryFilter) =>
+  sort === "recommended" && view !== "recent";
+
 const filterOf = (roomId: string, { view, q }: LibraryFilter): Filter<LibraryDoc> => {
   const words = everyWord(q);
   return {
@@ -42,6 +47,41 @@ const entryId = (roomId: string, videoId: string) => `${roomId}:${videoId}`;
 /** Each room's own collection of videos. */
 export function createLibrary(db: Db, videos: Videos, changed: Changed) {
   const inTurn = createTurns();
+  const inOrder = createOrders();
+
+  /** Everything the filter shows, the recommended first. */
+  const recommended = async (roomId: string, filter: LibraryFilter) => {
+    const score = async () => {
+      const entries = await db.library
+        .find({ roomId }, { projection: { _id: 0, searchText: 0, sortTitle: 0, roomId: 0 } })
+        .toArray();
+      const known = await db.videos
+        .find({ _id: { $in: entries.map((entry) => entry.videoId) } })
+        .project<{ _id: string; channelTitle: string; playable: boolean }>({
+          channelTitle: 1,
+          playable: 1,
+        })
+        .toArray();
+      return scoreVideos(entries, new Map(known.map((video) => [video._id, video])), Date.now());
+    };
+    const { order } = filter;
+    const [scores, docs] = await Promise.all([
+      order ? inOrder(`${roomId}:${order}`, score) : score(),
+      db.library
+        .find(filterOf(roomId, filter), {
+          projection: { _id: 0, videoId: 1, isFavorite: 1, addedAt: 1 },
+        })
+        .toArray(),
+    ]);
+    return docs
+      .map(({ videoId, isFavorite, addedAt }) => ({
+        videoId,
+        isFavorite,
+        // Added after the scores were made: in front, the newest first.
+        score: scores.get(videoId) ?? addedAt.getTime(),
+      }))
+      .sort(byScore);
+  };
 
   /** Saves videos the server knows. One already there stays as it is. */
   const save = (roomId: string, videoIds: string[]): Promise<SaveResult> =>
@@ -89,6 +129,22 @@ export function createLibrary(db: Db, videos: Videos, changed: Changed) {
     save,
 
     async page(roomId: string, query: LibraryFilter & { cursor?: string }): Promise<LibraryPage> {
+      if (isRecommended(query)) {
+        const all = await recommended(roomId, query);
+        let rest = all;
+        if (query.cursor !== undefined) {
+          const [score, videoId] = readCursor(query.cursor);
+          const last = { score: Number(score), videoId };
+          rest = all.filter((entry) => byScore(entry, last) > 0);
+        }
+        const shown = rest.slice(0, PAGE);
+        const end = shown.at(-1);
+        return {
+          videos: withDetails(shown, await videos.read(shown.map((entry) => entry.videoId))),
+          total: query.cursor === undefined ? all.length : 0,
+          next: rest.length > PAGE ? cursorOf(end!.score, end!.videoId) : null,
+        };
+      }
       const filter = filterOf(roomId, query);
       const order = orderOf(query);
       const from = query.cursor === undefined ? {} : after(order, query.cursor);
@@ -104,10 +160,7 @@ export function createLibrary(db: Db, videos: Videos, changed: Changed) {
       const shown = docs.slice(0, PAGE);
       const details = await videos.read(shown.map((doc) => doc.videoId));
       return {
-        videos: shown.flatMap(({ videoId, isFavorite }) => {
-          const video = details.get(videoId);
-          return video ? { ...video, isFavorite } : [];
-        }),
+        videos: withDetails(shown, details),
         total,
         next: docs.length > PAGE ? cursorAt(order, shown.at(-1)!) : null,
       };
@@ -115,11 +168,13 @@ export function createLibrary(db: Db, videos: Videos, changed: Changed) {
 
     /** Everything shown that can be queued, as far as a queue can hold it. */
     async playable(roomId: string, filter: LibraryFilter): Promise<Video[]> {
-      const docs = await db.library
-        .find(filterOf(roomId, filter), { projection: { videoId: 1 } })
-        .sort(sortBy(orderOf(filter)))
-        .limit(MAX_QUEUE)
-        .toArray();
+      const docs = isRecommended(filter)
+        ? (await recommended(roomId, filter)).slice(0, MAX_QUEUE)
+        : await db.library
+            .find(filterOf(roomId, filter), { projection: { videoId: 1 } })
+            .sort(sortBy(orderOf(filter)))
+            .limit(MAX_QUEUE)
+            .toArray();
       const ids = docs.map((doc) => doc.videoId);
       const details = await videos.read(ids);
       return ids.flatMap((id) => details.get(id) ?? []).filter((video) => video.playable);
@@ -177,8 +232,8 @@ export function createLibrary(db: Db, videos: Videos, changed: Changed) {
       return docs.map((doc) => doc.videoId);
     },
 
-    /** The player started an item of the queue. */
-    async played(roomId: string, queueId: string) {
+    /** The player started an item of the queue, or went on with it after a pause. */
+    async played(roomId: string, queueId: string, isFirst: boolean) {
       const queue = await db.queues.findOne(
         { _id: roomId, "items.queueId": queueId },
         { projection: { "items.$": 1 } },
@@ -187,10 +242,14 @@ export function createLibrary(db: Db, videos: Videos, changed: Changed) {
       if (!videoId) return;
       await db.library.updateOne(
         { _id: entryId(roomId, videoId) },
-        { $set: { lastPlayedAt: new Date() } },
+        { $set: { lastPlayedAt: new Date() }, ...(isFirst && { $inc: { plays: 1 } }) },
       );
       changed(roomId, "played");
     },
+
+    /** Someone pressed Next soon after it started. */
+    skipped: (roomId: string, videoId: string) =>
+      db.library.updateOne({ _id: entryId(roomId, videoId) }, { $inc: { skips: 1 } }),
 
     /** Deletes a deleted room's library. */
     remove: (roomId: string) => inTurn(roomId, () => db.library.deleteMany({ roomId })),
@@ -201,8 +260,23 @@ export function createLibrary(db: Db, videos: Videos, changed: Changed) {
 function cursorAt({ field }: Order, doc: LibraryDoc) {
   const value = doc[field];
   const plain = value instanceof Date ? value.getTime() : value;
-  return Buffer.from(JSON.stringify([plain, doc._id])).toString("base64url");
+  return cursorOf(plain, doc._id);
 }
+const cursorOf = (value: string | number | null, id: string) =>
+  Buffer.from(JSON.stringify([value, id])).toString("base64url");
+
+type Scored = { score: number; videoId: string };
+const byScore = (a: Scored, b: Scored) =>
+  b.score - a.score || (a.videoId < b.videoId ? -1 : a.videoId > b.videoId ? 1 : 0);
+
+const withDetails = (
+  entries: { videoId: string; isFavorite: boolean }[],
+  details: ReadonlyMap<string, Video>,
+) =>
+  entries.flatMap(({ videoId, isFavorite }) => {
+    const video = details.get(videoId);
+    return video ? { ...video, isFavorite } : [];
+  });
 
 function after({ field, direction }: Order, cursor: string): Filter<LibraryDoc> {
   const [plain, id] = readCursor(cursor);
