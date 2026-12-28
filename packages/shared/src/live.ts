@@ -6,7 +6,7 @@ import type { Video } from "./videos.js";
 
 /** played: only which videos were played recently. */
 export type DataChanged = "library" | "played" | "playlists";
-export type RoomClosedReason = "pin-changed" | "deleted";
+export type RoomClosedReason = "pin-changed" | "deleted" | "restored";
 
 /** Everything a device needs to show the room. */
 export type RoomSnapshot = {

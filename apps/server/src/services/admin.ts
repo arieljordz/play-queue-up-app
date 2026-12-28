@@ -64,6 +64,11 @@ export function createAdmin({ db, sessions, attempts, setupCode }: Needs) {
       return sessions.createForAdmin(await check(password, address));
     },
 
+    /** Asks for the password once more, before something that matters. */
+    async confirm({ password, address }: { password: string; address: string }) {
+      await check(password, address);
+    },
+
     /** This device is no longer asked for the password (A6). Replaces its sign-in. */
     async trust(input: { password: string; address: string; token: string }) {
       const trusted = await sessions.createForTrusted(await check(input.password, input.address));

@@ -1,6 +1,7 @@
 import type { Avatar, PlayerProgress, Queue, Video } from "@pqu/shared";
 import { MongoClient } from "mongodb";
 import type { Secret } from "../services/secrets.js";
+import { finishSwap } from "./swap.js";
 
 export type RoomDoc = {
   _id: string;
@@ -108,9 +109,13 @@ export function openDb(uri: string, name: string) {
 
   let retry: NodeJS.Timeout | undefined;
   let closed = false;
-  /** Creating an index that exists does nothing, so this runs at every start. */
+  /**
+   * Finishes a restore that was interrupted, and creates the indexes. Creating one
+   * that exists does nothing, so this runs at every start.
+   */
   const ensureIndexes = async () => {
     try {
+      await finishSwap(db);
       await Promise.all([
         collections.sessions.createIndex({ expiresAt: 1 }, { expireAfterSeconds: 0 }),
         collections.sessions.createIndex({ roomId: 1 }),
@@ -132,6 +137,8 @@ export function openDb(uri: string, name: string) {
 
   return {
     ...collections,
+    /** For whole collections at a time. */
+    raw: db,
     ensureIndexes,
     close: async () => {
       closed = true;

@@ -77,7 +77,9 @@ If a version is bad, open the service's deploy history and roll back to the prev
 
 ## Backups
 
-Run this on your own computer, with the database address in your local `.env`:
+The **Backup** tab of the admin page downloads a backup, and restores one (A8). Use it on the live site, not on a local copy with the same database: only the server that restores can tell its devices. A restore needs room in the database for the old and the new data at the same time.
+
+The commands below also save the admin password, and work when the site does not. The Backup tab takes their files too, but keeps the current admin password. Run this on your own computer, with the database address in your local `.env`:
 
 ```
 npm run backup
@@ -91,7 +93,7 @@ To bring one back, give the file and a name for a **new** database:
 npm run restore -- backups/the-file.jsonl.gz play-queue-up-restored
 ```
 
-It refuses a database that has anything in it, so it never overwrites the live one. Then set `MONGODB_DB` to the new name, locally and on Render. Everyone enters their PIN again.
+It refuses a database that has anything in it, so it never overwrites the live one. Then set `MONGODB_DB` to the new name, locally and on Render. Everyone enters their PIN again. A file from the Backup tab has no admin password: set it again with the setup code.
 
 ## If something fails
 

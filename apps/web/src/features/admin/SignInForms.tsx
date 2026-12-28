@@ -147,12 +147,17 @@ type SecretFormProps = {
   action: string;
   onSubmit: () => void;
   isPending: boolean;
+  /** Shown on the button meanwhile. */
+  pending?: string;
+  disabled?: boolean;
+  look?: "main" | "danger";
   /** Not given when a field shows it. */
   error?: Error | null;
   children: ReactNode;
 };
 
-function SecretForm({ icon, action, onSubmit, isPending, error, children }: SecretFormProps) {
+export function SecretForm(props: SecretFormProps) {
+  const { icon, action, onSubmit, isPending, error, children } = props;
   const submit = (event: FormEvent) => {
     event.preventDefault();
     onSubmit();
@@ -166,8 +171,13 @@ function SecretForm({ icon, action, onSubmit, isPending, error, children }: Secr
         </Message>
       )}
       <DialogAction>
-        <Button type="submit" icon={icon} disabled={isPending}>
-          {isPending ? "Checking…" : action}
+        <Button
+          type="submit"
+          look={props.look ?? "main"}
+          icon={icon}
+          disabled={isPending || props.disabled}
+        >
+          {isPending ? (props.pending ?? "Checking…") : action}
         </Button>
       </DialogAction>
     </form>

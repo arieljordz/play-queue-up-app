@@ -105,6 +105,9 @@ All under `/api`. Lists come in pages with a `cursor`.
 | `POST /admin/setup` | setup code | First password |
 | `POST /admin/session`, `GET`, `DELETE` | anyone | Admin sign-in, status, sign-out |
 | `GET /admin/usage` | admin | YouTube searches and other calls: today, by room, and the last 14 days |
+| `POST /admin/backup` | admin, with the password | The rooms and everything in them, as a file |
+| `POST /admin/backup/check` | admin | Checks a backup file, and counts what is in it and what is there now |
+| `POST /admin/restore` | admin, with the password in `x-admin-password` | Replaces everything by what is in the file |
 | `PUT /admin/trust` | admin, with the password | Stop asking this device for the password. `DELETE` asks again |
 | `PUT /admin/password` | admin | Change it |
 | `POST /rooms`, `PATCH /rooms/:id`, `DELETE` | admin | Manage rooms |

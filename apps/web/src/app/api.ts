@@ -12,26 +12,56 @@ export class ApiError extends Error {
   }
 }
 
+const offline = () => new ApiError("OFFLINE", "Could not reach the server. Check your connection.");
+
 export async function api<T = void>(
   method: string,
   path: string,
   body?: unknown,
   signal?: AbortSignal,
 ): Promise<T> {
-  let res: Response;
+  const json = { headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) };
+  return answerOf<T>(
+    await request(path, { method, signal: signal ?? null, ...(body !== undefined && json) }),
+  );
+}
+
+/** Sends a file as it is. */
+export async function sendFile<T = void>(
+  path: string,
+  file: Blob,
+  headers: Record<string, string> = {},
+): Promise<T> {
+  const type = { "Content-Type": "application/octet-stream" };
+  return answerOf<T>(
+    await request(path, { method: "POST", headers: { ...type, ...headers }, body: file }),
+  );
+}
+
+/** Asks for a file. */
+export async function fetchFile(path: string, body: unknown): Promise<Blob> {
+  const res = await request(path, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(body),
+  });
+  if (!res.ok) return answerOf<never>(res);
+  // It fails when the file breaks off.
+  return res.blob().catch(() => {
+    throw offline();
+  });
+}
+
+async function request(path: string, options: RequestInit) {
   try {
-    res = await fetch(`/api${path}`, {
-      method,
-      signal: signal ?? null,
-      ...(body !== undefined && {
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(body),
-      }),
-    });
+    return await fetch(`/api${path}`, options);
   } catch (error) {
-    if (signal?.aborted) throw error;
-    throw new ApiError("OFFLINE", "Could not reach the server. Check your connection.");
+    if (options.signal?.aborted) throw error;
+    throw offline();
   }
+}
+
+async function answerOf<T>(res: Response): Promise<T> {
   if (res.status === 204) return undefined as T;
   // While the service starts or restarts, the hosting may answer with a page of its own.
   const data = await res.json().catch(() => null);

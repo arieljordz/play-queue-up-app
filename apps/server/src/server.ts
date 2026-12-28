@@ -8,6 +8,8 @@ import { createAdmin } from "./services/admin.js";
 import { createAttempts } from "./services/attempts.js";
 import { createFind } from "./services/find.js";
 import { createLibrary, type Changed } from "./services/library.js";
+import { createBackups } from "./services/backups.js";
+import { createPause } from "./services/pause.js";
 import { createPlayers } from "./services/players.js";
 import { createPlaylists } from "./services/playlists.js";
 import { createQueues } from "./services/queues.js";
@@ -20,6 +22,7 @@ import { createUsage } from "./youtube/usage.js";
 /** Starts everything. Resolves once it accepts connections. */
 export async function startServer(config: Config) {
   const db = openDb(config.mongoUri, config.mongoDb);
+  const pause = createPause();
   const sessions = createSessions(db);
   const attempts = createAttempts(db);
   const usage = createUsage(db, config.youtube);
@@ -34,10 +37,22 @@ export async function startServer(config: Config) {
 
   // The live server needs the HTTP server, and the pages need the live server.
   const http = createServer((req, res) => app(req, res));
-  const live = createLive(http, config, { sessions, queues, players, videos });
+  const live = createLive(http, config, { sessions, queues, players, videos, pause });
   const rooms = createRooms({ db, sessions, attempts, queues, players, library, playlists, live });
   const admin = createAdmin({ db, sessions, attempts, setupCode: config.adminSetupCode });
-  const app = createApp(config, { rooms, admin, sessions, live, find, library, playlists, usage });
+  const backups = createBackups({ db, live, pause });
+  const app = createApp(config, {
+    rooms,
+    admin,
+    sessions,
+    live,
+    find,
+    library,
+    playlists,
+    usage,
+    backups,
+    pause,
+  });
 
   await new Promise<void>((resolve, reject) => {
     http.once("error", reject);

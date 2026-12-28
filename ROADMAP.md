@@ -20,6 +20,9 @@ Each phase ends with something that works on Render. Finish a phase's "done when
 | 13. Admin tabs | The admin manages every room's library |
 | 14. Trusted devices | The admin's own device opens the admin page without the password |
 | 15. YouTube usage | The admin sees how much of the daily limit is used |
+| 16. A calmer room | Only what is used all the time is in view |
+| 17. Videos that play only on YouTube | A blocked video has another version, or a link |
+| 18. Backup and restore | The admin can go back to an earlier state |
 
 Phases 7 to 11 are enhancements. They do not wait for the trials on real devices that are still open in phases 0 and 3.
 
@@ -203,6 +206,14 @@ Same layout and behavior, better looking.
 - [x] "Open on YouTube" on the playing device (F11)
 
 **Done when** a blocked video never stops the queue, and looking for another version uses a search only after a tap.
+
+## Phase 18: Backup and restore
+
+- [x] A Backup tab that downloads all rooms as one file (A8)
+- [x] Restoring such a file, or one from `npm run backup`, after a check, a comparison and a backup of how things are now (A8)
+- [x] A restore that stops halfway changes nothing, or is finished at the next start
+
+**Done when** a restored room opens with its old PIN, queue, library and playlists, every device was told why it was signed out, and a damaged file changes nothing.
 
 ## Later, if wanted
 

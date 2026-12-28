@@ -13,6 +13,7 @@ type SignedOut = { roomId: string; reason: RoomClosedReason | "unknown" };
 const NOTICES: Record<SignedOut["reason"], string> = {
   "pin-changed": "The room's PIN was changed. Enter the new one to come back.",
   deleted: "This room was deleted.",
+  restored: "The app was restored from a backup. Enter the PIN to come back.",
   unknown: "You were signed out of this room. Its PIN may have changed.",
 };
 

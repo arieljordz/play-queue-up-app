@@ -79,6 +79,8 @@ export type ErrorCode =
   | "SEARCH_LIMIT"
   /** YouTube did not answer, or refused. */
   | "YOUTUBE"
+  /** Nothing can be changed while a backup is being restored. */
+  | "RESTORING"
   | "SERVER_ERROR";
 export type ErrorBody = {
   error: { code: ErrorCode; message: string; attemptsLeft?: number; retryAfterMs?: number };

@@ -1,6 +1,15 @@
 import type { AdminStatus } from "@pqu/shared";
 import { useQuery } from "@tanstack/react-query";
-import { ChartColumn, DoorOpen, KeyRound, Library, Lock, LogOut, ToggleRight } from "lucide-react";
+import {
+  Archive,
+  ChartColumn,
+  DoorOpen,
+  KeyRound,
+  Library,
+  Lock,
+  LogOut,
+  ToggleRight,
+} from "lucide-react";
 import { useEffect, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router";
 import { queryClient } from "../../app/api";
@@ -11,6 +20,7 @@ import Empty from "../../ui/Empty";
 import LoadProblem from "../../ui/LoadProblem";
 import { useTitle } from "../../ui/useTitle";
 import AdminSignIn from "./AdminSignIn";
+import ManageBackup from "./ManageBackup";
 import ManageFeatures from "./ManageFeatures";
 import ManageLibrary from "./ManageLibrary";
 import ManageRooms from "./ManageRooms";
@@ -47,6 +57,7 @@ const TABS = [
   { name: "rooms", to: "/admin", label: "Rooms", icon: DoorOpen },
   { name: "library", to: "/admin/library", label: "Library", icon: Library },
   { name: "usage", to: "/admin/usage", label: "Usage", icon: ChartColumn },
+  { name: "backup", to: "/admin/backup", label: "Backup", icon: Archive },
   { name: "features", to: "/admin/features", label: "Features", icon: ToggleRight },
 ] as const;
 
@@ -100,6 +111,7 @@ function SignedIn({ trusted }: { trusted: boolean }) {
       {tab === "rooms" && <ManageRooms />}
       {tab === "library" && <ManageLibrary roomId={room} />}
       {tab === "usage" && <YouTubeUsage />}
+      {tab === "backup" && <ManageBackup />}
       {tab === "features" && <ManageFeatures />}
       {changing && (
         <Dialog title="Change password" onClose={() => setChanging(false)}>

@@ -12,7 +12,9 @@ import express, { Router, type Request, type RequestHandler, type Response } fro
 import type { Config } from "../config.js";
 import type { Live } from "../live/live.js";
 import type { Admin } from "../services/admin.js";
+import type { Backups } from "../services/backups.js";
 import { AppError, roomGone } from "../services/errors.js";
+import type { Pause } from "../services/pause.js";
 import { publicRoom, type Rooms } from "../services/rooms.js";
 import {
   ADMIN_SESSION_MS,
@@ -22,6 +24,7 @@ import {
 } from "../services/sessions.js";
 import type { Usage } from "../youtube/usage.js";
 import { createAdminLibraryApi } from "./adminLibrary.js";
+import { createBackupApi } from "./backup.js";
 import { ADMIN_COOKIE, ROOM_COOKIE, readCookie } from "./cookies.js";
 import { parse } from "./parse.js";
 import { createRoomApi, type RoomServices } from "./room.js";
@@ -32,6 +35,8 @@ export type Services = RoomServices & {
   sessions: Sessions;
   live: Live;
   usage: Usage;
+  backups: Backups;
+  pause: Pause;
 };
 
 /** The room id in the address. A malformed one cannot be any room's. */
@@ -42,7 +47,7 @@ function idOf(req: Request) {
 }
 
 export function createApi(config: Config, services: Services) {
-  const { rooms, admin, sessions, live, usage } = services;
+  const { rooms, admin, sessions, live, usage, backups, pause } = services;
   const api = Router();
 
   const token = (req: Request, name: string) => readCookie(req.headers.cookie, name);
@@ -77,7 +82,12 @@ export function createApi(config: Config, services: Services) {
     res.locals.roomId = found.room._id;
     next();
   };
-  // Before the small limit below: these take long lists.
+  api.use((req, _res, next) => {
+    if (req.method !== "GET") pause.refuseIfOn();
+    next();
+  });
+  // Before the small limit below: these take files and long lists.
+  api.use(createBackupApi({ adminOnly, addressOf, admin, backups }));
   api.use(createAdminLibraryApi(adminOnly, services));
   api.use(createRoomApi(roomOnly, services));
 

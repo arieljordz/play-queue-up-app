@@ -18,6 +18,7 @@ import { Server, type Socket } from "socket.io";
 import type { Config } from "../config.js";
 import { ROOM_COOKIE, readCookie } from "../http/cookies.js";
 import { AppError } from "../services/errors.js";
+import type { Pause } from "../services/pause.js";
 import { sha256 } from "../services/secrets.js";
 import type { Players } from "../services/players.js";
 import type { Queues } from "../services/queues.js";
@@ -35,11 +36,11 @@ const ofSession = (sessionId: string) => `session:${sessionId}`;
 const deviceOf = (sessionId: string) => sha256(`device:${sessionId}`).slice(0, 12);
 const refuse = (reason: LiveRefusal) => new Error(reason);
 
-type Needs = { sessions: Sessions; queues: Queues; players: Players; videos: Videos };
+type Needs = { sessions: Sessions; queues: Queues; players: Players; videos: Videos; pause: Pause };
 
 /** The live connections. Each belongs to the room its cookie is signed in to. */
 export function createLive(http: HttpServer, config: Config, needs: Needs) {
-  const { sessions, queues, players, videos } = needs;
+  const { sessions, queues, players, videos, pause } = needs;
   const io: LiveServer = new Server(http, {
     path: "/api/live",
     serveClient: false,
@@ -84,6 +85,7 @@ export function createLive(http: HttpServer, config: Config, needs: Needs) {
       command = { ...command, items: command.items.map((item) => ({ ...item, device })) };
     }
     try {
+      pause.refuseIfOn();
       const rev = await queues.run(roomId, command, (change) =>
         io.to(inRoom(roomId)).emit("queue:applied", change),
       );
@@ -102,6 +104,7 @@ export function createLive(http: HttpServer, config: Config, needs: Needs) {
     const update = playerUpdate.safeParse(data);
     if (!update.success) return { ok: false, taken: false };
     try {
+      pause.refuseIfOn();
       const state = await players.update(roomId, update.data, sendPlayer(roomId));
       return state ? { ok: true, state } : { ok: false, taken: true };
     } catch (error) {
@@ -182,6 +185,11 @@ export function createLive(http: HttpServer, config: Config, needs: Needs) {
     closeRoom(roomId: string, reason: RoomClosedReason) {
       io.to(inRoom(roomId)).emit("room:closed", reason);
       io.in(inRoom(roomId)).disconnectSockets(true);
+    },
+    /** Signs every device out of its room. */
+    closeAll(reason: RoomClosedReason) {
+      io.emit("room:closed", reason);
+      io.disconnectSockets(true);
     },
     closeSession: (sessionId: string) => io.in(ofSession(sessionId)).disconnectSockets(true),
     close: () => io.close(),
