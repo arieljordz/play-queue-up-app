@@ -187,6 +187,15 @@ Same layout and behavior, better looking.
 
 **Done when** a new search raises the day's and the room's number, the same search again does not, and a refusal by YouTube is shown as one.
 
+## Phase 16: A calmer room
+
+- [x] Only + on every row, with the star, handle and ⋮ under the mouse, and in a menu for fingers (T10)
+- [x] Sorting, layout, Select, "Queue all", "Take turns", clearing and leaving in menus (T9)
+- [x] One queue panel, where only "Up next" scrolls (T7)
+- [x] Red only for what plays, the open tab, the focus and deleting (T5)
+
+**Done when** everything can still be done with a mouse, the keyboard and a finger, from 320 px phones to a wide screen.
+
 ## Later, if wanted
 
 - Guests who can add but not skip or clear

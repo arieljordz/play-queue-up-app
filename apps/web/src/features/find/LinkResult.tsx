@@ -71,7 +71,7 @@ function ListResult({ list }: { list: Exclude<FoundLink, { kind: "video" }> }) {
             checked={withShorts}
             disabled={loadingAll}
             onChange={(event) => setWithShorts(event.target.checked)}
-            className="size-5 accent-accent"
+            className="size-5 accent-primary"
           />
           Include Shorts
         </label>

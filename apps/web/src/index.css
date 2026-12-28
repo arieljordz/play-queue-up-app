@@ -6,6 +6,13 @@
 /* Beside the queue, with enough height for the list to scroll in a box of its own. */
 @custom-variant pane (@media (min-width: 64rem) and (min-height: 34rem));
 
+/* The same, with enough height for the player's controls to stay above the list. */
+@custom-variant tall (@media (min-width: 64rem) and (min-height: 44rem));
+
+/* What the main way of pointing is. Some phones claim that they can hover. */
+@custom-variant mouse (@media (hover: hover) and (pointer: fine));
+@custom-variant touch (@media (hover: none), (pointer: coarse));
+
 /* The player's own tab: whether the video leaves room for the queue below or beside it. */
 @custom-variant stacked (@media (max-aspect-ratio: 9/10));
 @custom-variant beside (@media (min-aspect-ratio: 37/20) and (min-width: 44rem));
@@ -147,6 +154,18 @@ html {
   }
 }
 
+/* Lesser buttons of a row, with a mouse: only on the row in use. The Tab key finds them. */
+@media (hover: hover) and (pointer: fine) {
+  .on-row:not(
+    [data-row]:hover *,
+    [data-row="dragging"] *,
+    :focus-visible,
+    .on-row-marked[aria-pressed="true"]
+  ) {
+    opacity: 0;
+  }
+}
+
 /* What can be pressed looks like it, and answers at once. */
 a,
 button,
@@ -226,10 +245,19 @@ a:active {
   }
 }
 
+/* Typed in most of the time, so it is marked with less. */
+.search-box:focus-visible {
+  border-color: var(--accent);
+}
+
 /* Not around the whole page, which only takes the focus for screen readers. */
 :focus-visible:not(main) {
   outline: 3px solid var(--accent);
   outline-offset: 2px;
+}
+.search-box:focus-visible:not(main) {
+  outline-width: 1px;
+  outline-offset: 0;
 }
 
 @media (prefers-reduced-motion: reduce) {

@@ -1,13 +1,18 @@
 import type { LibraryFilter, Video } from "@pqu/shared";
 import { useInfiniteQuery, useMutation } from "@tanstack/react-query";
 import {
+  ArrowDownAZ,
+  CalendarArrowDown,
   History,
+  LayoutGrid,
   Library,
+  List,
   ListChecks,
   ListMusic,
   ListPlus,
   Search,
   SearchX,
+  SlidersHorizontal,
   Star,
 } from "lucide-react";
 import { useState } from "react";
@@ -16,24 +21,35 @@ import { libraryQuery, query } from "../../app/queries";
 import { showToast, useRoom } from "../../live/roomStore";
 import Button from "../../ui/Button";
 import Chip from "../../ui/Chip";
+import ChoiceGroup from "../../ui/ChoiceGroup";
 import Dialog from "../../ui/Dialog";
 import DialogAction from "../../ui/DialogAction";
 import Empty from "../../ui/Empty";
 import LoadProblem from "../../ui/LoadProblem";
+import MenuButton from "../../ui/MenuButton";
 import AddToPlaylist from "../playlists/AddToPlaylist";
 import { addVideos } from "../queue/addVideos";
-import FavoriteButton from "./FavoriteButton";
+import { videoTitle } from "../queue/VideoLabel";
+import FavoriteButton, { FavoriteChoice, FavoriteMark } from "./FavoriteButton";
 import { setFind, useFind } from "./findStore";
-import LayoutSwitch from "./LayoutSwitch";
+import { setVideoLayout, useVideoLayout } from "./layout";
 import LoadMore from "./LoadMore";
 import SelectionBar from "./SelectionBar";
 import { useSelection } from "./useSelection";
 import VideoList from "./VideoList";
 
 const VIEWS = [
-  { view: "all", label: "All", icon: Library },
-  { view: "favorites", label: "Favorites", icon: Star },
-  { view: "recent", label: "Recent", icon: History },
+  { view: "all", label: "All" },
+  { view: "favorites", label: "Favorites" },
+  { view: "recent", label: "Recent" },
+] as const;
+const SORTS = [
+  { value: "added", label: "Newest", icon: CalendarArrowDown },
+  { value: "title", label: "A to Z", icon: ArrowDownAZ },
+] as const;
+const LAYOUTS = [
+  { value: "list", label: "List", icon: List },
+  { value: "grid", label: "Grid", icon: LayoutGrid },
 ] as const;
 /** Queueing more than this asks first. */
 const MANY = 25;
@@ -58,6 +74,8 @@ export default function LibraryList({ q }: { q: string }) {
   }
   const videos = data?.pages.flatMap((page) => page.videos) ?? [];
   const total = data?.pages[0]?.total ?? 0;
+  const countText = `${total.toLocaleString("en")} ${total === 1 ? "video" : "videos"}`;
+  const layout = useVideoLayout();
   const count = selection.ids?.size ?? 0;
 
   const queueAll = useMutation({
@@ -102,74 +120,97 @@ export default function LibraryList({ q }: { q: string }) {
           </Button>
         </SelectionBar>
       ) : (
-        // One row where it fits, and else two. On phones it scrolls away with the list.
-        <div className="stick-under -mx-2 flex flex-wrap gap-x-6 gap-y-2 px-2 pb-2 max-lg:static!">
-          <div role="group" aria-label="Show" className="flex flex-wrap gap-2">
+        // On phones it scrolls away with the list.
+        <div className="stick-under -mx-2 flex items-center gap-2 px-2 pb-2 max-lg:static!">
+          <div role="group" aria-label="Show" className="mr-auto flex gap-2 max-[22rem]:gap-1">
             {VIEWS.map((option) => (
               <Chip
                 key={option.view}
                 aria-pressed={view === option.view}
                 onClick={() => setFind({ view: option.view })}
               >
-                <option.icon aria-hidden className="size-4 max-[22rem]:hidden" />
-                <span>
-                  {option.label}
-                  {option.view === "recent" && <span className="max-sm:sr-only">ly played</span>}
-                </span>
+                {option.label}
               </Chip>
             ))}
           </div>
-          <div className="flex flex-1 items-center gap-2 max-[22rem]:gap-1 max-sm:w-full max-sm:flex-none sm:min-w-max">
-            <p role="status" className="mr-auto text-sm leading-tight text-muted">
-              {total > 0 && `${total.toLocaleString("en")} ${total === 1 ? "video" : "videos"}`}
-            </p>
-            {view !== "recent" && (
-              <select
-                aria-label="Sort by"
-                value={sort}
-                onChange={(event) => setFind({ sort: event.target.value as LibraryFilter["sort"] })}
-                className="min-h-11 rounded-lg border border-muted bg-page px-2 max-[22rem]:px-0.5"
-              >
-                <option value="added">Newest</option>
-                <option value="title">A to Z</option>
-              </select>
-            )}
-            <LayoutSwitch />
-            {total > 0 && (
-              <>
-                <Button
-                  look="plain"
-                  icon={ListChecks}
-                  title="Select videos"
-                  className="max-sm:min-w-11"
-                  onClick={() => selection.set([])}
-                >
-                  <span className="max-sm:sr-only">Select</span>
-                </Button>
-                <Button
-                  look="plain"
-                  icon={ListPlus}
-                  title="Add all of these to the queue"
-                  className="max-sm:min-w-11"
-                  disabled={!ready || queueAll.isPending}
-                  onClick={() => {
-                    if (isPlaceholderData) return; // The count is still the previous list's.
-                    if (total > MANY) setAsking("queue");
-                    else queueAll.mutate();
+          <p role="status" className="text-sm whitespace-nowrap text-muted max-sm:sr-only">
+            {total > 0 && countText}
+          </p>
+          <MenuButton icon={SlidersHorizontal} label="Sort, layout and more" title="Library">
+            {(close) => (
+              <div className="space-y-3">
+                {view !== "recent" && (
+                  <ChoiceGroup
+                    label="Sort by"
+                    choices={SORTS}
+                    value={sort}
+                    onChoose={(chosen) => {
+                      setFind({ sort: chosen });
+                      close();
+                    }}
+                  />
+                )}
+                <ChoiceGroup
+                  label="Show as"
+                  choices={LAYOUTS}
+                  value={layout}
+                  onChoose={(chosen) => {
+                    setVideoLayout(chosen);
+                    close();
                   }}
-                >
-                  <span className="max-sm:sr-only">Queue all</span>
-                </Button>
-              </>
+                />
+                {total > 0 && (
+                  <>
+                    <Button
+                      look="plain"
+                      icon={ListChecks}
+                      className="w-full"
+                      onClick={() => {
+                        close();
+                        selection.set([]);
+                      }}
+                    >
+                      Select videos
+                    </Button>
+                    <Button
+                      look="plain"
+                      icon={ListPlus}
+                      className="w-full"
+                      // Until the list is there, the count is still the previous one's.
+                      disabled={!ready || queueAll.isPending || isPlaceholderData}
+                      onClick={() => {
+                        close();
+                        if (total > MANY) setAsking("queue");
+                        else queueAll.mutate();
+                      }}
+                    >
+                      Queue all ({countText})
+                    </Button>
+                  </>
+                )}
+              </div>
             )}
-          </div>
+          </MenuButton>
         </div>
       )}
       {!data && !error && <p role="status">Loading the library…</p>}
       <VideoList
         videos={videos}
         selection={selection}
-        actions={(video) => <FavoriteButton video={video} />}
+        // Among the favorites every star would be the same.
+        mark={(video) => view !== "favorites" && <FavoriteMark video={video} />}
+        actions={(video) => (
+          <>
+            <FavoriteButton video={video} inRow={view === "favorites" ? "plain" : "marked"} />
+            <MenuButton
+              label={`More for ${videoTitle(video)}`}
+              title={videoTitle(video)}
+              className="mouse:hidden"
+            >
+              {() => <FavoriteChoice video={video} className="w-full" />}
+            </MenuButton>
+          </>
+        )}
       />
       {data && total === 0 && !isPlaceholderData && <Nothing filter={filter} />}
       {error && <LoadProblem error={error} retry={data ? fetchNextPage : refetch} />}

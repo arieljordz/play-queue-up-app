@@ -1,13 +1,14 @@
 import type { Video } from "@pqu/shared";
 import { Play } from "lucide-react";
+import type { ReactNode } from "react";
 import { formatTime } from "../../ui/time";
 
 export const videoTitle = (video: Video) => video.title || "Removed from YouTube";
 
-/** The line below the title: length and channel. */
-export const videoDetails = (video: Video) =>
+/** The line below the title: length, and the channel or what else there is to say. */
+export const videoDetails = (video: Video, about = video.channelTitle) =>
   video.title &&
-  `${video.playable ? "" : "Cannot be played here · "}${formatTime(video.durationSec)} · ${video.channelTitle}`;
+  `${video.playable ? "" : "Cannot be played here · "}${formatTime(video.durationSec)} · ${about}`;
 
 export function VideoPicture({
   video,
@@ -33,12 +34,14 @@ type Props = {
   addedBy?: string | undefined;
   /** Makes the picture a button that plays the video. */
   play?: { disabled: boolean; onPlay: () => void };
+  /** Before the details. */
+  mark?: ReactNode;
 };
 
 /** A video's picture, title, channel and length. */
-export default function VideoLabel({ video, addedBy, play }: Props) {
+export default function VideoLabel({ video, addedBy, play, mark }: Props) {
   const title = video ? videoTitle(video) : "Loading…";
-  const details = video && videoDetails(video);
+  const details = video && videoDetails(video, addedBy ? `Added by ${addedBy}` : undefined);
   const picture = <VideoPicture video={video} className="w-20 min-[100rem]:w-28" />;
   return (
     <span className="flex min-w-0 flex-1 items-center gap-3">
@@ -52,7 +55,7 @@ export default function VideoLabel({ video, addedBy, play }: Props) {
           className="group relative shrink-0 rounded"
         >
           {picture}
-          <span className="absolute inset-0 m-auto flex size-7 items-center justify-center rounded-full bg-black/60 text-white group-hover:bg-accent group-disabled:opacity-40">
+          <span className="absolute inset-0 m-auto flex size-7 items-center justify-center rounded-full bg-black/60 text-white opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100 group-disabled:opacity-0">
             <Play aria-hidden className="size-4 fill-current" />
           </span>
         </button>
@@ -63,8 +66,12 @@ export default function VideoLabel({ video, addedBy, play }: Props) {
         <span className="line-clamp-3 text-sm font-medium wrap-anywhere sm:line-clamp-2">
           {title}
         </span>
-        {details && <span className="block truncate text-xs text-muted">{details}</span>}
-        {addedBy && <span className="block truncate text-xs text-muted">Added by {addedBy}</span>}
+        {details && (
+          <span className="mt-0.5 block truncate text-xs text-muted">
+            {mark}
+            {details}
+          </span>
+        )}
       </span>
     </span>
   );

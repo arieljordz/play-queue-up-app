@@ -13,81 +13,90 @@ type Props<T> = {
   selection: Selection;
   /** More buttons for each video. */
   actions?: (video: T) => ReactNode;
+  /** Before the details of each video. */
+  mark?: (video: T) => ReactNode;
 };
 
 /** Videos to add to the queue, or to tick: rows or tiles (L7). */
-export default function VideoList<T extends Video>({ videos, selection, actions }: Props<T>) {
+export default function VideoList<T extends Video>({ videos, selection, actions, mark }: Props<T>) {
   const ready = useRoom((state) => state.ready);
   const isGrid = useVideoLayout() === "grid";
   const Item = isGrid ? Tile : Row;
   return (
-    <ul
-      className={
-        isGrid
-          ? "-mx-2 grid grid-cols-[repeat(auto-fill,minmax(9rem,1fr))] gap-1 sm:grid-cols-[repeat(auto-fill,minmax(14rem,1fr))]"
-          : // Side by side where there is room, instead of a gap in the middle.
-            "grid gap-x-8 xl:grid-cols-[repeat(auto-fill,minmax(24rem,1fr))]"
-      }
-    >
-      {videos.map((video) => (
-        // The browser skips drawing what is out of view, so long lists stay fast.
-        <li
-          key={video.id}
-          className={`[content-visibility:auto] ${isGrid ? "[contain-intrinsic-size:auto_15rem]" : "[contain-intrinsic-size:auto_3.5rem]"}`}
-        >
-          {selection.ids ? (
-            <Item
-              video={video}
-              tick={
-                <input
-                  type="checkbox"
-                  checked={selection.ids.has(video.id)}
-                  onChange={() => selection.toggle(video.id)}
-                  className="size-5 shrink-0 accent-accent"
-                />
-              }
-            />
-          ) : (
-            <Item
-              video={video}
-              buttons={
-                <>
-                  {actions?.(video)}
-                  <IconButton
-                    icon={Plus}
-                    label={`Add ${videoTitle(video)} to the queue`}
-                    disabled={!ready || !video.playable}
-                    onClick={() => addVideos([video])}
+    <div className="@container">
+      <ul
+        className={
+          isGrid
+            ? "-mx-2 grid grid-cols-[repeat(auto-fill,minmax(9rem,1fr))] gap-1 sm:grid-cols-[repeat(auto-fill,minmax(14rem,1fr))]"
+            : // Side by side only where the titles still have room.
+              "grid grid-cols-1 gap-x-10 @min-[52rem]:grid-cols-2 @min-[96rem]:grid-cols-3"
+        }
+      >
+        {videos.map((video) => (
+          // The browser skips drawing what is out of view, so long lists stay fast.
+          <li
+            key={video.id}
+            className={`[content-visibility:auto] ${isGrid ? "[contain-intrinsic-size:auto_15rem]" : "[contain-intrinsic-size:auto_4rem]"}`}
+          >
+            {selection.ids ? (
+              <Item
+                video={video}
+                tick={
+                  <input
+                    type="checkbox"
+                    checked={selection.ids.has(video.id)}
+                    onChange={() => selection.toggle(video.id)}
+                    className="size-5 shrink-0 accent-primary"
                   />
-                </>
-              }
-            />
-          )}
-        </li>
-      ))}
-    </ul>
+                }
+              />
+            ) : (
+              <Item
+                video={video}
+                mark={mark?.(video)}
+                buttons={
+                  <>
+                    {actions?.(video)}
+                    <IconButton
+                      icon={Plus}
+                      label={`Add ${videoTitle(video)} to the queue`}
+                      disabled={!ready || !video.playable}
+                      onClick={() => addVideos([video])}
+                    />
+                  </>
+                }
+              />
+            )}
+          </li>
+        ))}
+      </ul>
+    </div>
   );
 }
 
 /** With a tick, all of it can be pressed to tick it. */
-type ItemProps = { video: Video; tick?: ReactNode; buttons?: ReactNode };
+type ItemProps = { video: Video; tick?: ReactNode; buttons?: ReactNode; mark?: ReactNode };
 
-function Row({ video, tick, buttons }: ItemProps) {
+function Row({ video, tick, buttons, mark }: ItemProps) {
   const Box = tick ? "label" : "div";
   return (
-    <Box className={`flex min-h-14 items-center py-1 ${tick ? "cursor-pointer gap-3" : "gap-1"}`}>
+    <Box
+      data-row=""
+      className={`flex min-h-16 items-center py-1.5 ${tick ? "cursor-pointer gap-3" : "gap-1"}`}
+    >
       {tick}
-      <VideoLabel video={video} />
+      <VideoLabel video={video} mark={mark} />
       {buttons}
     </Box>
   );
 }
 
-function Tile({ video, tick, buttons }: ItemProps) {
+function Tile({ video, tick, buttons, mark }: ItemProps) {
   const Box = tick ? "label" : "div";
   return (
     <Box
-      className={`relative flex h-full flex-col rounded-xl p-2 hover:bg-hover ${tick ? "cursor-pointer has-checked:bg-accent-soft" : ""}`}
+      data-row=""
+      className={`relative flex h-full flex-col rounded-xl p-2 hover:bg-hover ${tick ? "cursor-pointer has-checked:bg-raised" : ""}`}
     >
       <VideoPicture video={video} className="w-full rounded-lg!" />
       {tick && (
@@ -97,7 +106,10 @@ function Tile({ video, tick, buttons }: ItemProps) {
         {videoTitle(video)}
       </span>
       <span className="mt-auto flex min-h-11 items-center">
-        <span className="min-w-0 flex-1 truncate text-xs text-muted">{videoDetails(video)}</span>
+        <span className="min-w-0 flex-1 truncate text-xs text-muted">
+          {mark}
+          {videoDetails(video)}
+        </span>
         {buttons}
       </span>
     </Box>

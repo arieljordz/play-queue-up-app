@@ -1,30 +1,19 @@
 import { MAX_PERSON_NAME } from "@pqu/shared";
-import { Check, UserRound } from "lucide-react";
+import { Check } from "lucide-react";
 import { useState, type FormEvent } from "react";
 import Button from "../ui/Button";
 import Dialog from "../ui/Dialog";
 import DialogAction from "../ui/DialogAction";
 import Field from "../ui/Field";
-import IconButton from "../ui/IconButton";
 import { setMyName, useMyName } from "./myName";
 
 /** Shows and changes this person's name. */
-export default function MyNameButton() {
+export default function MyNameDialog({ onClose }: { onClose: () => void }) {
   const { name } = useMyName();
-  const [open, setOpen] = useState(false);
   return (
-    <>
-      <IconButton
-        icon={UserRound}
-        label={name ? `Your name: ${name}` : "Add your name"}
-        onClick={() => setOpen(true)}
-      />
-      {open && (
-        <Dialog title="Your name" onClose={() => setOpen(false)}>
-          <NameForm start={name} onDone={() => setOpen(false)} />
-        </Dialog>
-      )}
-    </>
+    <Dialog title="Your name" onClose={onClose}>
+      <NameForm start={name} onDone={onClose} />
+    </Dialog>
   );
 }
 

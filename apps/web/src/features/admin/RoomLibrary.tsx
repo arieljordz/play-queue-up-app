@@ -110,7 +110,7 @@ export default function RoomLibrary({ room, others }: Props) {
             maxLength={200}
             value={text}
             onChange={(event) => setText(event.target.value)}
-            className="min-h-11 w-full rounded-lg border border-muted bg-transparent pr-11 pl-3 text-base [&::-webkit-search-cancel-button]:hidden"
+            className="search-box min-h-11 w-full rounded-lg border border-muted bg-transparent pr-11 pl-3 text-base [&::-webkit-search-cancel-button]:hidden"
           />
           {text && (
             <IconButton

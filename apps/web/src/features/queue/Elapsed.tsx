@@ -4,15 +4,30 @@ import { formatTime } from "../../ui/time";
 import { useNow } from "../../ui/useNow";
 
 /** Where the playing video is. This device counts the seconds between updates. */
-export default function Elapsed({ queueId, video }: { queueId: string; video: Video }) {
+function useSeconds(queueId: string, length: number) {
   const progress = useRoom((state) => state.player.progress);
   const now = useNow();
+  if (progress?.queueId !== queueId) return 0;
+  const since = progress.playing ? Math.max(0, now - progress.at) / 1000 : 0;
+  return Math.min(length, Math.floor(progress.position + since));
+}
+
+type Props = { queueId: string; video: Video };
+
+/** Only a line, for the top of a small player. */
+export function ElapsedLine({ queueId, video }: Props) {
+  const done = useSeconds(queueId, video.durationSec) / (video.durationSec || 1);
+  return (
+    <div aria-hidden className="h-0.5 bg-line">
+      <div className="h-full origin-left bg-accent" style={{ transform: `scaleX(${done})` }} />
+    </div>
+  );
+}
+
+/** A bar, with the time and the length. */
+export default function Elapsed({ queueId, video }: Props) {
   const length = video.durationSec;
-  let seconds = 0;
-  if (progress?.queueId === queueId) {
-    const since = progress.playing ? Math.max(0, now - progress.at) / 1000 : 0;
-    seconds = Math.min(length, Math.floor(progress.position + since));
-  }
+  const seconds = useSeconds(queueId, length);
   return (
     <div className="flex items-center gap-3 text-xs tabular-nums">
       <progress

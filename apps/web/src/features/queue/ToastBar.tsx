@@ -19,7 +19,7 @@ export default function ToastBar() {
               type="button"
               disabled={!ready}
               onClick={undoLast}
-              className="flex min-h-11 items-center gap-2 rounded-lg px-3 font-semibold text-accent-ink underline"
+              className="flex min-h-11 items-center gap-2 rounded-lg px-3 font-semibold underline"
             >
               <Undo2 aria-hidden className="size-5" />
               Undo

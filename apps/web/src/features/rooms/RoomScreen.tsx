@@ -1,12 +1,9 @@
 import type { Room } from "@pqu/shared";
-import { useMutation } from "@tanstack/react-query";
-import { ListMusic, ListVideo, LogOut, QrCode, Search, type LucideIcon } from "lucide-react";
+import { ListMusic, ListVideo, QrCode, Search, type LucideIcon } from "lucide-react";
 import { useState } from "react";
 import { createPortal } from "react-dom";
 import { Link, useOutletContext, useParams } from "react-router";
-import { api, queryClient } from "../../app/api";
-import { sessionQuery } from "../../app/queries";
-import { showToast, useRoom } from "../../live/roomStore";
+import { useRoom } from "../../live/roomStore";
 import Button from "../../ui/Button";
 import { useIsWide } from "../../ui/useIsWide";
 import { useTitle } from "../../ui/useTitle";
@@ -56,14 +53,19 @@ function OpenRoom({ room }: { room: Room }) {
     >
       {isWide && slot ? createPortal(<Header room={room} />, slot) : <Header room={room} />}
 
-      {/* On wide screens it stays in view while the library scrolls, and scrolls by itself. */}
-      <div className="contents lg:sticky lg:top-4 lg:col-start-2 lg:row-start-1 lg:-m-1.5 lg:block lg:max-h-[calc(100dvh-2rem)] pane:max-h-full lg:space-y-6 lg:self-start lg:overflow-y-auto lg:p-1.5 lg:[scrollbar-width:thin]">
+      {/* On wide screens one panel, which stays in view while the library scrolls. With
+          enough height only "Up next" scrolls in it. A video here takes that height, so
+          then all of it scrolls, below the video. */}
+      <div
+        data-split={playing ? undefined : ""}
+        className="contents lg:sticky lg:top-4 lg:col-start-2 lg:row-start-1 lg:block lg:max-h-[calc(100dvh-2rem)] pane:max-h-full lg:self-start lg:overflow-y-auto lg:rounded-xl lg:border lg:border-line lg:bg-surface lg:[scrollbar-width:thin] tall:data-split:flex tall:data-split:flex-col"
+      >
         {playing ? (
           // Stays in view while the list scrolls: YouTube asks for a visible player.
           <section
             aria-label="Player"
             data-docked
-            className="sticky top-0 z-10 -mx-4 bg-page px-4 py-2 lg:mx-0 lg:px-0 max-lg:short:flex max-lg:short:items-start max-lg:short:gap-4"
+            className="sticky top-0 z-10 -mx-4 bg-page px-4 py-2 lg:mx-0 lg:border-b lg:border-line lg:bg-surface lg:px-6 lg:pt-4 max-lg:short:flex max-lg:short:items-start max-lg:short:gap-4"
           >
             <Player takeover={playing.takeover} className="mx-auto max-w-sm lg:max-w-none" />
             <button
@@ -126,14 +128,6 @@ function Header({ room }: { room: Room }) {
   const ready = useRoom((state) => state.ready);
   const devices = useRoom((state) => state.devices);
   const [inviting, setInviting] = useState(false);
-  const leave = useMutation({
-    mutationFn: () => api("DELETE", "/session"),
-    onSuccess: () => {
-      queryClient.setQueryData(sessionQuery.queryKey, null);
-      void queryClient.invalidateQueries({ queryKey: ["rooms"] });
-    },
-    onError: (error) => showToast(error.message),
-  });
   return (
     <>
       <div className="flex items-center justify-between gap-3 lg:border-l lg:border-line lg:pl-6">
@@ -142,25 +136,14 @@ function Header({ room }: { room: Room }) {
             <span role="status">{ready ? devicesText(devices) : "Connecting…"}</span>
           </RoomLabel>
         </h1>
-        <div className="flex shrink-0 gap-2">
-          <Button
-            look="plain"
-            icon={QrCode}
-            className="max-[22rem]:[&>svg]:hidden"
-            onClick={() => setInviting(true)}
-          >
-            Invite
-          </Button>
-          <Button
-            look="plain"
-            icon={LogOut}
-            title="Leave the room"
-            onClick={() => leave.mutate()}
-            disabled={leave.isPending}
-          >
-            <span className="max-sm:sr-only">Leave</span>
-          </Button>
-        </div>
+        <Button
+          look="plain"
+          icon={QrCode}
+          className="shrink-0 max-[22rem]:[&>svg]:hidden"
+          onClick={() => setInviting(true)}
+        >
+          Invite
+        </Button>
       </div>
       {inviting && <InviteDialog room={room} onClose={() => setInviting(false)} />}
     </>

@@ -87,7 +87,7 @@ export default function Volume() {
         aria-label={isSilent ? "Unmute" : "Mute"}
         disabled={!ready}
         onClick={press}
-        className={`flex size-11 shrink-0 items-center justify-center rounded-lg hover:bg-line disabled:opacity-40 ${isSilent ? "text-accent-ink" : ""}`}
+        className={`flex size-11 shrink-0 items-center justify-center rounded-lg hover:bg-line disabled:opacity-40 ${isSilent ? "text-muted" : ""}`}
       >
         <Icon aria-hidden className="size-5" />
       </button>

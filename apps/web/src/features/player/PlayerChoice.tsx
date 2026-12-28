@@ -1,7 +1,7 @@
 import { useRoom } from "../../live/roomStore";
 import { ExternalLink, MonitorPlay } from "lucide-react";
 import { useNow } from "../../ui/useNow";
-import Button from "../../ui/Button";
+import Button, { buttonClass } from "../../ui/Button";
 
 /** Says whether something plays the room, and offers to play it here. */
 export default function PlayerChoice({ onPlayHere }: { onPlayHere: (takeover: boolean) => void }) {
@@ -10,35 +10,44 @@ export default function PlayerChoice({ onPlayHere }: { onPlayHere: (takeover: bo
   const now = useNow();
   const isTaken = playerId !== null && freeAt > now;
 
+  if (isTaken) {
+    return (
+      <section
+        aria-label="Player"
+        className="flex shrink-0 items-center justify-between gap-3 text-sm lg:border-b lg:border-line lg:px-6 lg:py-1"
+      >
+        <p role="status" className="min-w-0 text-muted">
+          Another device or tab is playing.
+        </p>
+        <button
+          type="button"
+          disabled={!ready}
+          onClick={() => onPlayHere(true)}
+          className="flex min-h-11 shrink-0 items-center gap-2 font-medium underline disabled:opacity-50"
+        >
+          <MonitorPlay aria-hidden className="size-4" />
+          Play here
+        </button>
+      </section>
+    );
+  }
   return (
     <section
       aria-label="Player"
-      className="flex flex-wrap items-center gap-2 rounded-xl border border-line p-3 sm:p-4"
+      className="shrink-0 space-y-2 lg:border-b lg:border-line lg:px-6 lg:py-4"
     >
-      <p
-        role="status"
-        className={`flex-1 text-sm sm:text-base ${isTaken ? "min-w-32" : "min-w-full sm:max-lg:min-w-40 min-[100rem]:min-w-40"}`}
-      >
-        {isTaken ? "Another device or tab is playing." : "No device is playing this room."}
+      <p role="status" className="text-sm">
+        No device is playing this room.
       </p>
-      <Button
-        icon={MonitorPlay}
-        look={isTaken ? "plain" : "main"}
-        disabled={!ready}
-        onClick={() => onPlayHere(isTaken)}
-      >
-        {isTaken ? "Play here instead" : "Play here"}
-      </Button>
-      {!isTaken && (
-        <a
-          href="/player"
-          target="pqu-player"
-          className="flex min-h-11 items-center gap-2 rounded-lg border border-line bg-raised px-4 max-sm:gap-1.5 max-sm:px-3 font-medium hover:bg-line"
-        >
+      <div className="flex flex-wrap gap-2">
+        <Button icon={MonitorPlay} disabled={!ready} onClick={() => onPlayHere(false)}>
+          Play here
+        </Button>
+        <a href="/player" target="pqu-player" className={buttonClass("plain")}>
           <ExternalLink aria-hidden className="size-5 max-sm:size-4" />
           Open in its own tab
         </a>
-      )}
+      </div>
     </section>
   );
 }

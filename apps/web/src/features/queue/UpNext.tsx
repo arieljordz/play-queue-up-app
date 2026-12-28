@@ -1,18 +1,19 @@
 import type { QueueItem } from "@pqu/shared";
-import { ListVideo, Shuffle, Trash2, Users } from "lucide-react";
+import { ListVideo, Play, Shuffle, Trash2 } from "lucide-react";
 import { useMemo, useState, type ReactNode } from "react";
 import { Link } from "react-router";
 import { run, useRoom } from "../../live/roomStore";
 import Button from "../../ui/Button";
-import Chip from "../../ui/Chip";
 import Dialog from "../../ui/Dialog";
 import DialogAction from "../../ui/DialogAction";
 import Empty from "../../ui/Empty";
 import IconButton from "../../ui/IconButton";
+import MenuButton from "../../ui/MenuButton";
 import RowMenu, { MoveAndRemove } from "../../ui/RowMenu";
 import SortableList from "../../ui/SortableList";
+import Switch from "../../ui/Switch";
 import { formatLong } from "../../ui/time";
-import FavoriteButton, { FavoriteChoice } from "../find/FavoriteButton";
+import { FavoriteChoice } from "../find/FavoriteButton";
 import VideoLabel, { videoTitle } from "./VideoLabel";
 
 const titleOf = ({ videoId }: QueueItem) => {
@@ -23,12 +24,8 @@ const keyOf = (item: QueueItem) => item.queueId;
 const move = (queueId: string, beforeId: string | null) =>
   run({ type: "queue.move", queueId, beforeId });
 const renderRow = (item: QueueItem, handle: ReactNode) => <Row item={item} handle={handle} />;
-const renderNarrow = (item: QueueItem, handle: ReactNode) => (
-  <Row item={item} handle={handle} narrow />
-);
 
-/** Narrow: beside a large video, where the titles need the room even on a wide screen. */
-export default function UpNext({ narrow = false }: { narrow?: boolean }) {
+export default function UpNext() {
   const ready = useRoom((state) => state.ready);
   const items = useRoom((state) => state.sync.shown.items);
   const takeTurns = useRoom((state) => state.sync.shown.takeTurns);
@@ -43,60 +40,61 @@ export default function UpNext({ narrow = false }: { narrow?: boolean }) {
   return (
     <section
       aria-labelledby="up-next"
-      className="space-y-2 rounded-xl border border-line bg-surface p-2 sm:p-3"
+      className="space-y-1 tall:in-data-split:flex tall:in-data-split:min-h-0 tall:in-data-split:flex-col"
     >
-      <div className="@container flex items-center justify-between gap-2 pl-2">
-        <div className="min-w-0">
+      <div className="flex shrink-0 items-center gap-1 lg:pr-3 lg:pl-6">
+        <div className="mr-auto min-w-0">
           <h2 id="up-next" className="font-semibold">
             Up next
           </h2>
-          {next.length > 0 && (
-            <p className="text-xs text-muted">
-              <span className="inline-block whitespace-nowrap">
-                {next.length.toLocaleString("en")} {next.length === 1 ? "video" : "videos"}
-              </span>{" "}
-              <span className="inline-block whitespace-nowrap">
-                <span className="max-sm:hidden">· </span>
-                {formatLong(seconds)}
-              </span>
-            </p>
-          )}
+          <p className="truncate text-xs text-muted empty:hidden">
+            {[
+              next.length > 0 &&
+                `${next.length.toLocaleString("en")} ${next.length === 1 ? "video" : "videos"}`,
+              next.length > 0 && formatLong(seconds),
+              takeTurns && "Taking turns",
+            ]
+              .filter(Boolean)
+              .join(" · ")}
+          </p>
         </div>
-        <span className="flex shrink-0">
-          <Chip
-            title="Take turns"
-            aria-pressed={takeTurns}
-            disabled={!ready}
-            onClick={() => run({ type: "queue.setTurns", takeTurns: !takeTurns })}
-          >
-            <Users aria-hidden className={`size-4 ${narrow ? "" : "max-[22rem]:hidden"}`} />
-            <span className={narrow ? "@max-[18rem]:sr-only" : ""}>Take turns</span>
-          </Chip>
-          <IconButton
-            icon={Shuffle}
-            label="Shuffle"
-            disabled={!ready || items.length < 3}
-            onClick={() =>
-              run(
-                { type: "queue.shuffle", seed: Math.floor(Math.random() * 2 ** 32) },
-                { done: "Shuffled" },
-              )
-            }
-          />
-          <IconButton
-            icon={Trash2}
-            label="Clear the queue"
-            className="text-accent-ink"
-            disabled={!ready || items.length === 0}
-            onClick={() => setClearing(true)}
-          />
-        </span>
+        <IconButton
+          icon={Shuffle}
+          label="Shuffle"
+          disabled={!ready || items.length < 3}
+          onClick={() =>
+            run(
+              { type: "queue.shuffle", seed: Math.floor(Math.random() * 2 ** 32) },
+              { done: "Shuffled" },
+            )
+          }
+        />
+        <MenuButton label="Take turns, or clear the queue" title="Queue">
+          {(close) => (
+            <div className="space-y-4">
+              <Switch
+                label="Take turns"
+                hint="Added videos are placed so that everyone's device gets a turn."
+                checked={takeTurns}
+                disabled={!ready}
+                onChange={(wanted) => run({ type: "queue.setTurns", takeTurns: wanted })}
+              />
+              <Button
+                look="delete"
+                icon={Trash2}
+                className="w-full"
+                disabled={!ready || items.length === 0}
+                onClick={() => {
+                  close();
+                  setClearing(true);
+                }}
+              >
+                Clear the queue
+              </Button>
+            </div>
+          )}
+        </MenuButton>
       </div>
-      {takeTurns && (
-        <p className="px-2 text-sm text-muted">
-          Added videos are placed so that everyone&apos;s device gets a turn.
-        </p>
-      )}
       {next.length === 0 && (
         <Empty
           icon={ListVideo}
@@ -113,15 +111,17 @@ export default function UpNext({ narrow = false }: { narrow?: boolean }) {
           .
         </Empty>
       )}
-      <SortableList
-        id="up-next"
-        items={next}
-        keyOf={keyOf}
-        titleOf={titleOf}
-        disabled={!ready}
-        onMove={move}
-        renderRow={narrow ? renderNarrow : renderRow}
-      />
+      <div className="lg:pr-3 tall:in-data-split:min-h-0 tall:in-data-split:overflow-y-auto tall:in-data-split:[scrollbar-width:thin]">
+        <SortableList
+          id="up-next"
+          items={next}
+          keyOf={keyOf}
+          titleOf={titleOf}
+          disabled={!ready}
+          onMove={move}
+          renderRow={renderRow}
+        />
+      </div>
 
       {clearing && (
         <Dialog title="Clear the queue?" onClose={() => setClearing(false)}>
@@ -144,9 +144,9 @@ export default function UpNext({ narrow = false }: { narrow?: boolean }) {
   );
 }
 
-type RowProps = { item: QueueItem; handle: ReactNode; narrow?: boolean };
+type RowProps = { item: QueueItem; handle: ReactNode };
 
-function Row({ item, handle, narrow = false }: RowProps) {
+function Row({ item, handle }: RowProps) {
   const ready = useRoom((state) => state.ready);
   const video = useRoom((state) => state.videos[item.videoId]);
   const title = titleOf(item);
@@ -161,30 +161,34 @@ function Row({ item, handle, narrow = false }: RowProps) {
           onPlay: () => run({ type: "queue.playNow", queueId: item.queueId }),
         }}
       />
-      {/* On phones the title needs the room, so the star is in the menu. */}
-      {video && !narrow && (
-        <span className="max-sm:hidden">
-          <FavoriteButton video={video} />
-        </span>
-      )}
-      <RowMenu title={title}>
-        {(close) => <Choices item={item} narrow={narrow} close={close} />}
-      </RowMenu>
+      <RowMenu title={title}>{(close) => <Choices item={item} close={close} />}</RowMenu>
     </>
   );
 }
 
-type ChoicesProps = { item: QueueItem; narrow: boolean; close: () => void };
+type ChoicesProps = { item: QueueItem; close: () => void };
 
 /** Follows the queue only while it is open. */
-function Choices({ item: { queueId }, narrow, close }: ChoicesProps) {
+function Choices({ item: { queueId }, close }: ChoicesProps) {
   const ready = useRoom((state) => state.ready);
   const items = useRoom((state) => state.sync.shown.items);
   const item = items.find((item) => item.queueId === queueId);
   const video = useRoom((state) => item && state.videos[item.videoId]);
   return (
     <>
-      {video && <FavoriteChoice video={video} className={`w-full ${narrow ? "" : "sm:hidden"}`} />}
+      <Button
+        look="plain"
+        icon={Play}
+        className="w-full"
+        disabled={!ready || !item}
+        onClick={() => {
+          run({ type: "queue.playNow", queueId });
+          close();
+        }}
+      >
+        Play now
+      </Button>
+      {video && <FavoriteChoice video={video} className="w-full" />}
       <MoveAndRemove
         keys={items.slice(1).map(keyOf)}
         itemKey={queueId}

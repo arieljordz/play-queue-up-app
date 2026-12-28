@@ -83,7 +83,7 @@ One box does everything. How it works is in [architecture](02-architecture.md#fi
 - **L4** Anyone in the room can select videos, to queue them or add them to a playlist. Only the admin deletes them (A5). They also leave the room's playlists.
 - **L5** Up to 20,000 videos per room. The list loads as it scrolls.
 - **L6** Queue items can be made favorites too, and every device shows it at once. If the video was deleted from the library, this saves it again.
-- **L7** Find shows videos as a list or a grid. Each device remembers its choice. Until then, wide screens show a grid and others a list.
+- **L7** Find shows videos as a list or a grid. Each device remembers its choice. Until then, wide screens show a grid and others a list. A list has one column, two where the titles still have room, and three on very wide screens.
 - **L8** On phones the search box stays in view while the list scrolls. So do the buttons for selected videos. A new search or filter starts at the top.
 
 ## Playlists
@@ -98,10 +98,12 @@ One box does everything. How it works is in [architecture](02-architecture.md#fi
 - **T2** Light and dark themes, following the device until the user chooses. The player in its own tab is always dark.
 - **T3** Installable. Without a connection it opens and says it is offline.
 - **T4** Usable with a keyboard and screen reader, including reordering. Whatever dragging does can also be done with taps.
-- **T5** The colors of the old app, as shared names in `apps/web/src/index.css`. Red marks what is active, playing or focused. Solid red buttons are only for confirming something destructive.
+- **T5** The colors of the old app, as shared names in `apps/web/src/index.css`. Red marks what is playing, the open tab and the focus, and warns before something destructive. What is chosen, such as a filter, is white on dark or dark on white. Solid red buttons are only for confirming something destructive.
 - **T6** On phones, Find and Playlists show the playing video above the tabs, with pause and next.
 - **T7** On wide screens the library and the queue scroll by themselves, each with its own scroll bar. The tabs, the search box and the filters stay in view. The room uses the full width.
-- **T8** Every button with words also has an icon, and the same action always has the same one. Popups close with an ✕, and their main button is at the bottom right. The ⋮ menus are lists of choices, as wide as the popup.
+- **T8** Every button with words also has an icon, except the library's filters, and the same action always has the same one. Popups close with an ✕, and their main button is at the bottom right. The ⋮ menus are lists of choices, as wide as the popup.
+- **T9** Only what is used all the time is in view. Sorting, list or grid, Select and "Queue all" are in the library's menu, "Take turns" and clearing in the queue's, and the name, theme, admin and leaving in the menu at the top.
+- **T10** In a row of the library only + always shows. With a mouse, the star, the handle and ⋮ appear on the row under it or with the Tab key, and favorites keep their star, except in the Favorites view. On touch screens the handle and ⋮ always show, and the star is in the ⋮ menu.
 
 ## Left out on purpose
 

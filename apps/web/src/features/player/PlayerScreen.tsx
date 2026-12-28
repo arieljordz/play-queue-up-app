@@ -30,7 +30,7 @@ function FullPlayer({ room }: { room: Room }) {
       <Player takeover={false} full />
       <PlayerBar room={room} />
       <div className="hidden overflow-y-auto p-2 [scrollbar-width:thin] beside:col-start-2 beside:row-start-1 beside:block stacked:block">
-        {loaded ? <UpNext narrow /> : <p role="status">Loading the queue…</p>}
+        {loaded ? <UpNext /> : <p role="status">Loading the queue…</p>}
       </div>
     </main>
   );

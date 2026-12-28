@@ -1,15 +1,7 @@
-import {
-  ArrowDown,
-  ArrowDownToLine,
-  ArrowUp,
-  ArrowUpToLine,
-  EllipsisVertical,
-  Trash2,
-} from "lucide-react";
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { ArrowDown, ArrowDownToLine, ArrowUp, ArrowUpToLine, Trash2 } from "lucide-react";
+import type { ReactNode } from "react";
 import Button from "./Button";
-import Dialog from "./Dialog";
-import IconButton from "./IconButton";
+import MenuButton from "./MenuButton";
 import { beforeAt } from "./order";
 
 type MenuProps = {
@@ -18,40 +10,12 @@ type MenuProps = {
   children: (close: () => void) => ReactNode;
 };
 
-/** The "more" button of a row in a list, and what it opens. */
+/** The "more" button of a row in a list that can be put in order. */
 export default function RowMenu({ title, children }: MenuProps) {
-  const [open, setOpen] = useState(false);
-  const close = () => setOpen(false);
-  const button = useRef<HTMLButtonElement>(null);
-  const wasOpen = useRef(false);
-  // Moving a row makes the browser forget the focus, so it is given back after that.
-  useEffect(() => {
-    if (open) {
-      wasOpen.current = true;
-      return;
-    }
-    if (!wasOpen.current) return;
-    wasOpen.current = false;
-    const timer = setTimeout(() => {
-      if (document.activeElement === document.body) button.current?.focus();
-    }, 50);
-    return () => clearTimeout(timer);
-  }, [open]);
   return (
-    <>
-      <IconButton
-        ref={button}
-        icon={EllipsisVertical}
-        label={`Move or remove ${title}`}
-        aria-haspopup="dialog"
-        onClick={() => setOpen(true)}
-      />
-      {open && (
-        <Dialog title={title} onClose={close}>
-          {children(close)}
-        </Dialog>
-      )}
-    </>
+    <MenuButton label={`Move or remove ${title}`} title={title} className="on-row">
+      {children}
+    </MenuButton>
   );
 }
 

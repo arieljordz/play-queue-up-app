@@ -6,6 +6,17 @@ import AdminSignIn from "./AdminSignIn";
 
 /** Opens the sign-in right here (A4), so that someone who closes it loses nothing. */
 export default function AdminLink(props: Omit<ComponentProps<typeof Link>, "to">) {
+  const { link, popup } = useAdminDoor();
+  return (
+    <>
+      <Link {...link} {...props} />
+      {popup}
+    </>
+  );
+}
+
+/** The same in two parts, for a link in a menu that closes before the popup opens. */
+export function useAdminDoor() {
   const [isAsking, setIsAsking] = useState(false);
   const isHere = /^\/admin(\/|$)/.test(useLocation().pathname);
   const navigate = useNavigate();
@@ -23,18 +34,16 @@ export default function AdminLink(props: Omit<ComponentProps<typeof Link>, "to">
     event.preventDefault();
     if (!isHere) void open();
   };
-  return (
-    <>
-      <Link to="/admin" aria-current={isHere ? "page" : undefined} onClick={ask} {...props} />
-      {isAsking && (
-        <AdminSignIn
-          onClose={() => setIsAsking(false)}
-          onSignedIn={() => {
-            setIsAsking(false);
-            void navigate("/admin");
-          }}
-        />
-      )}
-    </>
-  );
+  return {
+    link: { to: "/admin", "aria-current": isHere ? ("page" as const) : undefined, onClick: ask },
+    popup: isAsking && (
+      <AdminSignIn
+        onClose={() => setIsAsking(false)}
+        onSignedIn={() => {
+          setIsAsking(false);
+          void navigate("/admin");
+        }}
+      />
+    ),
+  };
 }

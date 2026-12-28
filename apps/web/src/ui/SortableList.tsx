@@ -86,14 +86,15 @@ const Row = memo(function Row(props: RowProps) {
     <li
       ref={dragRef}
       {...dragProps}
-      className={`flex items-center gap-1 rounded-lg py-1 ${isDragging ? "bg-raised shadow-lg" : ""}`}
+      data-row={isDragging ? "dragging" : ""}
+      className={`flex items-center gap-1 rounded-lg py-1.5 ${isDragging ? "bg-raised shadow-lg" : ""}`}
     >
       {renderRow(
         item,
         <span
           {...handleProps}
           aria-label={`Move ${titleOf(item)}`}
-          className="flex h-11 w-8 shrink-0 items-center justify-center rounded-lg"
+          className="on-row flex h-11 w-8 shrink-0 mouse:-mr-1 mouse:w-6 items-center justify-center rounded-lg"
         >
           <GripVertical aria-hidden className="size-5" />
         </span>,

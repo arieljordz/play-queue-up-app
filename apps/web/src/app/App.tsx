@@ -1,14 +1,11 @@
 import { QueryClientProvider } from "@tanstack/react-query";
 import { lazy, Suspense, useEffect, useRef, useState } from "react";
-import { ShieldUser } from "lucide-react";
 import { BrowserRouter, Link, Navigate, Outlet, Route, Routes, useLocation } from "react-router";
-import AdminLink from "../features/admin/AdminLink";
 import EnterScreen from "../features/rooms/EnterScreen";
 import RoomsScreen from "../features/rooms/RoomsScreen";
 import { queryClient } from "./api";
-import MyNameButton from "./MyNameButton";
+import AppMenu from "./AppMenu";
 import Notices from "./Notices";
-import ThemeButton from "./ThemeButton";
 
 // Loaded when opened, so the first screen appears sooner.
 const PlayerScreen = lazy(() => import("../features/player/PlayerScreen"));
@@ -63,17 +60,7 @@ function Layout() {
           Play Queue Up
         </Link>
         <div ref={setSlot} className="min-w-0 flex-1 empty:hidden" />
-        <span className="flex items-center">
-          <MyNameButton />
-          <ThemeButton />
-          <AdminLink
-            aria-label="Admin"
-            title="Admin"
-            className="flex size-11 shrink-0 items-center justify-center rounded-lg hover:bg-line aria-[current]:bg-accent-soft aria-[current]:text-accent-ink"
-          >
-            <ShieldUser aria-hidden className="size-5" />
-          </AdminLink>
-        </span>
+        <AppMenu />
       </header>
       <Notices />
       <main

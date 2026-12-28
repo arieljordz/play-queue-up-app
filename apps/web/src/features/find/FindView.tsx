@@ -46,6 +46,10 @@ export default function FindView() {
     <div ref={root} className="space-y-2">
       <form onSubmit={submit} role="search" className="stick -mx-2 flex gap-2 px-2 py-2">
         <div className="relative min-w-0 flex-1">
+          <Search
+            aria-hidden
+            className="pointer-events-none absolute top-3 left-3 size-5 text-muted"
+          />
           <input
             ref={box}
             type="search"
@@ -55,7 +59,7 @@ export default function FindView() {
             enterKeyHint="search"
             value={text}
             onChange={(event) => setFind({ text: event.target.value, search: null })}
-            className="min-h-11 w-full rounded-lg border border-muted bg-transparent pr-11 pl-3 text-base [&::-webkit-search-cancel-button]:hidden"
+            className="search-box min-h-11 w-full rounded-lg border border-muted bg-transparent pr-11 pl-10 text-base [&::-webkit-search-cancel-button]:hidden"
           />
           {text && (
             <IconButton
@@ -69,16 +73,13 @@ export default function FindView() {
             />
           )}
         </div>
-        <Button
-          type="submit"
-          icon={Search}
-          className="max-[22rem]:[&>svg]:hidden"
-          disabled={!text.trim() || link !== null}
-        >
-          <span>
-            <span className="max-sm:sr-only">Search </span>YouTube
-          </span>
-        </Button>
+        {text.trim() && !link && (
+          <Button type="submit" icon={Search} className="max-[22rem]:[&>svg]:hidden">
+            <span>
+              <span className="max-sm:sr-only">Search </span>YouTube
+            </span>
+          </Button>
+        )}
       </form>
       {!link && text.trim() && (
         <div role="group" aria-label="Search YouTube for" className="flex flex-wrap gap-2">

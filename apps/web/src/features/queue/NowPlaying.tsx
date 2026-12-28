@@ -16,47 +16,48 @@ export default function NowPlaying() {
   );
 
   return (
-    <section
-      aria-labelledby="now-playing"
-      // Sizes inside follow the card's width, which is not the screen's.
-      className="@container space-y-3 rounded-xl border border-l-4 border-line border-l-accent bg-surface p-3 sm:p-4"
-    >
-      {item ? (
-        <div className="flex items-start gap-3">
-          <VideoPicture video={video} className="w-24 @2xs:w-28 @sm:w-32 @md:w-40 @lg:w-52" />
-          <div className="min-w-0 flex-1">
-            <h2
-              id="now-playing"
-              className="flex items-center gap-2 text-sm font-semibold whitespace-nowrap text-accent-ink"
-            >
-              {isMoving && <Bars />}
-              {isPaused ? "Paused" : "Now playing"}
-            </h2>
-            <p className="line-clamp-3 font-semibold wrap-anywhere @lg:text-lg">
-              {video ? videoTitle(video) : "Loading…"}
-            </p>
-            {video && <p className="truncate text-sm text-muted">{videoDetails(video)}</p>}
-            {item.addedBy && <p className="truncate text-sm text-muted">Added by {item.addedBy}</p>}
+    <section aria-labelledby="now-playing" className="shrink-0 lg:px-6 lg:py-4">
+      {/* Sizes inside follow the panel's width, which is not the screen's. */}
+      <div className="@container space-y-3">
+        {item ? (
+          <div className="flex items-start gap-3">
+            <VideoPicture video={video} className="w-24 @sm:w-32" />
+            <div className="min-w-0 flex-1">
+              <h2
+                id="now-playing"
+                className="flex items-center gap-2 text-sm font-semibold whitespace-nowrap text-accent-ink"
+              >
+                {isMoving && <Bars />}
+                {isPaused ? "Paused" : "Now playing"}
+              </h2>
+              <p className="line-clamp-2 font-semibold wrap-anywhere">
+                {video ? videoTitle(video) : "Loading…"}
+              </p>
+              {video && <p className="truncate text-sm text-muted">{videoDetails(video)}</p>}
+              {item.addedBy && (
+                <p className="truncate text-sm text-muted">Added by {item.addedBy}</p>
+              )}
+            </div>
+            {video && <FavoriteButton video={video} />}
           </div>
-          {video && <FavoriteButton video={video} />}
+        ) : (
+          <div>
+            <h2 id="now-playing" className="font-semibold">
+              Nothing is playing
+            </h2>
+            <p className="text-sm text-muted">The first video you add starts by itself.</p>
+          </div>
+        )}
+        {item && video && <Elapsed queueId={item.queueId} video={video} />}
+        {/* The speaker keeps its place at the end. Its slider opens towards the buttons. */}
+        <div className="grid grid-cols-[1fr_auto_1fr] items-center">
+          <div className="col-start-2 flex items-center @xs:gap-2">
+            <PlaybackButtons />
+          </div>
+          <div className="flex justify-end">
+            <Volume />
+          </div>
         </div>
-      ) : (
-        <div>
-          <h2 id="now-playing" className="font-semibold">
-            Nothing is playing
-          </h2>
-          <p className="text-sm text-muted">The first video you add starts by itself.</p>
-        </div>
-      )}
-      {/* The slider opens over the end of the progress bar, which gets shorter. */}
-      <div className="-my-1 flex items-center gap-1">
-        <div className="min-w-0 flex-1">
-          {item && video && <Elapsed queueId={item.queueId} video={video} />}
-        </div>
-        <Volume />
-      </div>
-      <div className="flex flex-wrap items-center gap-1 @2xs:gap-2">
-        <PlaybackButtons />
       </div>
     </section>
   );

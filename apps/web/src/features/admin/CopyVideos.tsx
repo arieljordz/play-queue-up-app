@@ -86,7 +86,7 @@ export default function CopyVideos({ from, to, videoIds, title, onClose }: Props
                         : ticked.filter((id) => id !== room.id),
                     )
                   }
-                  className="size-5 shrink-0 accent-accent"
+                  className="size-5 shrink-0 accent-primary"
                 />
                 <RoomLabel room={room} />
               </label>

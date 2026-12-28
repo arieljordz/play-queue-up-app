@@ -2,6 +2,7 @@ import { Pause, Play, SkipForward } from "lucide-react";
 import { Link } from "react-router";
 import { run, useRoom } from "../../live/roomStore";
 import IconButton from "../../ui/IconButton";
+import { ElapsedLine } from "./Elapsed";
 import { VideoPicture, videoTitle } from "./VideoLabel";
 
 /** What is playing, on phones while another page than the queue is open (T6). */
@@ -15,8 +16,13 @@ export default function MiniPlayer() {
   return (
     <section
       aria-label={isPaused ? "Paused" : "Now playing"}
-      className="pointer-events-auto border-t border-line bg-surface short:hidden"
+      className="pointer-events-auto bg-surface short:hidden"
     >
+      {video ? (
+        <ElapsedLine queueId={item.queueId} video={video} />
+      ) : (
+        <div className="h-0.5 bg-line" />
+      )}
       <div className="mx-auto flex max-w-2xl items-center gap-2 px-4 py-1.5">
         <Link to="/room" className="flex min-h-11 min-w-0 flex-1 items-center gap-3">
           <VideoPicture video={video} className="w-16" />

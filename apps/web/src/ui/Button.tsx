@@ -12,6 +12,10 @@ const LOOKS = {
 
 type Props = ComponentProps<"button"> & { icon: LucideIcon; look?: keyof typeof LOOKS };
 
+/** Also for a link that looks like a button. */
+export const buttonClass = (look: keyof typeof LOOKS, className = "") =>
+  `inline-flex min-h-11 items-center justify-center gap-2 rounded-lg px-4 max-sm:gap-1.5 max-sm:px-3 font-medium disabled:opacity-50 ${LOOKS[look]} ${className}`;
+
 /** Every button with words has an icon too (T8). The icon is not read out. */
 export default function Button({
   icon: Icon,
@@ -21,11 +25,7 @@ export default function Button({
   ...props
 }: Props) {
   return (
-    <button
-      type="button"
-      className={`inline-flex min-h-11 items-center justify-center gap-2 rounded-lg px-4 max-sm:gap-1.5 max-sm:px-3 font-medium disabled:opacity-50 ${LOOKS[look]} ${className}`}
-      {...props}
-    >
+    <button type="button" className={buttonClass(look, className)} {...props}>
       <Icon aria-hidden className="size-5 shrink-0 max-sm:size-4" />
       {children}
     </button>
