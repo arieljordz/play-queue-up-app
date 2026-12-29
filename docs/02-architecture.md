@@ -48,6 +48,7 @@ play-queue-up-app/
 | `npm run build` | Builds web, then server. Both include `shared` directly, so it has no build of its own |
 | `npm start` | Runs the built server, which also serves the web app |
 | `npm test`, `npm run lint`, `npm run typecheck` | Checks everything |
+| `npm run test:e2e` | Builds the web app and tests it in a browser |
 | `npm run backup` | Saves the database to a local file |
 | `npm run restore` | Puts such a file into a new, empty database |
 
@@ -65,7 +66,8 @@ play-queue-up-app/
 | Server | Express 5, Socket.IO | Simple; reconnecting and room broadcasts are built in |
 | Validation | Zod, in `shared` | One definition for every message |
 | Database | MongoDB, official driver | Fits the data; Atlas has a free plan |
-| Tests | Vitest | Queue rules, player decisions, and the server with a real temporary database. Screens are checked by hand |
+| Tests | Vitest | Queue rules, player decisions, and the server with a real temporary database |
+| Browser tests | Playwright | The main flows in the built app, also with two devices at once. Looks are checked by hand |
 
 TypeScript stays on 6.0 until `typescript-eslint` supports 7, and React Router and the MongoDB driver on 7 because 8 needs a newer Node.
 
@@ -145,5 +147,5 @@ If 100 searches is still too few, Google accepts requests for more.
 | --- | --- |
 | Shared rules | Every Q rule, plus random command sequences that must leave everyone identical |
 | Server | PIN limits, permissions, lease, library, link reading, with a test MongoDB and a fake YouTube |
-| End to end | Two browsers: adding together, taking over, going offline and back |
+| End to end | Playwright, in `e2e`: signing in, the queue, finding videos and the player with a fake YouTube. Two browsers: adding together, taking over, going offline and back |
 | By hand | A real iPhone, Android phone and TV browser |

@@ -4,7 +4,7 @@ import globals from "globals";
 import tseslint from "typescript-eslint";
 
 export default tseslint.config(
-  { ignores: ["**/dist"] },
+  { ignores: ["**/dist", "test-results", "playwright-report"] },
   js.configs.recommended,
   tseslint.configs.recommended,
   { files: ["apps/server/**", "*.js"], languageOptions: { globals: globals.node } },
@@ -14,7 +14,7 @@ export default tseslint.config(
     languageOptions: { globals: globals.browser },
   },
   {
-    files: ["apps/web/public/**", "apps/web/serviceWorker.js"],
+    files: ["apps/web/public/**", "apps/web/serviceWorker.js", "e2e/fakePlayer.js"],
     languageOptions: { globals: { ...globals.browser, ...globals.serviceworker } },
   },
   {

@@ -27,6 +27,8 @@ npm run dev
 
 Open http://localhost:5173. `npm test`, `npm run lint`, `npm run typecheck` and `npm run build` are the same checks GitHub runs on every push. The tests use their own temporary MongoDB, downloaded on the first run.
 
+`npm run test:e2e` builds the web app and tries it in a real browser with [Playwright](https://playwright.dev). Run `npx playwright install chromium` once before the first time. It uses the same temporary MongoDB and a fake YouTube, never the database or key from `.env`. GitHub runs it too. Add `-- --ui` to watch the tests, or `-- queue` to run only `e2e/queue.spec.ts`.
+
 If a tool reports `Cannot find native binding` after a package was added, delete `node_modules` and `package-lock.json` and run `npm install` again. It is a [bug in npm](https://github.com/npm/cli/issues/4828).
 
 ## In short
