@@ -113,7 +113,7 @@ export default function Volume({ always = false }: { always?: boolean }) {
             pressing.current = setTimeout(() => setIsPressing(false), KEYS_MS);
           }}
           style={{ "--fill": `${shown}%` } as CSSProperties}
-          className="volume-slider mx-1.5 block h-11 w-19 pointer-coarse:w-23"
+          className="slider mx-1.5 block h-11 w-19 pointer-coarse:w-23"
         />
       </div>
       <span

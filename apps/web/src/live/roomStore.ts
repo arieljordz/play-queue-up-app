@@ -1,7 +1,9 @@
 import {
+  previousOf,
   undoOf,
   type PlayerProgress,
   type PlayerReply,
+  type PlayerSeek,
   type PlayerState,
   type PlayerUpdate,
   type QueueAction,
@@ -19,6 +21,8 @@ const REPLY_MS = 10_000;
 const TOAST_MS = 10_000;
 /** With something to decide, on a screen nobody may be holding. */
 const LONG_TOAST_MS = 30_000;
+/** Previous starts the video again once it is further than this. */
+const RESTART_S = 3;
 
 export type Toast = {
   id: string;
@@ -47,6 +51,8 @@ export type RoomState = {
   videos: Record<string, Video>;
   toast: Toast | null;
   player: RoomPlayer;
+  /** Where someone last moved the video, for the device that plays. */
+  seek: PlayerSeek | null;
 };
 
 const START: RoomState = {
@@ -57,6 +63,7 @@ const START: RoomState = {
   videos: {},
   toast: null,
   player: { playerId: null, freeAt: 0, progress: null },
+  seek: null,
 };
 
 /** The room this tab is in. Changed only by the functions below. */
@@ -87,6 +94,31 @@ export function run(action: QueueAction, { videos = [], done, happened = false }
   if (done) showToast(done, undo);
   // Without a connection it is sent after connecting again.
   if (ready) send(command);
+}
+
+/** Where an item of the queue is, in seconds. Counted on between the player's updates. */
+export function positionOf({ progress }: RoomPlayer, queueId: string, now: number) {
+  if (progress?.queueId !== queueId) return 0;
+  return progress.position + (progress.playing ? Math.max(0, now - progress.at) / 1000 : 0);
+}
+
+/** Moves the playing video, on whichever device plays it (Q16). */
+export function seek(position: number) {
+  const { ready, sync, player } = get();
+  const queueId = sync.shown.items[0]?.queueId;
+  if (!ready || !queueId) return;
+  const playing = player.progress?.queueId === queueId && player.progress.playing;
+  set({ player: { ...player, progress: { queueId, position, playing, at: Date.now() } } });
+  socket.emit("player:seek", { queueId, position });
+}
+
+/** Starts the video again, or goes back to the one before when it has only begun (Q17). */
+export function previous() {
+  const { sync, player } = get();
+  const item = sync.shown.items[0];
+  const back = previousOf(sync.shown, newId());
+  if (back && !(item && positionOf(player, item.queueId, Date.now()) > RESTART_S)) run(back);
+  else seek(0);
 }
 
 export function undoLast() {
@@ -165,6 +197,7 @@ export const connection = {
   setDevices: (devices: number) => set({ devices }),
   lost: () => set({ ready: false }),
   setPlayer: (player: PlayerState) => set({ player: localPlayer(player) }),
+  setSeek: (seek: PlayerSeek) => set({ seek }),
   setSnapshot({ player, device, ...snapshot }: RoomSnapshotWithPlayer) {
     const { sync, resend, givenUp } = onSnapshot(get().sync, snapshot, Date.now());
     set({

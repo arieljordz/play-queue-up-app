@@ -2,7 +2,9 @@ import {
   applyAction,
   createRandom,
   EMPTY_QUEUE,
+  MAX_HISTORY,
   MAX_QUEUE,
+  previousOf,
   queueCommand,
   undoOf,
   type Queue,
@@ -45,6 +47,58 @@ describe("adding (Q2, Q11)", () => {
   it("starts an empty queue, and leaves a paused one paused", () => {
     expect(after(queueOf("", { isPaused: true }), add("a")).isPaused).toBe(false);
     expect(after(queueOf("a", { isPaused: true }), add("b")).isPaused).toBe(true);
+  });
+});
+
+describe("previous (Q17)", () => {
+  const back = (queue: Queue, as = "z") => applyAction(queue, previousOf(queue, id(as))!);
+  const skip = (name: string): QueueAction => ({ type: "queue.skip", queueId: id(name) });
+  const end = (name: string): QueueAction => ({
+    type: "queue.remove",
+    queueId: id(name),
+    ended: true,
+  });
+
+  it("brings back what was skipped or ended, and the interrupted one comes next", () => {
+    const queue = after(queueOf("abc"), skip("a"), end("b"));
+    expect(names(queue)).toBe("c");
+    const once = back({ ...queue, isPaused: true }, "y");
+    expect(names(once)).toBe("yc");
+    expect(once.isPaused).toBe(false);
+    expect(names(back(once, "z"))).toBe("zyc");
+  });
+  it("works after the queue ended, and has nothing to do before anything played", () => {
+    expect(names(back(after(queueOf("a"), end("a"))))).toBe("z");
+    expect(previousOf(queueOf("ab"), id("z"))).toBeNull();
+  });
+  it("happens once when two people press it together", () => {
+    const queue = after(queueOf("abc"), skip("a"), skip("b"));
+    const [one, two] = [previousOf(queue, id("x"))!, previousOf(queue, id("y"))!];
+    expect(names(after(queue, one, two))).toBe("xc");
+  });
+  it("forgets removed and cleared ones, and those of long ago", () => {
+    const removed = after(queueOf("ab"), { type: "queue.remove", queueId: id("a") });
+    expect(after(removed, { type: "queue.clear" }).history).toEqual([]);
+    const items = Array.from({ length: MAX_HISTORY + 5 }, (_, i) => item(`1${i}`));
+    let queue: Queue = { ...EMPTY_QUEUE, items };
+    for (const { queueId } of items) queue = after(queue, { type: "queue.skip", queueId });
+    expect(queue.history).toEqual(items.slice(5));
+  });
+});
+
+describe("autoplay (Q18)", () => {
+  const auto = (name: string): QueueItem => ({ ...item(name), auto: true });
+  const on: Partial<Queue> = { isAutoplay: true };
+  it("comes after what people add, also when they take turns", () => {
+    const queue = queueOf("", { ...on, items: [item("a"), auto("z")] });
+    expect(names(after(queue, add("bc")))).toBe("abcz");
+    expect(names(after({ ...queue, takeTurns: true }, add("bc")))).toBe("abcz");
+    expect(names(after(queueOf("", { ...on, items: [auto("z")] }), add("b")))).toBe("zb");
+  });
+  it("takes its choices along when switched off, but not the playing one", () => {
+    const queue = queueOf("", { ...on, items: [auto("y"), item("a"), auto("z")] });
+    expect(names(after(queue, { type: "playback.set", isAutoplay: false }))).toBe("ya");
+    expect(names(after(queue, { type: "playback.set", isMuted: true }))).toBe("yaz");
   });
 });
 

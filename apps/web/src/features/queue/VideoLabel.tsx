@@ -1,4 +1,4 @@
-import type { Video } from "@pqu/shared";
+import type { QueueItem, Video } from "@pqu/shared";
 import { Play } from "lucide-react";
 import type { ReactNode } from "react";
 import { formatTime } from "../../ui/time";
@@ -6,6 +6,10 @@ import { formatTime } from "../../ui/time";
 export const videoTitle = (video: Video) => video.title || "Removed from YouTube";
 
 export const channelName = (video: Video) => video.channelTitle.replace(/ - Topic$/, "");
+
+/** Who put it in the queue, if that is known. */
+export const whoAdded = ({ auto, addedBy }: QueueItem) =>
+  auto ? "Autoplay" : addedBy && `Added by ${addedBy}`;
 
 /** The line below the title: length, and the channel or what else there is to say. */
 export const videoDetails = (video: Video, about = video.channelTitle) =>
@@ -35,8 +39,8 @@ export function VideoPicture({
 
 type Props = {
   video: Video | undefined;
-  /** Who put it in the queue. */
-  addedBy?: string | undefined;
+  /** Instead of the channel. */
+  about?: string | undefined;
   /** Makes the picture a button that plays the video. */
   play?: { disabled: boolean; onPlay: () => void };
   /** Before the details. */
@@ -44,9 +48,9 @@ type Props = {
 };
 
 /** A video's picture, title, channel and length. */
-export default function VideoLabel({ video, addedBy, play, mark }: Props) {
+export default function VideoLabel({ video, about, play, mark }: Props) {
   const title = video ? videoTitle(video) : "Loading…";
-  const details = video && videoDetails(video, addedBy ? `Added by ${addedBy}` : undefined);
+  const details = video && videoDetails(video, about);
   const picture = <VideoPicture video={video} square className="w-12 min-[100rem]:w-14" />;
   return (
     <span className="flex min-w-0 flex-1 items-center gap-3">

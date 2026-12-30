@@ -1,4 +1,4 @@
-import type { Queue, QueueAction } from "@pqu/shared";
+import { previousOf, type Queue, type QueueAction } from "@pqu/shared";
 import { TEST_VIDEOS } from "./videos.js";
 
 /** Any action a person could take on this queue, or on an older version of it. */
@@ -23,6 +23,9 @@ export function randomAction(random: () => number, queue: Queue): QueueAction {
     () => ({ type: "queue.move", queueId: some(), beforeId: some() }),
     () => ({ type: "queue.remove", queueId: some() }),
     () => ({ type: "queue.skip", queueId: queue.items[0]?.queueId ?? newId() }),
+    () => ({ type: "queue.remove", queueId: queue.items[0]?.queueId ?? newId(), ended: true }),
+    () => previousOf(queue, newId()) ?? { type: "queue.add", items: newItems() },
+    () => ({ type: "playback.set", isAutoplay: random() < 0.5 }),
     () => ({ type: "queue.shuffle", seed: Math.floor(random() * 1e9) }),
     () => ({ type: "queue.insert", items: newItems(), afterId: random() < 0.2 ? null : some() }),
     () => ({

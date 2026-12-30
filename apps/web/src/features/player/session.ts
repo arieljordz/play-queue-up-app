@@ -3,6 +3,7 @@
 import { PLAYER_UPDATE_MS } from "@pqu/shared";
 import { newId } from "../../live/ids";
 import {
+  previous,
   releasePlayer,
   reportUnplayable,
   run,
@@ -147,7 +148,8 @@ export function startPlayer(
       },
       {
         // Removing, not skipping: also right when someone played another video meanwhile.
-        onEnded: (queueId) => run({ type: "queue.remove", queueId }, { happened: true }),
+        onEnded: (queueId) =>
+          run({ type: "queue.remove", queueId, ended: true }, { happened: true }),
         onFailed: (queueId, { id, isFinal }) => {
           const video = useRoom.getState().videos[id];
           // Not when it may have been the network.
@@ -175,6 +177,7 @@ export function startPlayer(
         engine?.nudge(); // The phone may have paused the player, not the room.
       },
       pause: () => run({ type: "playback.set", isPaused: true }, { happened: true }),
+      previous,
       next: next
         ? () => item && run({ type: "queue.skip", queueId: item.queueId }, { happened: true })
         : null,
@@ -187,6 +190,9 @@ export function startPlayer(
     if (state.sync.shown !== before.sync.shown && engine) {
       engine.follow(wantedOf(state));
       showInMediaSession();
+    }
+    if (state.seek && state.seek !== before.seek) {
+      engine?.seek(state.seek.queueId, state.seek.position);
     }
     if (hasPlace && state.player !== before.player) {
       const { playerId: current } = state.player;

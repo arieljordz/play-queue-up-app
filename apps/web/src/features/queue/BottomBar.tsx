@@ -4,7 +4,9 @@ import IconButton from "../../ui/IconButton";
 import FavoriteButton from "../find/FavoriteButton";
 import Elapsed from "./Elapsed";
 import PlaybackButtons from "./PlaybackButtons";
-import { channelName, VideoPicture, videoTitle } from "./VideoLabel";
+import RepeatButton from "./RepeatButton";
+import ShuffleButton from "./ShuffleButton";
+import { channelName, VideoPicture, videoTitle, whoAdded } from "./VideoLabel";
 import Volume from "./Volume";
 
 type Props = {
@@ -18,7 +20,7 @@ export default function BottomBar({ queue }: Props) {
   const loaded = useRoom((state) => state.sync.rev >= 0);
   const item = useRoom((state) => state.sync.shown.items[0]);
   const video = useRoom((state) => item && state.videos[item.videoId]);
-  const about = [video && channelName(video), item?.addedBy && `Added by ${item.addedBy}`];
+  const about = [video && channelName(video), item && whoAdded(item)];
 
   return (
     <section
@@ -41,7 +43,9 @@ export default function BottomBar({ queue }: Props) {
       </div>
       <div>
         <div className="flex items-center justify-center gap-3">
+          <ShuffleButton />
           <PlaybackButtons />
+          <RepeatButton />
         </div>
         {/* Keeps its height, so that the buttons stay where they are. */}
         <div className="h-5">

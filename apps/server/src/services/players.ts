@@ -1,4 +1,9 @@
-import { PLAYER_UPDATE_MS, type PlayerState, type PlayerUpdate } from "@pqu/shared";
+import {
+  PLAYER_UPDATE_MS,
+  type PlayerSeek,
+  type PlayerState,
+  type PlayerUpdate,
+} from "@pqu/shared";
 import type { Db, PlayerDoc } from "../db/db.js";
 import { roomGone } from "./errors.js";
 import type { Library } from "./library.js";
@@ -58,6 +63,24 @@ export function createPlayers(db: Db, library: Library) {
           await library.played(roomId, progress.queueId, started !== doc?.started);
         }
         return state;
+      }),
+
+    /** Moves the playing video. Without a player, the next one starts there. */
+    seek: (roomId: string, { queueId, position }: PlayerSeek, announce: Announce) =>
+      inTurn(roomId, async () => {
+        const queue = await db.queues.findOne({ _id: roomId }, { projection: { items: 1 } });
+        if (queue?.items[0]?.queueId !== queueId) return false;
+        const doc = await load(roomId);
+        const before = doc && stateOf(doc).progress;
+        const playing = before?.queueId === queueId && before.playing;
+        const next: PlayerDoc = {
+          ...(doc ?? { _id: roomId, playerId: null, expiresAt: new Date() }),
+          progress: { queueId, position, playing },
+          progressAt: new Date(),
+        };
+        await db.players.replaceOne({ _id: roomId }, next, { upsert: true });
+        announce(stateOf(next));
+        return true;
       }),
 
     async isPlaying(roomId: string, playerId: string) {

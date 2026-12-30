@@ -1,20 +1,20 @@
-import { Pause, Play, Repeat, SkipForward } from "lucide-react";
-import { run, useRoom } from "../../live/roomStore";
+import { Pause, Play, SkipBack, SkipForward } from "lucide-react";
+import { previous, run, useRoom } from "../../live/roomStore";
 import IconButton from "../../ui/IconButton";
 
-/** Repeat, play or pause, and next. They work from any device (Q9). */
+/** Previous, play or pause, and next. They work from any device (Q9). */
 export default function PlaybackButtons() {
   const ready = useRoom((state) => state.ready);
-  const { isPaused, isRepeat } = useRoom((state) => state.sync.shown);
+  const isPaused = useRoom((state) => state.sync.shown.isPaused);
+  const hasPlayed = useRoom((state) => state.sync.shown.history.length > 0);
   const item = useRoom((state) => state.sync.shown.items[0]);
   return (
     <>
       <IconButton
-        icon={Repeat}
-        label="Repeat this video"
-        aria-pressed={isRepeat}
-        disabled={!ready}
-        onClick={() => run({ type: "playback.set", isRepeat: !isRepeat })}
+        icon={SkipBack}
+        label="Previous"
+        disabled={!ready || (!item && !hasPlayed)}
+        onClick={previous}
       />
       <IconButton
         icon={isPaused ? Play : Pause}

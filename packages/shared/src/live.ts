@@ -1,5 +1,5 @@
 // Live messages between a room's devices and the server.
-import type { PlayerReply, PlayerState, PlayerUpdate } from "./player.js";
+import type { PlayerReply, PlayerSeek, PlayerState, PlayerUpdate } from "./player.js";
 import type { Queue, QueueCommand } from "./queue.js";
 import type { ErrorCode, Room } from "./rooms.js";
 import type { Video } from "./videos.js";
@@ -13,7 +13,7 @@ export type RoomSnapshot = {
   /** Goes up by one with every change to the queue. */
   rev: number;
   queue: Queue;
-  /** Details of the queue's videos. */
+  /** Details of the videos in the queue and its history. */
   videos: Video[];
   /** Ids of the latest commands that are already part of this queue. */
   applied: string[];
@@ -41,6 +41,8 @@ export type ServerToClient = {
   "queue:applied": (change: QueueApplied) => void;
   /** Which device plays the room, and where it is. */
   "player:state": (state: PlayerState) => void;
+  /** For the device that plays: go there. */
+  "player:seek": (seek: PlayerSeek) => void;
   /** How many devices are in the room. */
   "room:devices": (count: number) => void;
   /** The admin changed the name or avatar. */
@@ -55,6 +57,7 @@ export type ClientToServer = {
   "room:command": (command: QueueCommand, reply: (result: CommandReply) => void) => void;
   "room:resync": () => void;
   "player:update": (update: PlayerUpdate, reply: (result: PlayerReply) => void) => void;
+  "player:seek": (seek: PlayerSeek) => void;
   "player:release": (release: { playerId: string }) => void;
   "player:failed": (failed: { playerId: string; videoId: string }) => void;
 };

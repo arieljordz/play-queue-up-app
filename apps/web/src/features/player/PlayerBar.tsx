@@ -6,7 +6,8 @@ import FavoriteButton from "../find/FavoriteButton";
 import Elapsed from "../queue/Elapsed";
 import PlaybackButtons from "../queue/PlaybackButtons";
 import ToastBar from "../queue/ToastBar";
-import { videoTitle } from "../queue/VideoLabel";
+import RepeatButton from "../queue/RepeatButton";
+import { videoTitle, whoAdded } from "../queue/VideoLabel";
 import Volume from "../queue/Volume";
 import FullScreenButton from "./FullScreenButton";
 
@@ -34,7 +35,7 @@ export default function PlayerBar({ room }: { room: Room }) {
         <div className="min-w-0 flex-1">
           <div className="flex gap-1 text-xs text-muted short:sr-only min-[100rem]:text-sm">
             <h1 className="truncate">{room.name}</h1>
-            {item?.addedBy && <p className="truncate">· Added by {item.addedBy}</p>}
+            {item && whoAdded(item) && <p className="truncate">· {whoAdded(item)}</p>}
           </div>
           <p title={title} className="truncate font-semibold min-[100rem]:text-xl">
             {title}
@@ -48,13 +49,14 @@ export default function PlayerBar({ room }: { room: Room }) {
         </div>
       </div>
       <div className="flex shrink-0 items-center sm:gap-1">
+        <RepeatButton className="max-[21rem]:hidden" />
         <PlaybackButtons />
         {/* Its slider opens where only the title has to make room. */}
         <div className="order-first stacked:order-none stacked:ml-auto">
           <Volume />
         </div>
         {/* On the narrowest phones the slider needs its place. */}
-        <FullScreenButton className="max-[22rem]:hidden" />
+        <FullScreenButton className="max-[23.5rem]:hidden" />
       </div>
     </section>
   );

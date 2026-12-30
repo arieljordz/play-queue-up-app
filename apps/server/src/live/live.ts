@@ -2,6 +2,7 @@ import type { Server as HttpServer } from "node:http";
 import {
   playerFailed,
   playerRelease,
+  playerSeek,
   playerUpdate,
   queueCommand,
   type ClientToServer,
@@ -121,6 +122,19 @@ export function createLive(http: HttpServer, config: Config, needs: Needs) {
       .catch((error) => console.error("Releasing a player failed", error));
   };
 
+  const seekPlayer = async (roomId: string, data: unknown) => {
+    const seek = playerSeek.safeParse(data);
+    if (!seek.success) return;
+    try {
+      pause.refuseIfOn();
+      if (await players.seek(roomId, seek.data, sendPlayer(roomId))) {
+        io.to(inRoom(roomId)).emit("player:seek", seek.data);
+      }
+    } catch (error) {
+      if (!(error instanceof AppError)) console.error("Seeking failed", error);
+    }
+  };
+
   const sendChanged = (roomId: string, what: DataChanged) =>
     void io.to(inRoom(roomId)).emit("data:changed", what);
 
@@ -163,6 +177,7 @@ export function createLive(http: HttpServer, config: Config, needs: Needs) {
       const result = await updatePlayer(roomId, data);
       if (typeof reply === "function") reply(result);
     });
+    socket.on("player:seek", (data) => void seekPlayer(roomId, data));
     socket.on("player:release", (data) => void releasePlayer(roomId, data));
     socket.on("player:failed", (data) => void markUnplayable(roomId, data));
     socket.on("disconnect", () => sendDevices(roomId));

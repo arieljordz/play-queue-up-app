@@ -59,6 +59,7 @@ class FakePlayer implements YouTubePlayer {
     this.state = 5;
   }
   seekTo(seconds: number) {
+    this.calls.push(`seek ${seconds}`);
     this.position = seconds;
   }
   setVolume(volume: number) {
@@ -315,6 +316,39 @@ describe("videos that cannot be played (P9)", () => {
     start("ab");
     engine.onError(153);
     expect(log).toHaveLength(4);
+  });
+});
+
+describe("moving the video (Q16)", () => {
+  it("goes there, says so, and plays on", () => {
+    start("ab");
+    player.run(5);
+    engine.seek(item("a").queueId, 40);
+    expect(player.calls.at(-1)).toBe("seek 40");
+    expect(progress.at(-1)).toMatchObject({ position: 40, playing: true });
+    player.run(25);
+    expect(log).toEqual(["ended a"]);
+  });
+  it("does not start a paused video, or one that has not begun", () => {
+    start("a");
+    player.run(5);
+    engine.follow(wanted("a", { isPaused: true }));
+    engine.seek(item("a").queueId, 30);
+    expect([player.state, player.position]).toEqual([2, 30]);
+
+    engine.destroy();
+    start("a", { isPaused: true }, 0, 5);
+    engine.seek(item("a").queueId, 30);
+    expect([player.state, player.position]).toEqual([5, 30]);
+    expect(engine.progress()).toMatchObject({ position: 30, playing: false });
+  });
+  it("is ignored for a video that is over", () => {
+    start("ab");
+    player.run(5);
+    engine.follow(wanted("b"));
+    player.run(3);
+    engine.seek(item("a").queueId, 40);
+    expect(player.position).toBeLessThan(5);
   });
 });
 

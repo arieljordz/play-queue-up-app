@@ -1,5 +1,5 @@
 import type { QueueItem } from "@pqu/shared";
-import { ListVideo, Play, Shuffle, Trash2 } from "lucide-react";
+import { ListVideo, Play, Trash2 } from "lucide-react";
 import { useMemo, useState, type ReactNode } from "react";
 import { Link } from "react-router";
 import { run, useRoom } from "../../live/roomStore";
@@ -7,14 +7,14 @@ import Button from "../../ui/Button";
 import Dialog from "../../ui/Dialog";
 import DialogAction from "../../ui/DialogAction";
 import Empty from "../../ui/Empty";
-import IconButton from "../../ui/IconButton";
 import MenuButton from "../../ui/MenuButton";
 import RowMenu, { MoveAndRemove } from "../../ui/RowMenu";
 import SortableList from "../../ui/SortableList";
 import Switch from "../../ui/Switch";
 import { formatLong } from "../../ui/time";
 import { FavoriteChoice } from "../find/FavoriteButton";
-import VideoLabel, { videoTitle } from "./VideoLabel";
+import ShuffleButton from "./ShuffleButton";
+import VideoLabel, { videoTitle, whoAdded } from "./VideoLabel";
 
 const titleOf = ({ videoId }: QueueItem) => {
   const video = useRoom.getState().videos[videoId];
@@ -25,10 +25,11 @@ const move = (queueId: string, beforeId: string | null) =>
   run({ type: "queue.move", queueId, beforeId });
 const renderRow = (item: QueueItem, handle: ReactNode) => <Row item={item} handle={handle} />;
 
-export default function UpNext() {
+/** Without the shuffle button where the bar of controls has it. */
+export default function UpNext({ hasShuffle = true }: { hasShuffle?: boolean }) {
   const ready = useRoom((state) => state.ready);
   const items = useRoom((state) => state.sync.shown.items);
-  const takeTurns = useRoom((state) => state.sync.shown.takeTurns);
+  const { takeTurns, isAutoplay } = useRoom((state) => state.sync.shown);
   const next = useMemo(() => items.slice(1), [items]);
   const videos = useRoom((state) => state.videos);
   const seconds = useMemo(
@@ -53,23 +54,14 @@ export default function UpNext() {
                 `${next.length.toLocaleString("en")} ${next.length === 1 ? "video" : "videos"}`,
               next.length > 0 && formatLong(seconds),
               takeTurns && "Taking turns",
+              isAutoplay && "Autoplay",
             ]
               .filter(Boolean)
               .join(" · ")}
           </p>
         </div>
-        <IconButton
-          icon={Shuffle}
-          label="Shuffle"
-          disabled={!ready || items.length < 3}
-          onClick={() =>
-            run(
-              { type: "queue.shuffle", seed: Math.floor(Math.random() * 2 ** 32) },
-              { done: "Shuffled" },
-            )
-          }
-        />
-        <MenuButton label="Take turns, or clear the queue" title="Queue">
+        {hasShuffle && <ShuffleButton />}
+        <MenuButton label="Queue options" title="Queue">
           {(close) => (
             <div className="space-y-4">
               <Switch
@@ -78,6 +70,13 @@ export default function UpNext() {
                 checked={takeTurns}
                 disabled={!ready}
                 onChange={(wanted) => run({ type: "queue.setTurns", takeTurns: wanted })}
+              />
+              <Switch
+                label="Autoplay"
+                hint="When nothing else is up next, videos from this room's library play."
+                checked={isAutoplay}
+                disabled={!ready}
+                onChange={(wanted) => run({ type: "playback.set", isAutoplay: wanted })}
               />
               <Button
                 look="delete"
@@ -155,7 +154,7 @@ function Row({ item, handle }: RowProps) {
       {handle}
       <VideoLabel
         video={video}
-        addedBy={item.addedBy}
+        about={whoAdded(item) || undefined}
         play={{
           disabled: !ready,
           onPlay: () => run({ type: "queue.playNow", queueId: item.queueId }),

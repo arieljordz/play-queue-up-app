@@ -147,6 +147,16 @@ export class PlayerEngine {
     if (this.shouldPlay() && !this.isRunning()) this.start();
   }
 
+  /** Someone moved the video, on any device (Q16). */
+  seek(queueId: string, position: number) {
+    // It may have ended or been skipped meanwhile.
+    if (!this.loaded || this.loaded.queueId !== queueId) return;
+    // Before it has started, moving it would also start it in a paused room.
+    if (this.started) this.command(() => this.player.seekTo(position, true));
+    else this.load(this.loaded, position);
+    this.report();
+  }
+
   progress(): PlayerProgress | null {
     if (!this.loaded) return null;
     return {

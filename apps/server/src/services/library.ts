@@ -18,6 +18,8 @@ import { createTurns } from "./turns.js";
 import type { Videos } from "./videos.js";
 
 const PAGE = 50;
+/** Autoplay takes one of this many, so that it is not the same every time. */
+const SUGGESTIONS = 10;
 
 export type Library = ReturnType<typeof createLibrary>;
 export type Changed = (roomId: string, what: DataChanged) => void;
@@ -79,25 +81,29 @@ export function createLibrary(db: Db, videos: Videos, changed: Changed) {
     return { shown: { ...inView, ...close }, isClose: true };
   };
 
+  /** Every video of the room with its score, and whether it can be played. */
+  const rate = async (roomId: string) => {
+    const entries = await db.library
+      .find({ roomId }, { projection: { _id: 0, searchText: 0, sortTitle: 0, roomId: 0 } })
+      .toArray();
+    const docs = await db.videos
+      .find({ _id: { $in: entries.map((entry) => entry.videoId) } })
+      .project<{ _id: string; channelTitle: string; playable: boolean }>({
+        channelTitle: 1,
+        playable: 1,
+      })
+      .toArray();
+    const known = new Map(docs.map((video) => [video._id, video]));
+    return { scores: scoreVideos(entries, known, Date.now()), known };
+  };
+
   /** All that is shown, the recommended first. */
   const recommended = async (
     roomId: string,
     shown: Filter<LibraryDoc>,
     order: string | undefined,
   ) => {
-    const score = async () => {
-      const entries = await db.library
-        .find({ roomId }, { projection: { _id: 0, searchText: 0, sortTitle: 0, roomId: 0 } })
-        .toArray();
-      const known = await db.videos
-        .find({ _id: { $in: entries.map((entry) => entry.videoId) } })
-        .project<{ _id: string; channelTitle: string; playable: boolean }>({
-          channelTitle: 1,
-          playable: 1,
-        })
-        .toArray();
-      return scoreVideos(entries, new Map(known.map((video) => [video._id, video])), Date.now());
-    };
+    const score = async () => (await rate(roomId)).scores;
     const [scores, docs] = await Promise.all([
       order ? inOrder(`${roomId}:${order}`, score) : score(),
       db.library
@@ -263,6 +269,24 @@ export function createLibrary(db: Db, videos: Videos, changed: Changed) {
       const keys = videoIds.map((id) => entryId(roomId, id));
       const docs = await db.library.find({ _id: { $in: keys } }).toArray();
       return docs.map((doc) => doc.videoId);
+    },
+
+    /**
+     * What autoplay plays next (Q18): one of the most recommended that was not played
+     * lately. When all were, the one that was played longest ago.
+     */
+    async suggest(roomId: string, queued: string[], history: string[]): Promise<string | null> {
+      const { scores, known } = await rate(roomId);
+      const free = [...scores.keys()].filter(
+        (id) => known.get(id)?.playable && !queued.includes(id),
+      );
+      const fresh = free
+        .filter((id) => !history.includes(id))
+        .sort((a, b) => scores.get(b)! - scores.get(a)!)
+        .slice(0, SUGGESTIONS);
+      if (fresh.length > 0) return fresh[Math.floor(Math.random() * fresh.length)]!;
+      free.sort((a, b) => history.lastIndexOf(a) - history.lastIndexOf(b));
+      return free[0] ?? null;
     },
 
     /** The player started an item of the queue, or went on with it after a pause. */

@@ -1,5 +1,6 @@
 import type { PlayerProgress, PlayerReply, PlayerState, Room } from "@pqu/shared";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { TEST_VIDEOS } from "../../../packages/shared/test/videos.js";
 import { startServer } from "../src/server.js";
 import { HIDDEN_PLACE_MS, PLACE_MS } from "../src/services/players.js";
 import { outcome, startTestServer, type Browser, type Client } from "./helpers.js";
@@ -164,5 +165,46 @@ describe("progress", () => {
     const tv = await enter();
     expect(await tv.update(TV, { progress: at(-1) })).toEqual({ ok: false, taken: false });
     expect(await outcome(tv.browser.connect())).toBe("connected");
+  });
+});
+
+describe("moving the video (Q16)", () => {
+  const play = (client: Client) =>
+    client.emitWithAck("room:command", {
+      id: "commandcomma",
+      type: "queue.add",
+      items: [{ queueId: SONG, videoId: TEST_VIDEOS[0]!.id }],
+    });
+  const seek = (client: Client, position: number, queueId = SONG) =>
+    client.emit("player:seek", { queueId, position });
+
+  it("reaches the player and everyone else, from any device", async () => {
+    const [tv, phone] = [await enter(), await enter()];
+    await play(phone.client);
+    await tv.update(TV, { progress: at(10) });
+    const heard: unknown[] = [];
+    tv.client.on("player:seek", (to) => heard.push(to));
+    seek(phone.client, 95);
+    await vi.waitFor(() => expect(heard).toEqual([{ queueId: SONG, position: 95 }]));
+    expect(phone.seen.at(-1)).toMatchObject({ playerId: TV, progress: at(95) });
+  });
+
+  it("without a player, is where the next one starts", async () => {
+    const [tv, phone] = [await enter(), await enter()];
+    await play(phone.client);
+    seek(phone.client, 95);
+    await vi.waitFor(() => expect(phone.seen.at(-1)?.progress).toMatchObject(at(95, false)));
+    expect(phone.seen.at(-1)?.playerId).toBeNull();
+    expect(await tv.update(TV)).toMatchObject({ ok: true, state: { progress: at(95, false) } });
+  });
+
+  it("is ignored for a video that is not playing, or a malformed place", async () => {
+    const phone = await enter();
+    await play(phone.client);
+    seek(phone.client, 95, "othersongxxx");
+    seek(phone.client, -1);
+    seek(phone.client, 20);
+    await vi.waitFor(() => expect(phone.seen).toHaveLength(2));
+    expect(phone.seen.at(-1)?.progress).toMatchObject(at(20, false));
   });
 });

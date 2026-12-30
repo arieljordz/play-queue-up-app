@@ -93,6 +93,7 @@ export function createVideos(db: Db, youtube: YouTube) {
         const used = new Set([
           ...(await db.library.distinct("videoId", { videoId: { $in: ids } })),
           ...(await db.queues.distinct("items.videoId", { "items.videoId": { $in: ids } })),
+          ...(await db.queues.distinct("history.videoId", { "history.videoId": { $in: ids } })),
         ]);
         // Only seen in a search once.
         await db.videos.deleteMany({ _id: { $in: ids.filter((id) => !used.has(id)) } });

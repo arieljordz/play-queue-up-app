@@ -58,7 +58,7 @@ test("Q7: removing and clearing can be undone", async ({ page }) => {
   await page.getByRole("button", { name: "Undo" }).click();
   await expect(upNext(page)).toContainText([SPRING.title]);
 
-  await page.getByRole("button", { name: "Take turns, or clear the queue" }).click();
+  await page.getByRole("button", { name: "Queue options" }).click();
   await page.getByRole("button", { name: "Clear the queue" }).click();
   await page.getByRole("button", { name: "Clear", exact: true }).click();
   await expect(page.getByText("Nothing is playing")).toBeVisible();

@@ -248,9 +248,11 @@ Same layout and behavior, better looking.
 
 ## Phase 23: More control over playing
 
-- [ ] Going to another place in the video, from any device
-- [ ] Previous, which needs the queue to remember what was played
-- [ ] Autoplay from the room's library when the queue ends, without YouTube searches
+- [x] Going to another place in the video, from any device (Q16)
+- [x] Previous, which needs the queue to remember what was played (Q17)
+- [x] Autoplay from the room's library when the queue ends, without YouTube searches (Q18)
+
+**Done when** each works from a phone while the TV plays.
 
 ## Later, if wanted
 

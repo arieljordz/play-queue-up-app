@@ -194,7 +194,7 @@ a:active {
 }
 
 /* Its box is cut off while it unfolds, so the focus is shown around the thumb. */
-.volume-slider {
+.slider {
   --thumb: 0.75rem;
   appearance: none;
   background: transparent;
@@ -202,29 +202,29 @@ a:active {
   touch-action: none;
 }
 @media (pointer: coarse) {
-  .volume-slider {
+  .slider {
     --thumb: 1.125rem;
   }
 }
-.volume-slider:focus-visible {
+.slider:focus-visible {
   outline: none;
 }
-.volume-slider::-webkit-slider-runnable-track {
+.slider::-webkit-slider-runnable-track {
   height: 0.25rem;
   border-radius: 1rem;
   background: linear-gradient(to right, var(--ink) var(--fill), var(--line) var(--fill));
 }
-.volume-slider::-moz-range-track {
+.slider::-moz-range-track {
   height: 0.25rem;
   border-radius: 1rem;
   background: var(--line);
 }
-.volume-slider::-moz-range-progress {
+.slider::-moz-range-progress {
   height: 0.25rem;
   border-radius: 1rem;
   background: var(--ink);
 }
-.volume-slider::-webkit-slider-thumb {
+.slider::-webkit-slider-thumb {
   appearance: none;
   width: var(--thumb);
   height: var(--thumb);
@@ -232,18 +232,23 @@ a:active {
   border-radius: 50%;
   background: var(--ink);
 }
-.volume-slider::-moz-range-thumb {
+.slider::-moz-range-thumb {
   width: var(--thumb);
   height: var(--thumb);
   border: 0;
   border-radius: 50%;
   background: var(--ink);
 }
-.volume-slider:focus-visible::-webkit-slider-thumb {
+.slider:focus-visible::-webkit-slider-thumb {
   box-shadow: 0 0 0 3px var(--accent-ink);
 }
-.volume-slider:focus-visible::-moz-range-thumb {
+.slider:focus-visible::-moz-range-thumb {
   box-shadow: 0 0 0 3px var(--accent-ink);
+}
+
+/* Wide enough to be in the way of a scrolling finger. */
+.seek-slider {
+  touch-action: pan-y;
 }
 
 /* What takes the focus is not left behind the bars of a phone's screen. */

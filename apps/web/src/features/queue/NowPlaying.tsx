@@ -2,7 +2,8 @@ import { useRoom } from "../../live/roomStore";
 import FavoriteButton from "../find/FavoriteButton";
 import Elapsed from "./Elapsed";
 import PlaybackButtons from "./PlaybackButtons";
-import { videoDetails, VideoPicture, videoTitle } from "./VideoLabel";
+import RepeatButton from "./RepeatButton";
+import { videoDetails, VideoPicture, videoTitle, whoAdded } from "./VideoLabel";
 import Volume from "./Volume";
 
 export default function NowPlaying() {
@@ -34,9 +35,7 @@ export default function NowPlaying() {
                 {video ? videoTitle(video) : "Loading…"}
               </p>
               {video && <p className="truncate text-sm text-muted">{videoDetails(video)}</p>}
-              {item.addedBy && (
-                <p className="truncate text-sm text-muted">Added by {item.addedBy}</p>
-              )}
+              <p className="truncate text-sm text-muted empty:hidden">{whoAdded(item)}</p>
             </div>
             {video && <FavoriteButton video={video} />}
           </div>
@@ -49,8 +48,9 @@ export default function NowPlaying() {
           </div>
         )}
         {item && video && <Elapsed queueId={item.queueId} video={video} />}
-        {/* The speaker keeps its place at the end. Its slider opens towards the buttons. */}
+        {/* Repeat and the speaker are at the ends. Its slider opens towards the buttons. */}
         <div className="grid grid-cols-[1fr_auto_1fr] items-center">
+          <RepeatButton />
           <div className="col-start-2 flex items-center @xs:gap-2">
             <PlaybackButtons />
           </div>

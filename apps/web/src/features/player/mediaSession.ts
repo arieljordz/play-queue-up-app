@@ -1,6 +1,11 @@
 import type { Video } from "@pqu/shared";
 
-type Buttons = { play: () => void; pause: () => void; next: (() => void) | null };
+type Buttons = {
+  play: () => void;
+  pause: () => void;
+  previous: () => void;
+  next: (() => void) | null;
+};
 
 /** Lock-screen and media-key controls, where the browser offers them to this page. */
 export function showMediaSession(video: Video | undefined, playing: boolean, buttons: Buttons) {
@@ -15,6 +20,7 @@ export function showMediaSession(video: Video | undefined, playing: boolean, but
   session.playbackState = playing ? "playing" : "paused";
   setButton("play", buttons.play);
   setButton("pause", buttons.pause);
+  setButton("previoustrack", buttons.previous);
   setButton("nexttrack", buttons.next);
 }
 
@@ -22,7 +28,9 @@ export function clearMediaSession() {
   if (!("mediaSession" in navigator)) return;
   navigator.mediaSession.metadata = null;
   navigator.mediaSession.playbackState = "none";
-  for (const action of ["play", "pause", "nexttrack"] as const) setButton(action, null);
+  for (const action of ["play", "pause", "previoustrack", "nexttrack"] as const) {
+    setButton(action, null);
+  }
 }
 
 function setButton(action: MediaSessionAction, run: (() => void) | null) {

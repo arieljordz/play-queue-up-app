@@ -47,6 +47,9 @@ Rule IDs (such as Q3) are used in the roadmap and should be used in test names.
 - **Q13** A queue item shows the name of who added it, if they gave one. The library does not.
 - **Q14** "Take turns" is a switch of the room. It is off at first, and anyone in the room can change it.
 - **Q15** While it is on, added videos are placed so that devices alternate, instead of at the end (Q2). It counts devices, not names. Switching it on moves nothing that is already queued. Moving, "Play now" and shuffle still work, and a playlist's "Play" still replaces the queue.
+- **Q16** The bar with the elapsed time moves the video, from any device: by dragging, tapping, or with the arrow keys, 5 seconds each. The video moves once the bar is let go. Without a player, the next one starts there. The line of the small player on phones (T6) only shows the time.
+- **Q17** Previous starts the video again. In its first 3 seconds it goes back to the last one that ended or was skipped with Next, up to 50 of them, and the interrupted one comes next. What was removed or cleared does not come back this way. When two people press it together, it goes back once.
+- **Q18** "Autoplay" is a switch of the room, off at first. While it is on and nothing is up next, the server adds one of the 10 most recommended videos (L9) of the room's library that is not among the last 50 played, or else the one played longest ago. It is ready before the playing one ends, marked "Autoplay", and what people add goes in front of it. Removing it brings another. Switching it off takes it away. It uses no YouTube searches. A cleared queue stays empty.
 
 ## Player
 
@@ -57,7 +60,7 @@ Rule IDs (such as Q3) are used in the roadmap and should be used in test names.
 - **P5** If the connection drops, playback continues through the queue it already has.
 - **P6** Taking over or reloading continues the video where it was.
 - **P7** Pausing with YouTube's own controls pauses the room.
-- **P8** The screen stays on while playing. Lock-screen controls offer play, pause and next.
+- **P8** The screen stays on while playing. Lock-screen controls offer play, pause, previous and next.
 - **P9** A video that turns out to be unplayable is skipped, with a message. When YouTube refuses it for good, the message offers another version (F10), which then plays next, also while taking turns (Q15).
 - **P10** Messages such as "Up next" appear beside the video, never over it.
 - **P11** In its own tab the player fills the window, with one bar of controls. "Up next" shows where the video leaves room: beside it in a wide window, below it on an upright phone. A button fills the whole screen, where the browser allows it.
@@ -113,7 +116,7 @@ One box does everything. How it works is in [architecture](02-architecture.md#fi
 - **T6** On phones, every page but Queue shows the playing video above the tabs, with pause and next.
 - **T7** On wide screens the sidebar, the page and the queue are panels that scroll by themselves, above one bar with the playing video and its controls. The search box stays above every page: typing in it opens Find, and Ctrl K or ⌘ K goes to it. The queue can be hidden, except on the page that plays the video. The room uses the full width.
 - **T8** Every button with words also has an icon, except the library's filters, and the same action always has the same one. Popups close with an ✕, and their main button is at the bottom right. The ⋮ menus are lists of choices, as wide as the popup.
-- **T9** Only what is used all the time is in view. Sorting, list or grid, Select and "Queue all" are in the library's menu, "Take turns" and clearing in the queue's, and the name, theme, admin, support, all rooms, privacy and leaving in the room's menu.
+- **T9** Only what is used all the time is in view. Sorting, list or grid, Select and "Queue all" are in the library's menu, "Take turns", "Autoplay" and clearing in the queue's, and the name, theme, admin, support, all rooms, privacy and leaving in the room's menu.
 - **T10** In a row of the library only + always shows. With a mouse, the star, the handle and ⋮ appear on the row under it or with the Tab key, and favorites keep their star, except in the Favorites view. On touch screens the handle and ⋮ always show, and the star is in the ⋮ menu.
 - **T11** "Support" in the menu at the top opens a popup with the owner's InstaPay QR code, their partly hidden name, and a button that saves the picture, because a phone cannot scan its own screen. Anyone who can open the app can see it, also without a PIN. It never opens by itself and is not in the player's own tab. To change it, replace `apps/web/src/features/support/instapay-qr.jpg` and scan the new one with a bank app.
 

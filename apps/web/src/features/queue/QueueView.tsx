@@ -13,7 +13,7 @@ export default function QueueView() {
         Loading the queue…
       </p>
     );
-  if (isWide) return <UpNext />;
+  if (isWide) return <UpNext hasShuffle={false} />;
   return (
     <div className="space-y-4">
       <NowPlaying />

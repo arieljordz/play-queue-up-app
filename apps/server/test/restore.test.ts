@@ -150,6 +150,8 @@ describe("a restore (A8)", () => {
       volume: 80,
       isMuted: false,
       takeTurns: false,
+      isAutoplay: false,
+      history: [],
     };
     await server.db.queues.insertOne({ _id: room.id, rev: 5, applied: ["x"], items, ...queue });
     await server.db.players.insertOne({

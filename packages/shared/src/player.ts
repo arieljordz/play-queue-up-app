@@ -19,6 +19,8 @@ export const playerUpdate = z.object({
   progress: playerProgress.nullable(),
 });
 export const playerRelease = z.object({ playerId: queueId });
+/** Goes to another place in the playing video (Q16). */
+export const playerSeek = playerProgress.pick({ queueId: true, position: true });
 /** YouTube does not let the video play here. */
 export const playerFailed = z.object({ playerId: queueId, videoId });
 
@@ -26,6 +28,7 @@ export const playerFailed = z.object({ playerId: queueId, videoId });
 export const PLAYER_UPDATE_MS = 20_000;
 
 export type PlayerProgress = z.infer<typeof playerProgress>;
+export type PlayerSeek = z.infer<typeof playerSeek>;
 export type PlayerUpdate = z.infer<typeof playerUpdate>;
 
 export type PlayerState = {
