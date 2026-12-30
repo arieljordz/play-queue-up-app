@@ -25,7 +25,7 @@ play-queue-up-app/
   apps/
     web/                React app (Vite)
       src/app/          start-up, routes, layout
-      src/features/     rooms, queue, player, find, library, playlists, admin
+      src/features/     rooms, home, queue, player, find, playlists, admin
       src/live/         socket client, live store
       src/ui/           shared buttons, dialogs, lists
     server/             Express and Socket.IO

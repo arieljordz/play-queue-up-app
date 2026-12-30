@@ -6,6 +6,7 @@ import {
   expect,
   fillLibrary,
   nowPlaying,
+  openPage,
   SPRING,
   test,
   upNext,
@@ -13,7 +14,10 @@ import {
 
 const BOX = "Search, or paste a YouTube link";
 
-test.beforeEach(({ page, room }) => enterRoom(page, room));
+test.beforeEach(async ({ page, room }) => {
+  await enterRoom(page, room);
+  await openPage(page, "Find");
+});
 
 test("F1, L2: typing filters the library without asking YouTube", async ({ page, app }) => {
   await fillLibrary(page, [AGENT.id, SPRING.id, ELEPHANTS.id]);
@@ -81,9 +85,7 @@ test("L4: selected videos become a playlist, which plays", async ({ page }) => {
   await dialog.getByRole("button", { name: "Create and add" }).click();
   await expect(page.getByText("Added 2 videos to the playlist.")).toBeVisible();
 
-  const tabs = page.getByRole("navigation", { name: "Room" });
-  await tabs.getByRole("link", { name: "Playlists" }).click();
-  await page.getByRole("link", { name: "Party" }).click();
+  await page.getByRole("navigation", { name: "Room" }).getByRole("link", { name: "Party" }).click();
   await expect(page.getByRole("heading", { name: "Party" })).toBeVisible();
   await page.getByRole("button", { name: "Play", exact: true }).click();
   await expect(nowPlaying(page)).toBeVisible();

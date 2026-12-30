@@ -87,42 +87,47 @@ function Opened({ playlist: { id, name, videos } }: { playlist: Playlist }) {
   );
 
   return (
-    // On very wide screens the cover and buttons stay beside the list.
-    <div className="space-y-4 min-[100rem]:grid min-[100rem]:grid-cols-[18rem_minmax(0,1fr)] min-[100rem]:gap-8 min-[100rem]:space-y-0">
-      <div className="space-y-4 min-[100rem]:sticky min-[100rem]:top-4 min-[100rem]:self-start">
-        <div className="hidden overflow-hidden rounded-xl min-[100rem]:block">
+    <div className="space-y-6">
+      <div className="flex items-end gap-6">
+        <div className="hidden w-44 shrink-0 overflow-hidden rounded-2xl lg:block">
           <Cover urls={videos.slice(0, 4).map((video) => video.thumbnailUrl)} />
         </div>
-        <div className="flex items-center gap-1">
-          <h2 className="min-w-0 flex-1 text-lg font-semibold break-words">{name}</h2>
-          <IconButton icon={Pencil} label="Rename" onClick={() => setOpen("rename")} />
-          <IconButton
-            icon={Trash2}
-            label="Delete playlist"
-            className="text-accent-ink"
-            onClick={() => setOpen("delete")}
-          />
+        <div className="min-w-0 flex-1 space-y-3">
+          <div>
+            <p className="text-sm text-muted">
+              Playlist, {videos.length.toLocaleString("en")}{" "}
+              {videos.length === 1 ? "video" : "videos"}
+            </p>
+            <h2 className="text-3xl font-extrabold wrap-anywhere lg:text-4xl">{name}</h2>
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            <Button
+              look="play"
+              icon={Play}
+              disabled={!ready || playable.length === 0}
+              onClick={() => playVideos(playable)}
+            >
+              Play
+            </Button>
+            <Button
+              look="plain"
+              icon={ListPlus}
+              disabled={!ready || playable.length === 0}
+              onClick={() => addVideos(playable)}
+            >
+              Add to queue
+            </Button>
+            <div className="flex">
+              <IconButton icon={Pencil} label="Rename" onClick={() => setOpen("rename")} />
+              <IconButton
+                icon={Trash2}
+                label="Delete playlist"
+                className="text-accent-ink"
+                onClick={() => setOpen("delete")}
+              />
+            </div>
+          </div>
         </div>
-        <div className="flex flex-wrap gap-2">
-          <Button
-            icon={Play}
-            disabled={!ready || playable.length === 0}
-            onClick={() => playVideos(playable)}
-          >
-            Play
-          </Button>
-          <Button
-            look="plain"
-            icon={ListPlus}
-            disabled={!ready || playable.length === 0}
-            onClick={() => addVideos(playable)}
-          >
-            Add to queue
-          </Button>
-        </div>
-        <p className="text-sm text-muted">
-          {videos.length.toLocaleString("en")} {videos.length === 1 ? "video" : "videos"}
-        </p>
       </div>
       <div>
         {videos.length === 0 && (

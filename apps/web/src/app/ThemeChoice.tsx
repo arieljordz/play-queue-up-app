@@ -19,9 +19,9 @@ type Theme = (typeof THEMES)[number]["value"];
 function readTheme(): Theme {
   try {
     const saved = localStorage.getItem("theme");
-    return THEMES.find((theme) => theme.value === saved)?.value ?? "device";
+    return THEMES.find((theme) => theme.value === saved)?.value ?? "dark";
   } catch {
-    return "device";
+    return "dark";
   }
 }
 

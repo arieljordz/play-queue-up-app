@@ -62,6 +62,11 @@ Rule IDs (such as Q3) are used in the roadmap and should be used in test names.
 - **P10** Messages such as "Up next" appear beside the video, never over it.
 - **P11** In its own tab the player fills the window, with one bar of controls. "Up next" shows where the video leaves room: beside it in a wide window, below it on an upright phone. A button fills the whole screen, where the browser allows it.
 
+## Home
+
+- **H1** A room opens on Home. It shows the last videos played, the first of the recommended ones (L9), and their YouTube channels. A channel opens its videos in Find. It uses no YouTube searches. On wide screens the playing video is at the top, with a large play button.
+- **H2** Pressing a video on Home plays it at once, and the interrupted one comes next (Q5). + adds it to the end of the queue.
+
 ## Finding videos
 
 One box does everything. How it works is in [architecture](02-architecture.md#finding-videos-on-youtube).
@@ -86,7 +91,7 @@ One box does everything. How it works is in [architecture](02-architecture.md#fi
 - **L4** Anyone in the room can select videos, to queue them or add them to a playlist. Only the admin deletes them (A5). They also leave the room's playlists.
 - **L5** Up to 20,000 videos per room. The list loads as it scrolls.
 - **L6** Queue items can be made favorites too, and every device shows it at once. If the video was deleted from the library, this saves it again.
-- **L7** Find shows videos as a list or a grid. Each device remembers its choice. Until then, wide screens show a grid and others a list. A list has one column, two where the titles still have room, and three on very wide screens.
+- **L7** Find shows videos as a list or a grid. Each device remembers its choice. Until then, wide screens show a grid and others a list. Pictures are cut to squares in lists and wide in a grid. A list has one column, two where the titles still have room, and three on very wide screens.
 - **L8** On phones the search box stays in view while the list scrolls. So do the buttons for selected videos. A new search or filter starts at the top.
 - **L9** "Recommended" shows every video, in an order made from what the room does. Favorites, videos played often, and others of their channels come first. Newly added ones are near the top for a day. Those played in the last two days, or often skipped in their first 30 seconds, come later. Some chance, new every day, brings back forgotten ones. Videos that cannot be played come last. It is the same for everyone in the room apart from when each device made its list, and it uses no YouTube searches. Nothing moves while someone looks at the list, and what is added meanwhile goes in front. A new order is made when the app is opened, when someone comes back to the library after 10 minutes, or by choosing "Recommended" again. The admin's Library has no such order.
 - **L10** Searching ignores capitals, accents and punctuation: "thats" finds "That’s", "acdc" finds "AC/DC", and "hiphop", "hip-hop" and "hip hop" find the same. "&" is the same as "and". Only when nothing has the typed words, typing mistakes are forgiven: one in words of 5 letters or more, two from 8 letters. A mistake is a wrong, missing or extra letter, or two swapped ones. Words with numbers in them must be right. The list then says that it shows close matches, and "Queue all" and selecting use what it shows. The order stays the chosen one. The same goes for the admin's Library and for the title words of a pasted playlist or channel (F5), but not for searching YouTube.
@@ -100,15 +105,15 @@ One box does everything. How it works is in [architecture](02-architecture.md#fi
 
 ## App
 
-- **T1** Phones get a bottom tab bar. Wide screens show the queue beside the other content.
-- **T2** Light and dark themes, following the device until the user chooses. The player in its own tab is always dark.
+- **T1** Phones get a bottom tab bar: Home, Find, Queue and Playlists. Wide screens have a sidebar with the pages, the room's playlists, Favorites and Recently played as shortcuts, and the room itself. The queue is beside the other content. Without room for words, the sidebar shows icons.
+- **T2** Dark and light themes. It is dark until the user chooses light, or to follow the device. The player in its own tab is always dark.
 - **T3** Installable. Without a connection it opens and says it is offline.
 - **T4** Usable with a keyboard and screen reader, including reordering. Whatever dragging does can also be done with taps.
-- **T5** The colors of the old app, as shared names in `apps/web/src/index.css`. Red marks what is playing, the open tab and the focus, and warns before something destructive. What is chosen, such as a filter, is white on dark or dark on white. Solid red buttons are only for confirming something destructive.
-- **T6** On phones, Find and Playlists show the playing video above the tabs, with pause and next.
-- **T7** On wide screens the library and the queue scroll by themselves, each with its own scroll bar. The tabs, the search box and the filters stay in view. The room uses the full width.
+- **T5** The colors are shared names in `apps/web/src/index.css`: warm near-black panels, or white ones, with coral. Coral marks what is playing, the open tab on phones, favorites and the focus, and warns before something destructive. What is chosen, such as a filter, is white on dark or dark on white. Solid coral buttons are for the large play buttons on Home and in a playlist, and for confirming something destructive. The letters are Figtree, which the app serves itself. The logo keeps its own colors.
+- **T6** On phones, every page but Queue shows the playing video above the tabs, with pause and next.
+- **T7** On wide screens the sidebar, the page and the queue are panels that scroll by themselves, above one bar with the playing video and its controls. The search box stays above every page: typing in it opens Find, and Ctrl K or ⌘ K goes to it. The queue can be hidden, except on the page that plays the video. The room uses the full width.
 - **T8** Every button with words also has an icon, except the library's filters, and the same action always has the same one. Popups close with an ✕, and their main button is at the bottom right. The ⋮ menus are lists of choices, as wide as the popup.
-- **T9** Only what is used all the time is in view. Sorting, list or grid, Select and "Queue all" are in the library's menu, "Take turns" and clearing in the queue's, and the name, theme, admin, support and leaving in the menu at the top.
+- **T9** Only what is used all the time is in view. Sorting, list or grid, Select and "Queue all" are in the library's menu, "Take turns" and clearing in the queue's, and the name, theme, admin, support, all rooms, privacy and leaving in the room's menu.
 - **T10** In a row of the library only + always shows. With a mouse, the star, the handle and ⋮ appear on the row under it or with the Tab key, and favorites keep their star, except in the Favorites view. On touch screens the handle and ⋮ always show, and the star is in the ⋮ menu.
 - **T11** "Support" in the menu at the top opens a popup with the owner's InstaPay QR code, their partly hidden name, and a button that saves the picture, because a phone cannot scan its own screen. Anyone who can open the app can see it, also without a PIN. It never opens by itself and is not in the player's own tab. To change it, replace `apps/web/src/features/support/instapay-qr.jpg` and scan the new one with a bank app.
 

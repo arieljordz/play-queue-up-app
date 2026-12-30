@@ -33,6 +33,21 @@ export function playVideos(videos: Video[]) {
   );
 }
 
+/** Plays a video at once. The one it interrupts comes next (Q5). */
+export async function playNow(video: Video) {
+  const { items } = useRoom.getState().sync.shown;
+  if (items.length >= MAX_QUEUE) {
+    return showToast(`The queue is full. It holds up to ${LIMIT} videos.`);
+  }
+  const added = newItems([video]);
+  run(
+    { type: "queue.insert", items: added, afterId: items[0]?.queueId ?? null },
+    { videos: [video] },
+  );
+  run({ type: "queue.playNow", queueId: added[0]!.queueId }, { done: `Playing ${video.title}` });
+  await api("POST", "/library", { videoIds: [video.id] }).catch(() => {});
+}
+
 /** Puts a video right after the playing one, whoever's turn it is. */
 export async function playNext(video: Video) {
   const { items } = useRoom.getState().sync.shown;

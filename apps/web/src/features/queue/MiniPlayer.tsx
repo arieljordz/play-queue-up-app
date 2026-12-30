@@ -16,21 +16,21 @@ export default function MiniPlayer() {
   return (
     <section
       aria-label={isPaused ? "Paused" : "Now playing"}
-      className="pointer-events-auto bg-surface short:hidden"
+      className="pointer-events-auto mx-auto mb-1.5 w-[calc(100%-1rem)] max-w-2xl overflow-hidden rounded-xl bg-hover shadow-lg short:hidden"
     >
       {video ? (
         <ElapsedLine queueId={item.queueId} video={video} />
       ) : (
         <div className="h-0.5 bg-line" />
       )}
-      <div className="mx-auto flex max-w-2xl items-center gap-2 px-4 py-1.5">
-        <Link to="/room" className="flex min-h-11 min-w-0 flex-1 items-center gap-3">
-          <VideoPicture video={video} className="w-16" />
+      <div className="flex items-center gap-1 py-1.5 pr-1 pl-2">
+        <Link to="/room/queue" className="flex min-h-11 min-w-0 flex-1 items-center gap-3">
+          <VideoPicture video={video} square className="w-11" />
           <span className="min-w-0">
             <span className="block text-xs font-semibold text-accent-ink">
               {isPaused ? "Paused" : "Now playing"}
             </span>
-            <span className="block truncate text-sm font-medium">
+            <span className="block truncate text-sm font-bold">
               {video ? videoTitle(video) : "Loading…"}
             </span>
           </span>

@@ -121,6 +121,12 @@ export async function enterRoom(page: Page, room: Room, { name = "", pin = PIN }
   await expect(page.getByRole("heading", { name: room.name })).toContainText(/\d devices?/);
 }
 
+/** Opens one of the room's pages, from the sidebar or the tabs. */
+export async function openPage(page: Page, name: "Home" | "Find" | "Queue" | "Playlists") {
+  const pages = page.getByRole("navigation", { name: "Room" });
+  await pages.getByRole("link", { name, exact: true }).click();
+}
+
 /** Puts videos in the library of the room this page is signed in to. */
 export async function fillLibrary(page: Page, videoIds: string[]) {
   const saved = await page.request.post("/api/library", { data: { videoIds } });

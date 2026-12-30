@@ -13,8 +13,9 @@ const FALLBACK = 50;
  * The player's volume, not this device's (Q9). A speaker that opens a slider on its
  * left, so that it never moves away from under the mouse. With a mouse or the
  * keyboard the speaker mutes; a tap opens the slider, since fingers cannot hover.
+ * Where there is room it is always open, on the right.
  */
-export default function Volume() {
+export default function Volume({ always = false }: { always?: boolean }) {
   const ready = useRoom((state) => state.ready);
   const { volume, isMuted } = useRoom((state) => state.sync.shown);
   const { isOpen, tap, root, props } = useUnfold();
@@ -66,7 +67,7 @@ export default function Volume() {
     }, SEND_MS);
   };
   const press = () => {
-    if (tap()) return;
+    if (tap() && !always) return;
     // What was just slid to must not arrive after this.
     clearTimeout(sending.current);
     setSliding(null);
@@ -74,20 +75,20 @@ export default function Volume() {
     else run({ type: "playback.set", volume: volume || audible.current, isMuted: false });
   };
 
-  const isUnfolded = isOpen || isDragging;
+  const isUnfolded = always || isOpen || isDragging;
   return (
     <div
       ref={root}
       {...props}
       title={text}
-      className="relative flex shrink-0 flex-row-reverse items-center"
+      className={`relative flex shrink-0 items-center ${always ? "" : "flex-row-reverse"}`}
     >
       <button
         type="button"
         aria-label={isSilent ? "Unmute" : "Mute"}
         disabled={!ready}
         onClick={press}
-        className={`flex size-11 shrink-0 items-center justify-center rounded-lg hover:bg-line disabled:opacity-40 ${isSilent ? "text-muted" : ""}`}
+        className={`flex size-11 shrink-0 items-center justify-center rounded-full hover:bg-hover disabled:opacity-40 ${isSilent ? "text-muted" : ""}`}
       >
         <Icon aria-hidden className="size-5" />
       </button>
@@ -117,7 +118,7 @@ export default function Volume() {
       </div>
       <span
         aria-hidden
-        className={`pointer-events-none absolute right-11 bottom-9 rounded bg-ink px-1.5 py-0.5 text-xs font-semibold whitespace-nowrap text-page tabular-nums transition-opacity ${isDragging || isPressing ? "" : "opacity-0"}`}
+        className={`pointer-events-none absolute bottom-9 ${always ? "right-4" : "right-11"} rounded bg-ink px-1.5 py-0.5 text-xs font-semibold whitespace-nowrap text-page tabular-nums transition-opacity ${isDragging || isPressing ? "" : "opacity-0"}`}
       >
         {text}
       </span>

@@ -32,7 +32,7 @@ export default function Dialog({ title, onClose, children }: Props) {
           }}
           aria-describedby={undefined}
           onCloseAutoFocus={focusOpener}
-          className="fixed top-1/2 z-20 left-1/2 max-h-[95dvh] w-[calc(100%-2rem)] max-w-md -translate-1/2 animate-appear space-y-4 overflow-y-auto rounded-xl bg-surface p-5"
+          className="fixed top-1/2 z-20 left-1/2 max-h-[95dvh] w-[calc(100%-2rem)] max-w-md -translate-1/2 animate-appear space-y-4 overflow-y-auto rounded-2xl bg-surface p-5"
         >
           <div className="flex items-center justify-between gap-3">
             <Radix.Title className="min-w-0 text-xl font-semibold wrap-anywhere">

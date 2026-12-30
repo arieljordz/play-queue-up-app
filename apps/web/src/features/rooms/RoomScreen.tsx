@@ -1,71 +1,62 @@
 import type { Room } from "@pqu/shared";
-import { ListMusic, ListVideo, QrCode, Search, type LucideIcon } from "lucide-react";
 import { useState } from "react";
-import { createPortal } from "react-dom";
-import { Link, useOutletContext, useParams } from "react-router";
-import { useRoom } from "../../live/roomStore";
-import Button from "../../ui/Button";
+import { Link, useParams } from "react-router";
 import { useIsWide } from "../../ui/useIsWide";
 import { useTitle } from "../../ui/useTitle";
 import FindView from "../find/FindView";
+import SearchBox from "../find/SearchBox";
+import HomeView from "../home/HomeView";
 import Player from "../player/Player";
 import PlayerChoice from "../player/PlayerChoice";
 import PlaylistsView from "../playlists/PlaylistsView";
-import QueueView from "../queue/QueueView";
+import BottomBar from "../queue/BottomBar";
 import MiniPlayer from "../queue/MiniPlayer";
+import QueueView from "../queue/QueueView";
 import ToastBar from "../queue/ToastBar";
-import InviteDialog from "./InviteDialog";
 import RoomGate from "./RoomGate";
-import RoomLabel from "./RoomLabel";
-import { devicesText } from "./text";
+import Sidebar, { RoomCard } from "./Sidebar";
+import { TABS } from "./tabs";
 
 export default function RoomScreen() {
   return <RoomGate>{(room) => <OpenRoom room={room} />}</RoomGate>;
 }
 
-type Tab = { name: "queue" | "find" | "playlists"; to: string; label: string; icon: LucideIcon };
-const TABS: Tab[] = [
-  { name: "queue", to: "/room", label: "Queue", icon: ListVideo },
-  { name: "find", to: "/room/find", label: "Find", icon: Search },
-  { name: "playlists", to: "/room/playlists", label: "Playlists", icon: ListMusic },
-];
-
 /**
- * Phones show one page at a time, with the tabs at the bottom. Wide screens always
- * show the queue on the right. The elements stay the same ones in both, so turning
- * a tablet never restarts the player.
+ * Phones show one page at a time, with the tabs at the bottom. Wide screens show three
+ * panels, which scroll by themselves, above a bar with the controls (T1, T7). The
+ * player's place among the elements is the same in both, so turning a tablet never
+ * restarts it.
  */
 function OpenRoom({ room }: { room: Room }) {
   const isWide = useIsWide();
-  const slot = useOutletContext<HTMLElement | null>();
   const { tab: wanted } = useParams();
-  const asked = TABS.find(({ name }) => name === wanted)?.name ?? "queue";
-  const tab = isWide && asked === "queue" ? "find" : asked;
+  const asked = TABS.find(({ name }) => name === wanted)?.name ?? "home";
+  const tab = isWide && asked === "queue" ? "home" : asked;
   // Whether this page plays the room, and whether it may take over for that.
   const [playing, setPlaying] = useState<{ takeover: boolean } | null>(null);
+  const [isQueueShown, setIsQueueShown] = useState(true);
+  // YouTube asks for a visible player, so the queue cannot be closed around it.
+  const hasQueue = isQueueShown || playing !== null;
   useTitle(`${TABS.find(({ name }) => name === tab)!.label} · ${room.name}`);
 
   return (
     <div
-      // Tells the page around it to be wide.
-      data-wide
-      className="flex flex-col gap-4 sm:gap-6 lg:grid lg:grid-cols-[minmax(0,1fr)_var(--side)] lg:gap-x-8 lg:gap-y-6 pane:h-full pane:grid-rows-[minmax(0,1fr)]"
+      data-room=""
+      className={`flex flex-col gap-4 px-4 pt-3 pb-[calc(11rem+env(safe-area-inset-bottom))] lg:grid lg:h-full lg:grid-rows-[minmax(0,1fr)_5.75rem] lg:gap-2 lg:p-2 lg:pb-0 ${hasQueue ? "lg:grid-cols-[var(--nav)_minmax(0,1fr)_var(--side)]" : "lg:grid-cols-[var(--nav)_minmax(0,1fr)]"}`}
     >
-      {isWide && slot ? createPortal(<Header room={room} />, slot) : <Header room={room} />}
+      {isWide ? <Sidebar room={room} tab={tab} /> : <RoomCard room={room} />}
 
-      {/* On wide screens one panel, which stays in view while the library scrolls. With
-          enough height only "Up next" scrolls in it. A video here takes that height, so
-          then all of it scrolls, below the video. */}
+      {/* With enough height only "Up next" scrolls in it. A video here takes that
+          height on low screens, so there all of it scrolls, below the video. */}
       <div
-        data-split={playing ? undefined : ""}
-        className="contents lg:sticky lg:top-4 lg:col-start-2 lg:row-start-1 lg:block lg:max-h-[calc(100dvh-2rem)] pane:max-h-full lg:self-start lg:overflow-y-auto lg:rounded-xl lg:border lg:border-line lg:bg-surface lg:[scrollbar-width:thin] tall:data-split:flex tall:data-split:flex-col"
+        className={`contents lg:col-start-3 lg:row-start-1 lg:min-h-0 lg:flex-col lg:overflow-y-auto lg:rounded-2xl lg:bg-surface lg:[scrollbar-width:thin] ${hasQueue ? "lg:flex" : "lg:hidden"}`}
       >
         {playing ? (
           // Stays in view while the list scrolls: YouTube asks for a visible player.
           <section
             aria-label="Player"
             data-docked
-            className="sticky top-0 z-10 -mx-4 bg-page px-4 py-2 lg:mx-0 lg:border-b lg:border-line lg:bg-surface lg:px-6 lg:pt-4 max-lg:short:flex max-lg:short:items-start max-lg:short:gap-4"
+            className="sticky top-0 z-10 -mx-4 bg-page px-4 py-2 lg:mx-0 lg:shrink-0 lg:bg-surface lg:p-3 lg:pb-0 max-lg:short:flex max-lg:short:items-start max-lg:short:gap-4"
           >
             <Player takeover={playing.takeover} className="mx-auto max-w-sm lg:max-w-none" />
             <button
@@ -77,7 +68,7 @@ function OpenRoom({ room }: { room: Room }) {
             </button>
           </section>
         ) : (
-          // On phones only with the queue, so that Find starts with its box.
+          // On phones only with the queue, so that the other pages start with their own.
           (isWide || tab === "queue") && (
             <PlayerChoice onPlayHere={(takeover) => setPlaying({ takeover })} />
           )
@@ -85,67 +76,55 @@ function OpenRoom({ room }: { room: Room }) {
         {(isWide || tab === "queue") && <QueueView />}
       </div>
 
-      <div className="contents lg:col-start-1 lg:row-start-1 lg:block lg:min-w-0 lg:space-y-6 pane:flex pane:min-h-0 pane:flex-col pane:space-y-2">
+      <div className="contents lg:col-start-2 lg:row-start-1 lg:flex lg:min-h-0 lg:min-w-0 lg:flex-col lg:overflow-hidden lg:rounded-2xl lg:bg-surface lg:pt-2">
+        {isWide && <SearchBox className="shrink-0 px-6 xl:px-8" />}
+        {/* The key starts each page at its top. The space at the end lets the last videos
+            out from under a message. */}
+        <div
+          key={tab}
+          data-scroll=""
+          className="min-w-0 lg:min-h-0 lg:flex-1 lg:scroll-pt-16 lg:overflow-y-auto lg:px-6 lg:pb-16 lg:[scrollbar-gutter:stable] lg:[scrollbar-width:thin] xl:px-8"
+        >
+          {tab === "home" && <HomeView />}
+          {tab === "find" && <FindView />}
+          {tab === "playlists" && <PlaylistsView />}
+        </div>
+      </div>
+
+      {isWide ? (
+        <BottomBar
+          queue={
+            playing ? null : { isShown: isQueueShown, toggle: () => setIsQueueShown(!isQueueShown) }
+          }
+        />
+      ) : (
         <nav
           aria-label="Room"
-          className="fixed inset-x-0 bottom-0 z-10 flex border-t border-line bg-page pb-[env(safe-area-inset-bottom)] lg:static lg:gap-1 lg:border-t-0 lg:border-b lg:pb-0"
+          className="fixed inset-x-0 bottom-0 z-10 flex bg-surface pb-[env(safe-area-inset-bottom)]"
         >
           {TABS.map(({ name, to, label, icon: Icon }) => (
             <Link
               key={name}
               to={to}
               aria-current={name === tab ? "page" : undefined}
-              className={`flex min-h-14 flex-1 flex-col items-center justify-center border-t-2 border-transparent text-xs font-medium aria-[current=page]:border-accent max-lg:short:min-h-11 max-lg:short:flex-row max-lg:short:gap-2 lg:min-h-11 lg:flex-none lg:flex-row lg:gap-2 lg:border-t-0 lg:border-b-2 lg:px-4 lg:text-base ${name === "queue" ? "lg:hidden" : ""}`}
+              className="flex min-h-14 flex-1 flex-col items-center justify-center gap-0.5 text-xs font-semibold text-muted aria-[current=page]:text-accent-ink short:min-h-11 short:flex-row short:gap-2"
             >
-              <Icon aria-hidden className={`size-5 ${name === tab ? "fill-current" : ""}`} />
+              <Icon aria-hidden className="size-5.5" />
               {label}
             </Link>
           ))}
         </nav>
-        {/* The tabs stay above it. The key starts each page at its top. The space at the
-            end lets the last videos out from under a message. */}
-        <div
-          key={tab}
-          className="min-w-0 pane:-mx-2 pane:min-h-0 pane:flex-1 pane:scroll-pt-40 pane:overflow-y-auto pane:px-2 pane:pb-16 pane:[scrollbar-gutter:stable]"
-        >
-          {tab === "find" && <FindView />}
-          {tab === "playlists" && <PlaylistsView />}
-        </div>
-      </div>
-      {/* Above the tabs. Lets taps through where it is empty. */}
-      <div className="pointer-events-none fixed inset-x-0 bottom-[calc(3.5rem+env(safe-area-inset-bottom))] z-10 lg:bottom-0 max-lg:short:bottom-[calc(2.75rem+env(safe-area-inset-bottom))]">
+      )}
+      {/* Above the tabs, or the bar. Lets taps through where it is empty. */}
+      <div
+        className={`pointer-events-none fixed inset-x-0 bottom-[calc(3.5rem+env(safe-area-inset-bottom))] z-10 lg:bottom-24 lg:left-[calc(var(--nav)+1rem)] max-lg:short:bottom-[calc(2.75rem+env(safe-area-inset-bottom))] ${hasQueue ? "lg:right-[calc(var(--side)+1rem)]" : "lg:right-2"}`}
+      >
         {/* Beside the queue on wide screens, and beside the video on a phone on its side (P10). */}
-        <div className="mx-auto max-w-2xl px-4 pb-3 lg:max-w-[150rem] lg:pr-[calc(var(--side)+3rem)] xl:pr-[calc(var(--side)+4rem)] xl:pl-8 max-lg:short:pl-[23.75rem]">
+        <div className="mx-auto max-w-2xl px-4 pb-3 max-lg:short:pl-[23.75rem]">
           <ToastBar />
         </div>
         {!isWide && tab !== "queue" && <MiniPlayer />}
       </div>
     </div>
-  );
-}
-
-function Header({ room }: { room: Room }) {
-  const ready = useRoom((state) => state.ready);
-  const devices = useRoom((state) => state.devices);
-  const [inviting, setInviting] = useState(false);
-  return (
-    <>
-      <div className="flex items-center justify-between gap-3 lg:border-l lg:border-line lg:pl-6">
-        <h1 className="min-w-0">
-          <RoomLabel room={room}>
-            <span role="status">{ready ? devicesText(devices) : "Connecting…"}</span>
-          </RoomLabel>
-        </h1>
-        <Button
-          look="plain"
-          icon={QrCode}
-          className="shrink-0 max-[22rem]:[&>svg]:hidden"
-          onClick={() => setInviting(true)}
-        >
-          Invite
-        </Button>
-      </div>
-      {inviting && <InviteDialog room={room} onClose={() => setInviting(false)} />}
-    </>
   );
 }

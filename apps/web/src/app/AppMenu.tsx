@@ -1,5 +1,5 @@
 import { useMutation, useQuery } from "@tanstack/react-query";
-import { Coffee, LogOut, ShieldUser, UserRound } from "lucide-react";
+import { Coffee, DoorOpen, Info, LogOut, ShieldUser, UserRound } from "lucide-react";
 import { useState } from "react";
 import { Link, useLocation } from "react-router";
 import { useAdminDoor } from "../features/admin/AdminLink";
@@ -70,6 +70,18 @@ export default function AppMenu() {
             >
               Support
             </Button>
+            {isRoom && (
+              <>
+                <Link to="/" className={buttonClass("plain", "w-full")}>
+                  <DoorOpen aria-hidden className="size-5 shrink-0 max-sm:size-4" />
+                  All rooms
+                </Link>
+                <Link to="/about" className={buttonClass("plain", "w-full")}>
+                  <Info aria-hidden className="size-5 shrink-0 max-sm:size-4" />
+                  About and privacy
+                </Link>
+              </>
+            )}
             {isRoom && session && (
               <Button
                 look="plain"

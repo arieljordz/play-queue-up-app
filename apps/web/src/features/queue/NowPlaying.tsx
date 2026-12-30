@@ -16,12 +16,12 @@ export default function NowPlaying() {
   );
 
   return (
-    <section aria-labelledby="now-playing" className="shrink-0 lg:px-6 lg:py-4">
+    <section aria-labelledby="now-playing" className="shrink-0">
       {/* Sizes inside follow the panel's width, which is not the screen's. */}
       <div className="@container space-y-3">
         {item ? (
           <div className="flex items-start gap-3">
-            <VideoPicture video={video} className="w-24 @sm:w-32" />
+            <VideoPicture video={video} square className="w-24 rounded-xl!" />
             <div className="min-w-0 flex-1">
               <h2
                 id="now-playing"
@@ -30,7 +30,7 @@ export default function NowPlaying() {
                 {isMoving && <Bars />}
                 {isPaused ? "Paused" : "Now playing"}
               </h2>
-              <p className="line-clamp-2 font-semibold wrap-anywhere">
+              <p className="line-clamp-2 text-lg/snug font-extrabold wrap-anywhere">
                 {video ? videoTitle(video) : "Loading…"}
               </p>
               {video && <p className="truncate text-sm text-muted">{videoDetails(video)}</p>}

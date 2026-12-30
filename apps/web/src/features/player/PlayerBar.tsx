@@ -24,7 +24,7 @@ export default function PlayerBar({ room }: { room: Room }) {
     >
       <div className="relative flex min-w-0 flex-1 items-center gap-1 sm:gap-2">
         <Link
-          to="/room"
+          to="/room/queue"
           aria-label="Back to the queue"
           title="Back to the queue"
           className="flex size-11 shrink-0 items-center justify-center rounded-lg hover:bg-line"

@@ -14,7 +14,7 @@ export default function PlayerChoice({ onPlayHere }: { onPlayHere: (takeover: bo
     return (
       <section
         aria-label="Player"
-        className="flex shrink-0 items-center justify-between gap-3 text-sm lg:border-b lg:border-line lg:px-6 lg:py-1"
+        className="flex shrink-0 items-center justify-between gap-3 rounded-xl bg-raised px-4 py-0.5 text-sm lg:mx-3 lg:mt-3"
       >
         <p role="status" className="min-w-0 text-muted">
           Another device or tab is playing.
@@ -34,7 +34,7 @@ export default function PlayerChoice({ onPlayHere }: { onPlayHere: (takeover: bo
   return (
     <section
       aria-label="Player"
-      className="shrink-0 space-y-2 lg:border-b lg:border-line lg:px-6 lg:py-4"
+      className="shrink-0 space-y-2 rounded-xl bg-raised p-4 lg:mx-3 lg:mt-3"
     >
       <p role="status" className="text-sm">
         No device is playing this room.

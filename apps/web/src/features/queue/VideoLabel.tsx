@@ -5,6 +5,8 @@ import { formatTime } from "../../ui/time";
 
 export const videoTitle = (video: Video) => video.title || "Removed from YouTube";
 
+export const channelName = (video: Video) => video.channelTitle.replace(/ - Topic$/, "");
+
 /** The line below the title: length, and the channel or what else there is to say. */
 export const videoDetails = (video: Video, about = video.channelTitle) =>
   video.title &&
@@ -13,9 +15,12 @@ export const videoDetails = (video: Video, about = video.channelTitle) =>
 export function VideoPicture({
   video,
   className,
+  square = false,
 }: {
   video: Video | undefined;
   className: string;
+  /** Cut to a square, for lists. */
+  square?: boolean;
 }) {
   return (
     <img
@@ -23,7 +28,7 @@ export function VideoPicture({
       alt=""
       loading="lazy"
       draggable={false}
-      className={`aspect-video shrink-0 rounded bg-raised object-cover ${className}`}
+      className={`${square ? "aspect-square" : "aspect-video"} shrink-0 rounded-lg bg-raised object-cover ${className}`}
     />
   );
 }
@@ -42,7 +47,7 @@ type Props = {
 export default function VideoLabel({ video, addedBy, play, mark }: Props) {
   const title = video ? videoTitle(video) : "Loading…";
   const details = video && videoDetails(video, addedBy ? `Added by ${addedBy}` : undefined);
-  const picture = <VideoPicture video={video} className="w-20 min-[100rem]:w-28" />;
+  const picture = <VideoPicture video={video} square className="w-12 min-[100rem]:w-14" />;
   return (
     <span className="flex min-w-0 flex-1 items-center gap-3">
       {play ? (
@@ -52,7 +57,7 @@ export default function VideoLabel({ video, addedBy, play, mark }: Props) {
           title="Play now"
           disabled={play.disabled}
           onClick={play.onPlay}
-          className="group relative shrink-0 rounded"
+          className="group relative shrink-0 rounded-lg"
         >
           {picture}
           <span className="absolute inset-0 m-auto flex size-7 items-center justify-center rounded-full bg-black/60 text-white opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100 group-disabled:opacity-0">
@@ -63,7 +68,7 @@ export default function VideoLabel({ video, addedBy, play, mark }: Props) {
         picture
       )}
       <span className="min-w-0">
-        <span className="line-clamp-3 text-sm font-medium wrap-anywhere sm:line-clamp-2">
+        <span className="line-clamp-3 text-sm font-semibold wrap-anywhere sm:line-clamp-2">
           {title}
         </span>
         {details && (

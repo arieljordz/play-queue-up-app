@@ -40,11 +40,11 @@ export default function UpNext() {
   return (
     <section
       aria-labelledby="up-next"
-      className="space-y-1 tall:in-data-split:flex tall:in-data-split:min-h-0 tall:in-data-split:flex-col"
+      className="space-y-1 tall:in-data-room:flex tall:in-data-room:min-h-0 tall:in-data-room:flex-1 tall:in-data-room:flex-col"
     >
-      <div className="flex shrink-0 items-center gap-1 lg:pr-3 lg:pl-6">
+      <div className="flex shrink-0 items-center gap-1 lg:in-data-room:pt-2 lg:pr-2 lg:pl-4">
         <div className="mr-auto min-w-0">
-          <h2 id="up-next" className="font-semibold">
+          <h2 id="up-next" className="text-lg font-extrabold">
             Up next
           </h2>
           <p className="truncate text-xs text-muted empty:hidden">
@@ -111,7 +111,7 @@ export default function UpNext() {
           .
         </Empty>
       )}
-      <div className="lg:pr-3 tall:in-data-split:min-h-0 tall:in-data-split:overflow-y-auto tall:in-data-split:[scrollbar-width:thin]">
+      <div className="lg:px-1.5 tall:in-data-room:min-h-0 tall:in-data-room:overflow-y-auto tall:in-data-room:pb-2 tall:in-data-room:[scrollbar-width:thin]">
         <SortableList
           id="up-next"
           items={next}

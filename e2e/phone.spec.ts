@@ -14,6 +14,7 @@ test("T1, T6: the tabs switch pages, and Find shows what is playing", async ({ p
   await enterRoom(page, room);
   await fillLibrary(page, [AGENT.id, SPRING.id]);
   const tabs = page.getByRole("navigation", { name: "Room" });
+  await tabs.getByRole("link", { name: "Queue" }).tap();
   await expect(page.getByText("Nothing is playing")).toBeVisible();
 
   await tabs.getByRole("link", { name: "Find" }).tap();

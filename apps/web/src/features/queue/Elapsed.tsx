@@ -24,22 +24,21 @@ export function ElapsedLine({ queueId, video }: Props) {
   );
 }
 
-/** A bar, with the time and the length. */
+/** A bar between the time and the length. */
 export default function Elapsed({ queueId, video }: Props) {
   const length = video.durationSec;
   const seconds = useSeconds(queueId, length);
   return (
-    <div className="flex items-center gap-3 text-xs tabular-nums">
+    <div className="flex items-center gap-3 text-xs text-muted tabular-nums">
+      <span>{formatTime(seconds)}</span>
       <progress
         aria-label="Elapsed"
         value={seconds}
         max={length}
         // Chrome draws its own bar in green, whatever the accent color.
-        className="h-1.5 w-0 min-w-0 flex-1 appearance-none overflow-hidden rounded-full bg-line [&::-moz-progress-bar]:bg-accent [&::-webkit-progress-bar]:bg-line [&::-webkit-progress-value]:bg-accent"
+        className="h-1.5 w-0 min-w-0 flex-1 appearance-none overflow-hidden rounded-full bg-line [&::-moz-progress-bar]:bg-ink [&::-webkit-progress-bar]:bg-line [&::-webkit-progress-value]:bg-ink"
       />
-      <span className="whitespace-nowrap">
-        {formatTime(seconds)} / {formatTime(length)}
-      </span>
+      <span>{formatTime(length)}</span>
     </div>
   );
 }

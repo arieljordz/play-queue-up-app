@@ -237,6 +237,21 @@ Same layout and behavior, better looking.
 
 **Done when** "thats", "that's" and "that’s" find the same songs, and 20,000 videos are still searched in under half a second.
 
+## Phase 22: A new look
+
+- [x] Coral on warm black, a light theme, the Figtree font, and dark as the default (T2, T5)
+- [x] A sidebar, three panels and one bar of controls on wide screens (T1, T7)
+- [x] Home, with what was played, what is recommended, and channels (H1, H2)
+- [x] Four tabs and a new small player on phones (T1, T6)
+
+**Done when** everything that could be done before still can, from 320 px phones to a very wide screen, in both themes.
+
+## Phase 23: More control over playing
+
+- [ ] Going to another place in the video, from any device
+- [ ] Previous, which needs the queue to remember what was played
+- [ ] Autoplay from the room's library when the queue ends, without YouTube searches
+
 ## Later, if wanted
 
 - Guests who can add but not skip or clear

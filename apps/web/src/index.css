@@ -1,12 +1,10 @@
 @import "tailwindcss";
+@import "@fontsource-variable/figtree/index.css";
 
 /* A phone on its side: hardly any height. */
 @custom-variant short (@media (max-height: 30rem) and (min-width: 35rem));
 
-/* Beside the queue, with enough height for the list to scroll in a box of its own. */
-@custom-variant pane (@media (min-width: 64rem) and (min-height: 34rem));
-
-/* The same, with enough height for the player's controls to stay above the list. */
+/* A room on a wide screen with enough height for only "Up next" to scroll beside it. */
 @custom-variant tall (@media (min-width: 64rem) and (min-height: 44rem));
 
 /* What the main way of pointing is. Some phones claim that they can hover. */
@@ -19,43 +17,46 @@
 
 /* The only place that names colors (T5). Screens use these names, such as bg-surface. */
 :root {
-  --page: #ffffff;
-  --surface: #ffffff; /* cards and dialogs */
-  --raised: #f2f2f2; /* on top of a surface */
-  --hover: #f5f5f5;
-  --line: #e3e3e3;
-  --ink: #141414;
-  --muted: #5f6368;
-  --primary: #141414; /* main buttons: the opposite of the page */
+  --page: #ece7e7;
+  --surface: #ffffff; /* panels, cards and dialogs */
+  --raised: #f3eeee; /* on top of a surface */
+  --hover: #e9e1e1;
+  --line: #d6cbcb;
+  --ink: #1a1414;
+  --muted: #645858;
+  --primary: #1a1414; /* main buttons: the opposite of the page */
   --primary-ink: #ffffff;
-  --primary-hover: #333333;
-  --accent: #e50914; /* what is active, playing or focused */
-  --accent-hover: #c11119;
-  --accent-soft: #e509141a;
-  --accent-ink: #b20710; /* red text: the accent itself is hard to read when small */
-  --star: #e6a700;
+  --primary-hover: #3d3333;
+  --accent: #ff4d67; /* what is active or playing */
+  --accent-hover: #ff6a80;
+  --on-accent: #1d0509; /* white would be hard to read on it */
+  --accent-soft: #ff4d6726;
+  --accent-ink: #bd1838; /* red text and the focus: the accent itself is too pale for them */
+  --star: #bd1838;
   --warning: #e37400;
 }
 
-/* Set by public/theme.js: the device's theme, or the chosen one. */
+/* Set by public/theme.js: dark, unless another theme was chosen. */
 [data-theme="dark"] {
-  --page: #141414;
-  --surface: #1c1c1c;
-  --raised: #262626;
-  --hover: #262626;
-  --line: #333333;
+  --page: #0b0909;
+  --surface: #171313;
+  --raised: #241e1e;
+  --hover: #302828;
+  --line: #453a3a;
   --ink: #ffffff;
-  --muted: #a3a3a3;
+  --muted: #b5aaaa;
   --primary: #ffffff;
-  --primary-ink: #141414;
-  --primary-hover: #d9d9d9;
-  --accent-soft: #e5091433;
-  --accent-ink: #ff6b70;
-  --star: #f5c518;
+  --primary-ink: #171313;
+  --primary-hover: #ddd5d5;
+  --accent-soft: #ff4d6733;
+  --accent-ink: #ff7186;
+  --star: #ff7186;
   --warning: #f5b301;
 }
 
 @theme inline {
+  --font-sans: "Figtree Variable", system-ui, sans-serif;
+
   /* No other colors, so that none slip in. */
   --color-*: initial;
   --color-transparent: transparent;
@@ -73,6 +74,7 @@
   --color-primary-hover: var(--primary-hover);
   --color-accent: var(--accent);
   --color-accent-hover: var(--accent-hover);
+  --color-on-accent: var(--on-accent);
   --color-accent-soft: var(--accent-soft);
   --color-accent-ink: var(--accent-ink);
   --color-star: var(--star);
@@ -126,6 +128,13 @@ html {
 .stick-under {
   top: 3.75rem; /* the height of the search box with its padding */
 }
+/* In a room on a wide screen the search box is above what scrolls. */
+@media (width >= 64rem) {
+  [data-room] .stick-under {
+    top: 0;
+    background: var(--surface);
+  }
+}
 /* Not where a video already stays there, or on a phone on its side. */
 @media (width < 64rem) {
   html:has([data-docked]) :is(.stick, .stick-under) {
@@ -139,18 +148,20 @@ html {
   }
 }
 
-/* How wide the queue is, beside the library. */
+/* How wide the room's menu and queue are, beside the page. */
 :root {
-  --side: 26rem;
+  --nav: 5.25rem;
+  --side: 21rem;
 }
 @media (width >= 80rem) {
   :root {
-    --side: 30rem;
+    --nav: 17.5rem;
+    --side: 23rem;
   }
 }
 @media (width >= 100rem) {
   :root {
-    --side: 36rem;
+    --side: 28rem;
   }
 }
 
@@ -201,7 +212,7 @@ a:active {
 .volume-slider::-webkit-slider-runnable-track {
   height: 0.25rem;
   border-radius: 1rem;
-  background: linear-gradient(to right, var(--accent) var(--fill), var(--line) var(--fill));
+  background: linear-gradient(to right, var(--ink) var(--fill), var(--line) var(--fill));
 }
 .volume-slider::-moz-range-track {
   height: 0.25rem;
@@ -211,7 +222,7 @@ a:active {
 .volume-slider::-moz-range-progress {
   height: 0.25rem;
   border-radius: 1rem;
-  background: var(--accent);
+  background: var(--ink);
 }
 .volume-slider::-webkit-slider-thumb {
   appearance: none;
@@ -229,10 +240,10 @@ a:active {
   background: var(--ink);
 }
 .volume-slider:focus-visible::-webkit-slider-thumb {
-  box-shadow: 0 0 0 3px var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-ink);
 }
 .volume-slider:focus-visible::-moz-range-thumb {
-  box-shadow: 0 0 0 3px var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-ink);
 }
 
 /* What takes the focus is not left behind the bars of a phone's screen. */
@@ -247,12 +258,12 @@ a:active {
 
 /* Typed in most of the time, so it is marked with less. */
 .search-box:focus-visible {
-  border-color: var(--accent);
+  border-color: var(--accent-ink);
 }
 
 /* Not around the whole page, which only takes the focus for screen readers. */
 :focus-visible:not(main) {
-  outline: 3px solid var(--accent);
+  outline: 3px solid var(--accent-ink);
   outline-offset: 2px;
 }
 .search-box:focus-visible:not(main) {

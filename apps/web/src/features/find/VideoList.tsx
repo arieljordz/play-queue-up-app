@@ -4,7 +4,13 @@ import type { ReactNode } from "react";
 import { useRoom } from "../../live/roomStore";
 import IconButton from "../../ui/IconButton";
 import { addVideos } from "../queue/addVideos";
-import VideoLabel, { videoDetails, VideoPicture, videoTitle } from "../queue/VideoLabel";
+import VideoLabel, {
+  channelName,
+  videoDetails,
+  VideoPicture,
+  videoTitle,
+} from "../queue/VideoLabel";
+import { formatTime } from "../../ui/time";
 import { useVideoLayout } from "./layout";
 import { BlockedActions, type VersionFor } from "./OtherVersions";
 import type { Selection } from "./useSelection";
@@ -106,17 +112,24 @@ function Tile({ video, tick, buttons, mark }: ItemProps) {
       data-row=""
       className={`relative flex h-full flex-col rounded-xl p-2 hover:bg-hover ${tick ? "cursor-pointer has-checked:bg-raised" : ""}`}
     >
-      <VideoPicture video={video} className="w-full rounded-lg!" />
+      <span className="relative">
+        <VideoPicture video={video} className="w-full rounded-xl!" />
+        {video.playable && (
+          <span className="absolute right-2 bottom-2 rounded bg-black/80 px-1.5 py-0.5 text-xs font-semibold text-white">
+            {formatTime(video.durationSec)}
+          </span>
+        )}
+      </span>
       {tick && (
         <span className="absolute top-3.5 left-3.5 flex rounded-md bg-surface p-1.5">{tick}</span>
       )}
-      <span className="mt-2 line-clamp-2 text-sm font-medium wrap-anywhere" title={video.title}>
+      <span className="mt-2 line-clamp-2 text-sm font-semibold wrap-anywhere" title={video.title}>
         {videoTitle(video)}
       </span>
       <span className="mt-auto flex min-h-11 items-center">
         <span className="min-w-0 flex-1 truncate text-xs text-muted">
           {mark}
-          {videoDetails(video)}
+          {video.playable ? channelName(video) : videoDetails(video)}
         </span>
         {buttons}
       </span>

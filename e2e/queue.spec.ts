@@ -6,6 +6,7 @@ import {
   expect,
   fillLibrary,
   nowPlaying,
+  openPage,
   openRowMenu,
   SPRING,
   test,
@@ -14,6 +15,7 @@ import {
 
 test.beforeEach(async ({ page, room }) => {
   await enterRoom(page, room, { name: "Ana" });
+  await openPage(page, "Find");
   await fillLibrary(page, [AGENT.id, SPRING.id, ELEPHANTS.id]);
 });
 
@@ -68,6 +70,7 @@ test("Q7: removing and clearing can be undone", async ({ page }) => {
 test("Q9, Q12: two devices share one queue", async ({ page, room, newDevice }) => {
   const other = await newDevice();
   await enterRoom(other, room, { name: "Ben" });
+  await openPage(other, "Find");
   await expect(page.getByRole("heading", { name: room.name })).toContainText("2 devices");
 
   await addButton(page, AGENT.title).click();
@@ -94,6 +97,7 @@ test("Q9, Q12: two devices share one queue", async ({ page, room, newDevice }) =
 test("A device that was offline catches up", async ({ page, room, newDevice }) => {
   const other = await newDevice();
   await enterRoom(other, room);
+  await openPage(other, "Find");
   await addButton(page, AGENT.title).click();
   await expect(nowPlaying(other)).toContainText(AGENT.title);
 

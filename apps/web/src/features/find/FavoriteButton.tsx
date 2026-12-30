@@ -54,8 +54,7 @@ export default function FavoriteButton({ video, inRow }: Props) {
       icon={Star}
       label={`${videoTitle(video)}: favorite`}
       {...useFavorite(video)}
-      // Gold is pale on white, so the outline stays dark.
-      className={`aria-pressed:bg-transparent! aria-pressed:text-ink! aria-pressed:[&_svg]:fill-star ${inRow ? IN_ROW[inRow] : ""}`}
+      className={`aria-pressed:bg-transparent! aria-pressed:text-star! aria-pressed:[&_svg]:fill-star ${inRow ? IN_ROW[inRow] : ""}`}
     />
   );
 }

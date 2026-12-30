@@ -1,5 +1,5 @@
 import { QueryClientProvider } from "@tanstack/react-query";
-import { lazy, Suspense, useEffect, useRef, useState } from "react";
+import { lazy, Suspense, useEffect, useRef } from "react";
 import { BrowserRouter, Link, Navigate, Outlet, Route, Routes, useLocation } from "react-router";
 import EnterScreen from "../features/rooms/EnterScreen";
 import RoomsScreen from "../features/rooms/RoomsScreen";
@@ -40,8 +40,6 @@ export default function App() {
 /** Every page but the full player. */
 function Layout() {
   const main = useRef<HTMLElement>(null);
-  // Where a wide room puts its name and buttons, instead of in a second row.
-  const [slot, setSlot] = useState<HTMLElement | null>(null);
   const { pathname } = useLocation();
   // The link that was pressed may be gone. Without this, a keyboard or screen reader
   // would start again at the top.
@@ -49,8 +47,31 @@ function Layout() {
     if (document.activeElement === document.body) main.current?.focus({ preventScroll: true });
   }, [pathname]);
 
+  const page = (
+    <main
+      ref={main}
+      tabIndex={-1}
+      className="outline-none lg:in-data-whole:min-h-0 lg:in-data-whole:flex-1"
+    >
+      <Suspense fallback={<p role="status">Loading…</p>}>
+        <Outlet />
+      </Suspense>
+    </main>
+  );
+
+  // A room brings its own menu, and on wide screens it fills the window exactly.
+  if (/^\/room(\/|$)/.test(pathname)) {
+    return (
+      <div data-whole="" className="max-lg:mx-auto max-lg:max-w-2xl lg:flex lg:h-dvh lg:flex-col">
+        <div className="space-y-2 p-2 empty:hidden">
+          <Notices />
+        </div>
+        {page}
+      </div>
+    );
+  }
   return (
-    <div className="mx-auto max-w-2xl space-y-4 p-4 sm:space-y-6 max-lg:has-data-wide:pb-[calc(11rem+env(safe-area-inset-bottom))] lg:has-data-roomy:max-w-6xl lg:has-data-wide:max-w-[150rem] lg:has-data-wide:pb-20 xl:has-data-wide:px-8 pane:has-data-wide:flex pane:has-data-wide:h-dvh pane:has-data-wide:flex-col pane:has-data-wide:pb-1">
+    <div className="mx-auto max-w-2xl space-y-4 p-4 sm:space-y-6 lg:has-data-roomy:max-w-6xl">
       <header className="flex items-center justify-between lg:gap-6">
         <Link
           to="/"
@@ -59,21 +80,12 @@ function Layout() {
           <img src="/icon.svg" alt="" className="size-7 sm:size-8" />
           Play Queue Up
         </Link>
-        <div ref={setSlot} className="min-w-0 flex-1 empty:hidden" />
         <AppMenu />
       </header>
       <Notices />
-      <main
-        ref={main}
-        tabIndex={-1}
-        className="outline-none pane:has-data-wide:mb-1! pane:has-data-wide:min-h-0 pane:has-data-wide:flex-1"
-      >
-        <Suspense fallback={<p role="status">Loading…</p>}>
-          <Outlet context={slot} />
-        </Suspense>
-      </main>
+      {page}
       <footer className="text-sm">
-        <Link to="/about" className="inline-flex min-h-11 items-center underline pane:min-h-7">
+        <Link to="/about" className="inline-flex min-h-11 items-center underline">
           About and privacy
         </Link>
       </footer>

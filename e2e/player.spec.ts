@@ -7,6 +7,7 @@ import {
   expect,
   fillLibrary,
   nowPlaying,
+  openPage,
   SPRING,
   test,
   upNext,
@@ -28,6 +29,7 @@ async function expectPlaying(page: Page, video: { id: string }) {
 
 test.beforeEach(async ({ page, room }) => {
   await enterRoom(page, room);
+  await openPage(page, "Find");
   await fillLibrary(page, [AGENT.id, SPRING.id, ELEPHANTS.id]);
   for (const { title } of [AGENT, SPRING, ELEPHANTS]) await addButton(page, title).click();
   await expect(upNext(page)).toHaveCount(2);
