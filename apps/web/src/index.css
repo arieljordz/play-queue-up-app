@@ -79,15 +79,19 @@
   --color-accent-ink: var(--accent-ink);
   --color-star: var(--star);
   --color-warning: var(--warning);
-  /* Behind room avatars, the same in both themes. */
-  --color-tile-red: #e50914;
-  --color-tile-blue: #2d8cff;
-  --color-tile-orange: #f5a623;
-  --color-tile-green: #2ecc71;
-  --color-tile-purple: #b45cff;
-  --color-tile-aqua: #00b8a9;
-  --color-tile-pink: #ff6f91;
-  --color-tile-slate: #6c7a89;
+  /* Behind room avatars, the same in both themes. Dark enough for a white icon. */
+  --color-tile-crimson: #c2334d;
+  --color-tile-indigo: #4658c8;
+  --color-tile-moss: #587a2c;
+  --color-tile-green: #2f8057;
+  --color-tile-violet: #7c4fc4;
+  --color-tile-teal: #197f86;
+  --color-tile-brick: #b5483a;
+  --color-tile-magenta: #a8447f;
+  --color-tile-gold: #98680f;
+  --color-tile-slate: #55657f;
+  --color-tile-blue: #2f74b5;
+  --color-tile-stone: #6f6060;
 
   --animate-appear: appear 0.15s ease-out;
   @keyframes appear {

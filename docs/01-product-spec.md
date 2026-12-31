@@ -11,7 +11,7 @@ Rule IDs (such as Q3) are used in the roadmap and should be used in test names.
 
 ## Rooms
 
-- **R1** The first screen shows the rooms: name, avatar and connected devices. The room this device is signed in to comes first, apart from the others, and opens without the PIN.
+- **R1** The first screen shows the rooms: name, avatar and connected devices. The room this device is signed in to comes first, apart from the others, and opens without the PIN. An avatar is a white line icon, like the app's other icons, on a color of its own.
 - **R2** Entering needs the room's PIN, exactly 4 digits. The last digit enters by itself. Only the PIN's hash is stored.
 - **R3** Five wrong PINs lock the room's sign-in for 15 minutes. Twenty-five from one address lock that address for 15 minutes.
 - **R4** A device stays signed in for 30 days.

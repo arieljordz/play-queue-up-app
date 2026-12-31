@@ -16,7 +16,7 @@ import DialogAction from "../../ui/DialogAction";
 import Field from "../../ui/Field";
 import Message from "../../ui/Message";
 import PinField from "../../ui/PinField";
-import { AVATAR_ICONS, AVATAR_TILES } from "../rooms/avatars";
+import RoomAvatar from "../rooms/RoomAvatar";
 
 /** Creates a room, or edits the given one. */
 export default function RoomForm({
@@ -70,7 +70,7 @@ export default function RoomForm({
           {AVATARS.map((option) => (
             <label
               key={option}
-              className={`flex min-h-12 cursor-pointer items-center justify-center rounded-lg text-2xl ring-offset-2 ring-offset-surface has-checked:ring-3 has-checked:ring-ink has-focus-visible:outline-2 ${AVATAR_TILES[option]}`}
+              className="cursor-pointer rounded-lg ring-offset-2 ring-offset-surface has-checked:ring-3 has-checked:ring-ink has-focus-visible:outline-2"
             >
               <input
                 type="radio"
@@ -80,7 +80,7 @@ export default function RoomForm({
                 checked={avatar === option}
                 onChange={() => setAvatar(option)}
               />
-              <span aria-hidden>{AVATAR_ICONS[option]}</span>
+              <RoomAvatar avatar={option} className="min-h-12 w-full rounded-lg text-2xl" />
             </label>
           ))}
         </div>
