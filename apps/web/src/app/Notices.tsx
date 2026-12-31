@@ -2,7 +2,7 @@ import { useSyncExternalStore } from "react";
 import { RotateCw } from "lucide-react";
 import Button from "../ui/Button";
 import Message from "../ui/Message";
-import { useServerState } from "./serverState";
+import { askAgain, useTrouble } from "./serverState";
 import { useUpdate } from "./updates";
 
 const watchOnline = (tell: () => void) => {
@@ -17,7 +17,7 @@ const watchOnline = (tell: () => void) => {
 /** What concerns the whole app: no connection, a sleeping server, a new version. */
 export default function Notices() {
   const isOnline = useSyncExternalStore(watchOnline, () => navigator.onLine);
-  const trouble = useServerState((state) => state.trouble);
+  const trouble = useTrouble();
   const message = !isOnline
     ? "You are offline. The app continues when you are connected."
     : trouble === "slow"
@@ -30,6 +30,15 @@ export default function Notices() {
   return (
     <>
       {message && <Message look="info">{message}</Message>}
+      {isOnline && trouble === "stopped" && (
+        // What could not be loaded may say so itself, with the same button.
+        <div className="space-y-3 in-[body:has([data-problem])]:hidden">
+          <Message look="info">Could not reach the server.</Message>
+          <Button icon={RotateCw} onClick={() => void askAgain()}>
+            Try again
+          </Button>
+        </div>
+      )}
       {waiting && (
         <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-line bg-surface p-3">
           <p role="status">A new version is ready.</p>

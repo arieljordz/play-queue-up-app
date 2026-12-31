@@ -92,3 +92,20 @@ test("Leaving the room signs this device out", async ({ page, room }) => {
   await page.goto("/room");
   await expect(page.getByRole("heading", { name: "Choose a room" })).toBeVisible();
 });
+
+test("R1: the room this device is in comes first, and opens without the PIN", async ({
+  page,
+  room,
+  admin,
+}) => {
+  const created = await admin.post("/api/rooms", {
+    data: { name: "Kitchen", avatar: "star", pin: PIN },
+  });
+  expect(created.ok()).toBe(true);
+  await enterRoom(page, room);
+  await page.goto("/");
+  const others = page.getByRole("region", { name: "Other rooms" });
+  await expect(others.getByRole("link")).toHaveText([/Kitchen/]);
+  await page.getByRole("link", { name: "Go back to your room" }).click();
+  await expect(page.getByRole("heading", { name: room.name })).toContainText("1 device");
+});

@@ -16,14 +16,15 @@ import {
 } from "@pqu/shared";
 import { infiniteQueryOptions, queryOptions } from "@tanstack/react-query";
 import { ApiError, api, queryClient } from "./api";
-import { UNTIL_AWAKE, watchServer } from "./serverState";
+import { isUnreachable, UNTIL_AWAKE, watchServer } from "./serverState";
 
 export const roomsQuery = queryOptions({
   queryKey: ["rooms"],
   queryFn: () =>
     watchServer(api<{ rooms: RoomWithDevices[] }>("GET", "/rooms")).then((data) => data.rooms),
   ...UNTIL_AWAKE,
-  refetchInterval: 15_000,
+  // After the last try, someone presses "Try again".
+  refetchInterval: ({ state }) => (isUnreachable(state.error) ? false : 15_000),
 });
 
 /** The room this browser is signed in to, or null. */

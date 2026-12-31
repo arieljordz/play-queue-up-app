@@ -9,7 +9,7 @@ import { buttonClass } from "../../ui/Button";
 import Empty from "../../ui/Empty";
 import IconButton from "../../ui/IconButton";
 import LoadProblem from "../../ui/LoadProblem";
-import { formatTime } from "../../ui/time";
+import { formatTime, greeting } from "../../ui/time";
 import { useIsWide } from "../../ui/useIsWide";
 import { useNow } from "../../ui/useNow";
 import { renewOldOrder, setFind, useFind } from "../find/findStore";
@@ -27,10 +27,6 @@ const SIDEWAYS =
 
 const playableOf = (data: { pages: { videos: LibraryVideo[] }[] } | undefined) =>
   data?.pages.flatMap((page) => page.videos).filter((video) => video.playable) ?? [];
-
-function greeting(hour: number) {
-  return hour < 5 || hour >= 18 ? "Good evening" : hour < 12 ? "Good morning" : "Good afternoon";
-}
 
 /** The first page of a room: what plays, and what could play next. Uses no searches (H1). */
 export default function HomeView() {
@@ -50,7 +46,7 @@ export default function HomeView() {
   return (
     <div className="space-y-8 lg:pt-3">
       <div className="space-y-4">
-        <h2 className="text-3xl font-extrabold lg:text-4xl">{greeting(new Date().getHours())}</h2>
+        <h2 className="text-3xl font-extrabold lg:text-4xl">{greeting()}</h2>
         {isWide && <Hero />}
       </div>
       {played.length > 0 && (

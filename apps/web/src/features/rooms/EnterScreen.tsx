@@ -14,7 +14,7 @@ import { useTitle } from "../../ui/useTitle";
 import { useFind } from "../find/findStore";
 import PinBoxes from "./PinBoxes";
 import RoomAvatar from "./RoomAvatar";
-import { devicesText } from "./text";
+import RoomDevices from "./RoomDevices";
 
 /** Asks for a room's PIN. Invite links open this screen. */
 export default function EnterScreen() {
@@ -36,18 +36,18 @@ export default function EnterScreen() {
 
   const room = rooms.data.find((r) => r.id === id);
   return (
-    <div className="mx-auto max-w-md space-y-4">
+    <div data-roomy className="mx-auto max-w-md space-y-4">
       <Link to="/" className="inline-flex min-h-11 items-center gap-2 underline">
         <ArrowLeft aria-hidden className="size-5" />
         All rooms
       </Link>
       {notice && <Message look="info">{notice}</Message>}
       {room ? (
-        <div className="space-y-6 sm:rounded-2xl sm:border sm:border-line sm:bg-surface sm:p-8">
+        <div className="space-y-6 sm:rounded-2xl sm:bg-raised sm:p-8">
           <div className="flex flex-col items-center text-center">
             <RoomAvatar avatar={room.avatar} className="size-24 rounded-2xl text-5xl" />
-            <h1 className="mt-3 max-w-full text-2xl font-bold wrap-break-word">{room.name}</h1>
-            <p className="text-sm text-muted">{devicesText(room.devices)}</p>
+            <h1 className="mt-3 max-w-full text-3xl font-extrabold wrap-break-word">{room.name}</h1>
+            <RoomDevices count={room.devices} />
           </div>
           <PinForm key={room.id} roomId={room.id} />
         </div>

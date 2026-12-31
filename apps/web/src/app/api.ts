@@ -4,7 +4,8 @@ import { MutationCache, QueryClient } from "@tanstack/react-query";
 /** An error with a message to show. */
 export class ApiError extends Error {
   constructor(
-    readonly code: ErrorCode | "OFFLINE",
+    /** NOT_READY: the hosting answered, not the server. */
+    readonly code: ErrorCode | "OFFLINE" | "NOT_READY",
     message: string,
     readonly attemptsLeft?: number,
   ) {
@@ -68,7 +69,7 @@ async function answerOf<T>(res: Response): Promise<T> {
   if (res.ok && data) return data as T;
   const error = (data as ErrorBody | null)?.error;
   throw new ApiError(
-    error?.code ?? "SERVER_ERROR",
+    error?.code ?? "NOT_READY",
     error?.message ?? "The server is not ready yet. Try again in a moment.",
     error?.attemptsLeft,
   );

@@ -15,3 +15,7 @@ export function formatLong(seconds: number) {
     .filter(Boolean)
     .join(" ");
 }
+
+export function greeting(hour = new Date().getHours()) {
+  return hour < 5 || hour >= 18 ? "Good evening" : hour < 12 ? "Good morning" : "Good afternoon";
+}

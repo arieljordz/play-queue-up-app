@@ -70,25 +70,31 @@ function Layout() {
       </div>
     );
   }
+  // Choosing a room looks like being in one: a panel that fills the window (T12).
+  const isPanel = pathname === "/" || pathname.startsWith("/enter/");
   return (
-    <div className="mx-auto max-w-2xl space-y-4 p-4 sm:space-y-6 lg:has-data-roomy:max-w-6xl">
-      <header className="flex items-center justify-between lg:gap-6">
-        <Link
-          to="/"
-          className="flex min-h-11 items-center gap-1.5 font-bold whitespace-nowrap sm:gap-2 sm:text-lg"
-        >
-          <img src="/icon.svg" alt="" className="size-7 sm:size-8" />
-          Play Queue Up
-        </Link>
-        <AppMenu />
-      </header>
-      <Notices />
-      {page}
-      <footer className="text-sm">
-        <Link to="/about" className="inline-flex min-h-11 items-center underline">
-          About and privacy
-        </Link>
-      </footer>
+    <div className={isPanel ? "lg:flex lg:min-h-dvh lg:p-2" : ""}>
+      <div className={isPanel ? "lg:min-w-0 lg:flex-1 lg:rounded-2xl lg:bg-surface lg:px-4" : ""}>
+        <div className="mx-auto max-w-2xl space-y-4 p-4 sm:space-y-6 lg:has-data-roomy:max-w-6xl">
+          <header className="flex items-center justify-between lg:gap-6">
+            <Link
+              to="/"
+              className="flex min-h-11 items-center gap-1.5 font-bold whitespace-nowrap sm:gap-2 sm:text-lg"
+            >
+              <img src="/icon.svg" alt="" className="size-7 sm:size-8" />
+              Play Queue Up
+            </Link>
+            <AppMenu />
+          </header>
+          <Notices />
+          {page}
+          <footer className="text-sm">
+            <Link to="/about" className="inline-flex min-h-11 items-center underline">
+              About and privacy
+            </Link>
+          </footer>
+        </div>
+      </div>
     </div>
   );
 }

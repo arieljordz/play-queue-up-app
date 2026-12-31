@@ -76,7 +76,9 @@ test("P1: another device takes over, and the first one stops", async ({
 });
 
 const playerTime = (page: Page) => page.evaluate(() => window.fakePlayer.getCurrentTime());
-const position = (page: Page) => page.getByRole("slider", { name: "Position in the video" });
+/** In the bar of controls: Home has one too, and may still be closing. */
+const position = (page: Page) =>
+  nowPlaying(page).getByRole("slider", { name: "Position in the video" });
 
 test("Q16: another device moves the video, by mouse and by keyboard", async ({
   page,
