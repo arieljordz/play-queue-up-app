@@ -88,6 +88,8 @@ export type AttemptDoc = {
   expiresAt: Date;
 };
 export type SettingDoc = { _id: "admin"; auth: Secret };
+/** A change to the saved data that was made once, and is not made again. */
+export type UpdateDoc = { _id: "autoplayOn"; doneAt: Date };
 
 export type Db = ReturnType<typeof openDb>;
 
@@ -110,13 +112,15 @@ export function openDb(uri: string, name: string) {
     sessions: db.collection<SessionDoc>("sessions"),
     attempts: db.collection<AttemptDoc>("attempts"),
     settings: db.collection<SettingDoc>("settings"),
+    updates: db.collection<UpdateDoc>("updates"),
   };
 
+  const openedAt = new Date();
   let retry: NodeJS.Timeout | undefined;
   let closed = false;
   /**
-   * Finishes a restore that was interrupted, creates the indexes, and renews old
-   * search texts. What is already done is left as it is, so this runs at every start.
+   * Finishes a restore that was interrupted, creates the indexes, and updates what
+   * older versions saved. What is already done is left as it is, so this runs at every start.
    */
   const ensureIndexes = async () => {
     try {
@@ -133,6 +137,7 @@ export function openDb(uri: string, name: string) {
         collections.library.createIndex({ videoId: 1 }),
         collections.playlists.createIndex({ roomId: 1, updatedAt: -1 }),
       ]);
+      await turnAutoplayOn(collections, openedAt);
       await renewSearchTexts(collections.library);
     } catch (error) {
       if (closed) return;
@@ -152,6 +157,35 @@ export function openDb(uri: string, name: string) {
       await client.close();
     },
   };
+}
+
+/**
+ * Autoplay was off at first in older rooms (Q18). Happens once, so that switching it
+ * off afterwards lasts. Newer rooms start with it on, and are left alone.
+ */
+async function turnAutoplayOn(
+  {
+    rooms,
+    queues,
+    updates,
+  }: Record<"rooms", Collection<RoomDoc>> &
+    Record<"queues", Collection<QueueDoc>> &
+    Record<"updates", Collection<UpdateDoc>>,
+  before: Date,
+) {
+  if (await updates.findOne({ _id: "autoplayOn" })) return;
+  const older = await rooms.distinct("_id", { createdAt: { $lt: before } });
+  // With a new revision, a command that is being saved starts over, and devices notice.
+  await queues.updateMany(
+    { _id: { $in: older }, isAutoplay: false },
+    { $set: { isAutoplay: true }, $inc: { rev: 1 } },
+  );
+  // Last: if this was interrupted, the next start does it again.
+  await updates.updateOne(
+    { _id: "autoplayOn" },
+    { $setOnInsert: { doneAt: new Date() } },
+    { upsert: true },
+  );
 }
 
 /**

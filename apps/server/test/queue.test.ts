@@ -303,6 +303,27 @@ describe("autoplay (Q18)", () => {
     expect(ids(a)).toEqual([A]);
   });
 
+  it("is switched on once in rooms from before it was on at first", async () => {
+    const { updates } = server.db;
+    const isDone = () =>
+      vi.waitFor(async () => expect(await updates.countDocuments()).toBe(1), 10_000);
+    const a = await enter();
+    await a.send(autoplay(false));
+    await isDone();
+    // As if this room was made by the old version, which did not know the update.
+    await updates.deleteMany();
+    const newer = await startServer(server.config);
+    await isDone();
+    expect(await saved()).toMatchObject({ isAutoplay: true, rev: 2 });
+
+    // The device missed that, notices with the next change, and can switch it off for good.
+    await a.send(autoplay(false));
+    await vi.waitFor(() => expect(a.queue.isAutoplay).toBe(false));
+    await newer.db.ensureIndexes();
+    expect(await saved()).toMatchObject({ isAutoplay: false, rev: 3 });
+    await newer.close();
+  });
+
   it("does nothing while it is off", async () => {
     const a = await enter();
     await a.send(autoplay(false));

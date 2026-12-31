@@ -17,6 +17,7 @@ A design to build from. If something changes while building, update this file in
 | `search_cache` | search and page | normalized words, `videoIds`, `next` (YouTube's name for the next page), `expiresAt` |
 | `youtube_usage` | Pacific day | `searches` (raised to the limit when YouTube refuses), `searchesByRoom` (what was really made), `units` |
 | `settings` | setting | the admin password hash |
+| `updates` | change | `doneAt`: changes to the saved data that are made only once, such as switching autoplay on in older rooms (Q18) |
 
 Favorites and recently played are fields of the library entry, not separate lists. That works because everything queued is also in the library (Q3).
 
