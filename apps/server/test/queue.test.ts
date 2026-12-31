@@ -156,7 +156,7 @@ describe("the shared queue", () => {
     expect(a.queue).toEqual({
       items: [item],
       history: [],
-      isAutoplay: false,
+      isAutoplay: true,
       isPaused: true,
       isRepeat: false,
       volume: 50,
@@ -235,6 +235,7 @@ describe("the shared queue", () => {
 describe("previous (Q17)", () => {
   it("is remembered by the room, with the video's details", async () => {
     const a = await enter();
+    await a.send({ type: "playback.set", isAutoplay: false });
     await a.send(add(1));
     const [{ queueId }] = a.queue.items as [QueueItem];
     await a.send({ type: "queue.remove", queueId, ended: true });
@@ -261,14 +262,13 @@ describe("autoplay (Q18)", () => {
     return device.send({ type: "queue.remove", queueId, ...(ended && { ended: true }) });
   };
 
-  it("has a video from the library ready while the last one plays", async () => {
+  it("is on at first, and has a video from the library ready while the last one plays", async () => {
     const browser = server.browser();
     await browser.enter(room.id);
     const a = new Device(browser.connect());
     await vi.waitFor(() => expect(a.rev).toBe(0), 5000);
     await browser.send("POST", "/library", { videoIds: [B, C] });
     await a.send(put(A!));
-    await a.send(autoplay(true));
     await vi.waitFor(() => expect(a.queue.items).toHaveLength(2));
     expect(a.queue.items[1]).toMatchObject({ auto: true });
 
@@ -287,7 +287,6 @@ describe("autoplay (Q18)", () => {
     const a = await enter();
     await a.send(put(A!));
     await a.send(put(B!));
-    await a.send(autoplay(true));
     await a.send({ type: "queue.clear" });
     await a.send(put(A!));
     await vi.waitFor(() => expect(ids(a)).toEqual([A, B]));
@@ -297,13 +296,22 @@ describe("autoplay (Q18)", () => {
     expect(ids(a)).toEqual([]);
   });
 
-  it("does nothing while it is off, or with nothing else in the library", async () => {
+  it("does nothing with nothing else in the library", async () => {
     const a = await enter();
     await a.send(put(A!));
     await new Promise((done) => setTimeout(done, 300));
     expect(ids(a)).toEqual([A]);
-    await a.send(autoplay(true));
+  });
+
+  it("does nothing while it is off", async () => {
+    const a = await enter();
+    await a.send(autoplay(false));
+    await a.send(put(B!));
+    await a.send(put(A!));
+    await leave(a, true);
     await new Promise((done) => setTimeout(done, 300));
     expect(ids(a)).toEqual([A]);
+    await a.send(autoplay(true));
+    await vi.waitFor(() => expect(ids(a)).toEqual([A, B]));
   });
 });

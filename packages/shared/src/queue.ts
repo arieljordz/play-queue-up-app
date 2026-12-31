@@ -104,7 +104,7 @@ export const EMPTY_QUEUE: Queue = {
   volume: 100,
   isMuted: false,
   takeTurns: false,
-  isAutoplay: false,
+  isAutoplay: true,
   history: [],
 };
 
