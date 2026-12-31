@@ -4,6 +4,8 @@ const video = (id: string, title: string, channelTitle: string, durationSec: num
   id,
   title,
   channelTitle,
+  // Known, so that no server asks YouTube for it.
+  channelPictureUrl: "",
   thumbnailUrl: `https://i.ytimg.com/vi/${id}/mqdefault.jpg`,
   durationSec,
   playable: true,

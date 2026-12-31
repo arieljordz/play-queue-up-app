@@ -6,7 +6,7 @@ A design to build from. If something changes while building, update this file in
 
 | Collection | One per | Main fields |
 | --- | --- | --- |
-| `videos` | YouTube video | `_id` (video ID), `title`, `channelTitle`, `thumbnailUrl`, `durationSec`, `playable`, `fetchedAt`. The details are empty once YouTube no longer has the video |
+| `videos` | YouTube video | `_id` (video ID), `title`, `channelTitle`, `channelPictureUrl` (empty if there is none, missing until asked for), `thumbnailUrl`, `durationSec`, `playable`, `fetchedAt`. The details are empty once YouTube no longer has the video |
 | `rooms` | room | `name`, `avatar`, `pinAuth`, `createdAt` |
 | `room_queues` | room | `rev`, `applied` (ids of the last 200 commands), `items: [{ queueId, videoId, addedBy, device, auto }]` (the last three only if known), `history` (the last 50 that ended or were skipped), `isPaused`, `isRepeat`, `volume`, `isMuted`, `takeTurns`, `isAutoplay` |
 | `room_players` | room | `playerId`, `expiresAt`, `progress: { queueId, position, playing }`, `progressAt`, `started` (the last queue item counted as played) |
@@ -43,7 +43,7 @@ Library search checks each word against `searchText` within one room. If nothing
 
 ### Refresh job
 
-At start-up, and hourly while awake, the server refreshes videos not updated for 25 days, 50 per call. Videos YouTube no longer returns are marked not playable and lose their stored details. Videos that no library or queue uses, such as old search results, are deleted instead. On a sleeping free server the job waits for the next visit.
+At start-up, and hourly while awake, the server refreshes videos not updated for 25 days, 50 per call. It does the same once for videos without `channelPictureUrl`, from an earlier version or an older backup. Videos YouTube no longer returns are marked not playable and lose their stored details. Videos that no library or queue uses, such as old search results, are deleted instead. On a sleeping free server the job waits for the next visit.
 
 ## Live messages
 

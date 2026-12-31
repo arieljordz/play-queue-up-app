@@ -94,15 +94,15 @@ Commands name items by `queueId`, never by position, so they stay correct when t
 
 ## Finding videos on YouTube
 
-YouTube allows **100 searches a day** for the whole app, plus a separate 10,000 units for other calls. Reading a video, playlist page or channel page costs 1 unit. So the plan is to need fewer searches, and to make each one count. ([source](https://developers.google.com/youtube/v3/determine_quota_cost), read 27 December 2026)
+YouTube allows **100 searches a day** for the whole app, plus a separate 10,000 units for other calls. Reading up to 50 videos or channels, or a playlist page, costs 1 unit. New videos cost one more, for the profile pictures of their channels. So the plan is to need fewer searches, and to make each one count. ([source](https://developers.google.com/youtube/v3/determine_quota_cost), read 27 December 2026)
 
 | Order | Way | Cost |
 | --- | --- | --- |
 | 1 | Filter the room's own library while typing | None |
-| 2 | Paste a video link, or share it from the YouTube app | 1 unit |
-| 3 | Paste a playlist or channel link | About 2 units per 50 videos |
+| 2 | Paste a video link, or share it from the YouTube app | 2 units |
+| 3 | Paste a playlist or channel link | About 3 units per 50 videos |
 | 4 | Reuse a search someone made in the last 24 hours | None |
-| 5 | Search YouTube | 1 of the 100 searches, plus 1 unit |
+| 5 | Search YouTube | 1 of the 100 searches, plus 2 units |
 
 Links are the biggest gain. YouTube's own app has better search, suggestions and history than any API, and sharing from it costs almost nothing.
 
@@ -125,7 +125,7 @@ If 100 searches is still too few, Google accepts requests for more.
 
 ## YouTube's rules
 
-- Titles and thumbnails may be stored for at most 30 days before a refresh. The server refreshes them in batches of 50, for 1 unit each. ([policy](https://developers.google.com/youtube/terms/developer-policies))
+- Titles, thumbnails and channel pictures may be stored for at most 30 days before a refresh. The server refreshes them in batches of 50, for 2 units each. ([policy](https://developers.google.com/youtube/terms/developer-policies))
 - The player must be visible, at least 200 by 200 px, with nothing drawn over it. ([requirements](https://developers.google.com/youtube/terms/required-minimum-functionality))
 - Pages must send `Referrer-Policy: strict-origin-when-cross-origin`. The Helmet package uses a stricter value by default, which makes the player fail with error 153.
 - Apps may not offer playing in a tab or player nobody is viewing (policy III.I.9). This app does (P4): the owner chose on 27 December 2026 to keep it, knowing that YouTube could object.

@@ -17,7 +17,7 @@ export function createApp(config: Config, services: Services) {
         directives: {
           scriptSrc: ["'self'", "https://www.youtube.com"],
           frameSrc: ["https://www.youtube.com"],
-          imgSrc: ["'self'", "data:", "https://i.ytimg.com"],
+          imgSrc: ["'self'", "data:", "https://i.ytimg.com", "https://yt3.ggpht.com"],
           // Older Safari does not count wss: as part of 'self'.
           connectSrc: ["'self'", ...(config.origin ? [config.origin.replace(/^http/, "ws")] : [])],
           upgradeInsecureRequests: config.production ? [] : null,

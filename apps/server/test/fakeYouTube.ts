@@ -1,16 +1,23 @@
 import { createServer } from "node:http";
 import type { AddressInfo } from "node:net";
 
-type FakeVideo = { title?: string; channel?: string; duration?: string; broken?: object };
+type FakeVideo = {
+  title?: string;
+  channel?: string;
+  channelId?: string;
+  duration?: string;
+  broken?: object;
+};
 
 /** Answers like YouTube's Data API, from the lists a test fills. */
 export async function startFakeYouTube() {
   const videos = new Map<string, FakeVideo>();
   const playlists = new Map<string, { title: string; ids: string[] }>();
-  const channels = new Map<string, { id: string; title: string }>();
+  const channels = new Map<string, { id: string; title: string; picture?: string }>();
   const searches = new Map<string, string[]>();
   const calls: string[] = [];
   let problem: { status: number; reason: string } | null = null;
+  let problemWith: string | undefined;
 
   const page = (all: string[], token: string | null) => {
     const from = Number(token ?? 0);
@@ -23,7 +30,8 @@ export async function startFakeYouTube() {
   });
 
   const answer = (resource: string, q: URLSearchParams): { status?: number; body: unknown } => {
-    if (problem) return fail(problem.status, problem.reason);
+    if (problem && (!problemWith || problemWith === resource))
+      return fail(problem.status, problem.reason);
     switch (resource) {
       case "videos": {
         const items = q
@@ -34,12 +42,13 @@ export async function startFakeYouTube() {
             const {
               title = `Title ${id}`,
               channel = "Channel",
+              channelId,
               duration,
               broken,
             } = videos.get(id)!;
             return {
               id,
-              snippet: { title, channelTitle: channel, liveBroadcastContent: "none" },
+              snippet: { title, channelId, channelTitle: channel, liveBroadcastContent: "none" },
               contentDetails: { duration: duration ?? "PT3M5S" },
               status: { embeddable: true, privacyStatus: "public", uploadStatus: "processed" },
               ...broken,
@@ -63,11 +72,14 @@ export async function startFakeYouTube() {
         return { body: { items, ...next, pageInfo: { totalResults: found.ids.length } } };
       }
       case "channels": {
-        const name = q.get("id") ?? q.get("forHandle") ?? q.get("forUsername");
-        const found = channels.get(name!);
-        return {
-          body: found ? { items: [{ id: found.id, snippet: { title: found.title } }] } : {},
-        };
+        const names = q.get("id")?.split(",") ?? [q.get("forHandle") ?? q.get("forUsername")!];
+        const items = names
+          .flatMap((name) => channels.get(name) ?? [])
+          .map(({ id, title, picture }) => ({
+            id,
+            snippet: { title, thumbnails: picture ? { medium: { url: picture } } : {} },
+          }));
+        return { body: items.length > 0 ? { items } : {} };
       }
     }
     return fail(404, "notFound");
@@ -94,7 +106,11 @@ export async function startFakeYouTube() {
     /** What was asked, in order. */
     calls,
     count: (resource: string) => calls.filter((call) => call === resource).length,
-    failWith: (next: typeof problem) => (problem = next),
+    /** Refuses everything, or one kind of question. */
+    failWith(next: typeof problem, resource?: string) {
+      problem = next;
+      problemWith = resource;
+    },
     /** Adds ordinary videos: "aa000000001" and so on. */
     addVideos(count: number, prefix = "aa") {
       const ids = Array.from({ length: count }, (_, i) => prefix + String(i + 1).padStart(9, "0"));

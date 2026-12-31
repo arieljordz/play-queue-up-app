@@ -67,7 +67,7 @@ Rule IDs (such as Q3) are used in the roadmap and should be used in test names.
 
 ## Home
 
-- **H1** A room opens on Home. It shows the last videos played, the first of the recommended ones (L9), and their YouTube channels. A channel opens its videos in Find. It uses no YouTube searches. On wide screens the playing video is at the top, with a large play button.
+- **H1** A room opens on Home. It shows the last videos played, the first of the recommended ones (L9), and their YouTube channels. A channel shows its profile picture, or one of its videos if there is none, and opens its videos in Find. It uses no YouTube searches. On wide screens the playing video is at the top, with a large play button.
 - **H2** Pressing a video on Home plays it at once, and the interrupted one comes next (Q5). + adds it to the end of the queue.
 
 ## Finding videos

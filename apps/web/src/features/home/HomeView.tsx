@@ -1,7 +1,7 @@
 import type { LibraryFilter, LibraryVideo } from "@pqu/shared";
 import { useInfiniteQuery } from "@tanstack/react-query";
 import { Library, Pause, Play, Plus, Search } from "lucide-react";
-import { useEffect, useMemo, type ReactNode } from "react";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { Link, useNavigate } from "react-router";
 import { libraryQuery } from "../../app/queries";
 import { run, useRoom } from "../../live/roomStore";
@@ -217,13 +217,24 @@ function Tile({ video }: { video: LibraryVideo }) {
   );
 }
 
-/** The YouTube channels of what is recommended, each with a picture of one of its videos. */
+/** An artist's own channel, not the "Topic" one that YouTube makes, whose picture is worse. */
+const hasOwnPicture = (video: LibraryVideo) =>
+  Boolean(video.channelPictureUrl) && channelName(video) === video.channelTitle;
+
+/** The YouTube channels of what is recommended. */
 function Channels({ videos }: { videos: LibraryVideo[] }) {
   const navigate = useNavigate();
   const channels = new Map<string, LibraryVideo>();
   for (const video of videos) {
     const name = channelName(video);
-    if (name && !channels.has(name)) channels.set(name, video);
+    if (!name) continue;
+    const shown = channels.get(name);
+    const isBetter =
+      !shown ||
+      (!hasOwnPicture(shown) &&
+        (hasOwnPicture(video) || (!shown.channelPictureUrl && video.channelPictureUrl)));
+    // One that is there already keeps its place.
+    if (isBetter) channels.set(name, video);
   }
   return (
     <Part title="Channels">
@@ -242,12 +253,31 @@ function Channels({ videos }: { videos: LibraryVideo[] }) {
               }}
               className="block w-full rounded-2xl text-center hover:bg-hover lg:p-2"
             >
-              <VideoPicture video={video} square className="w-full rounded-full!" />
+              <ChannelPicture video={video} />
               <span className="mt-2 block truncate text-sm font-bold">{name}</span>
             </button>
           </li>
         ))}
       </ul>
     </Part>
+  );
+}
+
+/** The profile picture, or one of the channel's videos if there is none or it does not load. */
+function ChannelPicture({ video }: { video: LibraryVideo }) {
+  const [failedUrl, setFailedUrl] = useState("");
+  const url = video.channelPictureUrl;
+  if (!url || url === failedUrl) {
+    return <VideoPicture video={video} square className="w-full rounded-full!" />;
+  }
+  return (
+    <img
+      src={url}
+      alt=""
+      loading="lazy"
+      draggable={false}
+      onError={() => setFailedUrl(url)}
+      className="aspect-square w-full rounded-full bg-raised object-cover"
+    />
   );
 }

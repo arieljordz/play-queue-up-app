@@ -61,6 +61,8 @@ const SHAPES = {
     _id: videoId,
     title: z.string(),
     channelTitle: z.string(),
+    // Older backups have none.
+    channelPictureUrl: z.string().optional(),
     thumbnailUrl: z.string(),
     durationSec: z.number(),
     playable: z.boolean(),

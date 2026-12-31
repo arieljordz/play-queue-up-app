@@ -340,6 +340,58 @@ describe("keeping details fresh", () => {
   });
 });
 
+describe("channel pictures", () => {
+  const PICTURE = "https://yt3.ggpht.com/a=s240";
+  const setUp = () =>
+    createVideos(server.db, createYouTube(settings(), createUsage(server.db, settings())));
+  const stored = async (id: string) => (await server.db.videos.findOne({ _id: id }))!;
+  const addVideos = (count: number) => {
+    const ids = youtube.addVideos(count);
+    ids.forEach((id) => youtube.videos.set(id, { channelId: "UCa" }));
+    youtube.channels.set("UCa", { id: "UCa", title: "Channel", picture: PICTURE });
+    return ids;
+  };
+
+  it("are stored with videos, and reach the library", async () => {
+    const ids = addVideos(50);
+    youtube.videos.set(ids[1]!, { channelId: "UCunknown" });
+    await setUp().load(ids);
+    expect(youtube.calls).toEqual(["videos", "channels"]);
+    expect((await stored(ids[1]!)).channelPictureUrl).toBe("");
+    await device.send("POST", "/library", { videoIds: [ids[0]] });
+    const { body } = await device.send("GET", "/library");
+    expect(body.videos[0].channelPictureUrl).toBe(PICTURE);
+  });
+
+  it("are added once to videos that were saved without them", async () => {
+    const ids = addVideos(120);
+    const videos = setUp();
+    await videos.load(ids);
+    await server.db.videos.updateMany({}, { $unset: { channelPictureUrl: "" } });
+    youtube.videos.delete(ids[1]!);
+    await videos.refresh();
+    // Also those in no library, which someone may be looking at.
+    expect(await server.db.videos.countDocuments({ _id: { $in: ids } })).toBe(120);
+    expect((await stored(ids[0]!)).channelPictureUrl).toBe(PICTURE);
+    expect((await stored(ids[1]!)).channelPictureUrl).toBe("");
+    const before = youtube.calls.length;
+    await videos.refresh();
+    expect(youtube.calls.length).toBe(before);
+  });
+
+  it("are not needed to find videos, and are asked for again later", async () => {
+    const ids = addVideos(1);
+    const videos = setUp();
+    youtube.failWith({ status: 500, reason: "backendError" }, "channels");
+    expect(await videos.load(ids)).toHaveLength(1);
+    expect(await stored(ids[0]!)).not.toHaveProperty("channelPictureUrl");
+    await expect(videos.refresh()).rejects.toThrow();
+    youtube.failWith(null);
+    await videos.refresh();
+    expect((await stored(ids[0]!)).channelPictureUrl).toBe(PICTURE);
+  });
+});
+
 it("reads YouTube's lengths", () => {
   expect(["PT19S", "PT3M", "PT1H2M3S", "P1DT1S", "P0D", ""].map(parseDuration)).toEqual([
     19, 180, 3723, 86_401, 0, 0,

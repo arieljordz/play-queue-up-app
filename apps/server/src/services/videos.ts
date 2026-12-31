@@ -1,6 +1,6 @@
 import type { Video } from "@pqu/shared";
 import type { Db, VideoDoc } from "../db/db.js";
-import { PAGE, type YouTube } from "../youtube/client.js";
+import { PAGE, type FoundVideo, type YouTube } from "../youtube/client.js";
 import { AppError } from "./errors.js";
 import { libraryText } from "./text.js";
 
@@ -18,9 +18,30 @@ export const publicVideo = ({ _id, fetchedAt: _, ...rest }: VideoDoc): Video => 
 
 /** Details of videos, shared by all rooms. */
 export function createVideos(db: Db, youtube: YouTube) {
+  /** Adds the profile pictures of their channels. */
+  const withPictures = async (found: FoundVideo[]): Promise<Video[]> => {
+    const channelIds = [...new Set(found.flatMap(({ channelId }) => channelId ?? []))];
+    const pictures =
+      channelIds.length > 0 ? await youtube.channelPictures(channelIds) : new Map<string, string>();
+    return found.map(({ video, channelId }) => ({
+      ...video,
+      channelPictureUrl: pictures.get(channelId ?? "") ?? "",
+    }));
+  };
+
   /** Asks YouTube, and stores the answer. Videos it no longer has lose their details. */
-  const fetchBatch = async (ids: string[], known: ReadonlySet<string>) => {
-    const found = new Map((await youtube.videos(ids)).map((video) => [video.id, video]));
+  const fetchBatch = async (
+    ids: string[],
+    known: ReadonlySet<string>,
+    { needsPictures }: { needsPictures: boolean },
+  ) => {
+    const answer = await youtube.videos(ids);
+    const details = await withPictures(answer).catch((error: unknown) => {
+      if (needsPictures) throw error;
+      // Videos can be found without them. The next refresh asks again.
+      return answer.map(({ video }) => video);
+    });
+    const found = new Map(details.map((video) => [video.id, video]));
     const fetchedAt = new Date();
     const docs = ids
       .filter((id) => found.has(id) || known.has(id))
@@ -70,7 +91,9 @@ export function createVideos(db: Db, youtube: YouTube) {
       );
       const known = new Set(docs.keys());
       for (let i = 0; i < wanted.length; i += PAGE) {
-        for (const doc of await fetchBatch(wanted.slice(i, i + PAGE), known)) {
+        for (const doc of await fetchBatch(wanted.slice(i, i + PAGE), known, {
+          needsPictures: false,
+        })) {
           docs.set(doc._id, doc);
         }
       }
@@ -83,11 +106,17 @@ export function createVideos(db: Db, youtube: YouTube) {
     /** A player could not play it. The next refresh gives it another chance. */
     markUnplayable: (id: string) => db.videos.updateOne({ _id: id }, { $set: { playable: false } }),
 
-    /** Asks YouTube again about videos before their details are too old to keep. */
+    /**
+     * Asks YouTube again about videos before their details are too old to keep, and about
+     * those without a channel picture: an earlier version or an older backup saved them.
+     */
     async refresh() {
-      const old = { fetchedAt: { $lt: new Date(Date.now() - FRESH_MS) } };
+      const tooOld = new Date(Date.now() - FRESH_MS);
+      const due = {
+        $or: [{ fetchedAt: { $lt: tooOld } }, { channelPictureUrl: { $exists: false } }],
+      };
       for (;;) {
-        const docs = await db.videos.find(old).sort({ fetchedAt: 1 }).limit(PAGE).toArray();
+        const docs = await db.videos.find(due).sort({ fetchedAt: 1 }).limit(PAGE).toArray();
         if (docs.length === 0) return;
         const ids = docs.map((doc) => doc._id);
         const used = new Set([
@@ -95,10 +124,12 @@ export function createVideos(db: Db, youtube: YouTube) {
           ...(await db.queues.distinct("items.videoId", { "items.videoId": { $in: ids } })),
           ...(await db.queues.distinct("history.videoId", { "history.videoId": { $in: ids } })),
         ]);
+        // Someone may be looking at the newer ones, in a search.
+        for (const doc of docs) if (doc.fetchedAt >= tooOld) used.add(doc._id);
         // Only seen in a search once.
         await db.videos.deleteMany({ _id: { $in: ids.filter((id) => !used.has(id)) } });
         const kept = ids.filter((id) => used.has(id));
-        if (kept.length > 0) await fetchBatch(kept, new Set(kept));
+        if (kept.length > 0) await fetchBatch(kept, new Set(kept), { needsPictures: true });
       }
     },
 
@@ -126,6 +157,7 @@ const gone = (id: string): Video => ({
   id,
   title: "",
   channelTitle: "",
+  channelPictureUrl: "",
   thumbnailUrl: "",
   durationSec: 0,
   playable: false,

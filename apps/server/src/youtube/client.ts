@@ -14,6 +14,7 @@ type ApiVideo = {
   id: string;
   snippet: {
     title: string;
+    channelId?: string;
     channelTitle: string;
     thumbnails?: Thumbnails;
     liveBroadcastContent?: string;
@@ -21,6 +22,8 @@ type ApiVideo = {
   contentDetails?: { duration?: string; contentRating?: { ytRating?: string } };
   status?: { embeddable?: boolean; privacyStatus?: string; uploadStatus?: string };
 };
+/** A video, and whose it is. */
+export type FoundVideo = { video: Video; channelId: string | undefined };
 type List<T> = {
   items?: T[];
   nextPageToken?: string;
@@ -67,13 +70,13 @@ export function createYouTube({ key, url }: Config["youtube"], usage: Usage) {
 
   return {
     /** Details of up to 50 videos. Those YouTube does not have are missing. */
-    async videos(ids: string[]): Promise<Video[]> {
+    async videos(ids: string[]): Promise<FoundVideo[]> {
       const { items = [] } = await get<List<ApiVideo>>("videos", {
         part: "snippet,contentDetails,status",
         id: ids.join(","),
         maxResults: String(PAGE),
       });
-      return items.map(toVideo);
+      return items.map((item) => ({ video: toVideo(item), channelId: item.snippet.channelId }));
     },
 
     /** Uses one of the day's searches. */
@@ -111,6 +114,22 @@ export function createYouTube({ key, url }: Config["youtube"], usage: Usage) {
         total: pageInfo?.totalResults ?? 0,
         next: nextPageToken ?? null,
       };
+    },
+
+    /** The profile pictures of up to 50 channels, by channel. */
+    async channelPictures(ids: string[]): Promise<Map<string, string>> {
+      type Channel = { id: string; snippet: { thumbnails?: Thumbnails } };
+      const { items = [] } = await get<List<Channel>>("channels", {
+        part: "snippet",
+        id: ids.join(","),
+        maxResults: String(PAGE),
+      });
+      return new Map(
+        items.map(({ id, snippet: { thumbnails } }) => [
+          id,
+          thumbnails?.medium?.url ?? thumbnails?.default?.url ?? "",
+        ]),
+      );
     },
 
     async channel(by: "id" | "forHandle" | "forUsername", name: string) {
