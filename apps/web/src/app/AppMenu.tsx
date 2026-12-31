@@ -1,5 +1,5 @@
 import { useMutation, useQuery } from "@tanstack/react-query";
-import { Coffee, DoorOpen, Info, LogOut, ShieldUser, UserRound } from "lucide-react";
+import { Coffee, DoorOpen, Download, Info, LogOut, ShieldUser, UserRound } from "lucide-react";
 import { useState } from "react";
 import { Link, useLocation } from "react-router";
 import { useAdminDoor } from "../features/admin/AdminLink";
@@ -8,16 +8,20 @@ import { showToast } from "../live/roomStore";
 import Button, { buttonClass } from "../ui/Button";
 import MenuButton from "../ui/MenuButton";
 import { api, queryClient } from "./api";
+import { askToInstall, useInstall } from "./install";
+import InstallDialog from "./InstallDialog";
 import MyNameDialog from "./MyNameDialog";
 import { useMyName } from "./myName";
 import { sessionQuery } from "./queries";
 import ThemeChoice from "./ThemeChoice";
 
-/** What is needed now and then: theme, name, admin, support, and leaving the room. */
+/** What is needed now and then: theme, name, admin, installing, support, and leaving the room. */
 export default function AppMenu() {
   const { name } = useMyName();
   const [naming, setNaming] = useState(false);
   const [supporting, setSupporting] = useState(false);
+  const [installing, setInstalling] = useState(false);
+  const { offer, isInstalled } = useInstall();
   const admin = useAdminDoor();
   const isRoom = /^\/room(\/|$)/.test(useLocation().pathname);
   const { data: session } = useQuery({ ...sessionQuery, enabled: isRoom });
@@ -59,6 +63,21 @@ export default function AppMenu() {
               <ShieldUser aria-hidden className="size-5 shrink-0 max-sm:size-4" />
               Admin
             </Link>
+            {!isInstalled && (
+              <Button
+                look="plain"
+                icon={Download}
+                className="w-full"
+                onClick={() => {
+                  close();
+                  // At once, while the menu is still there to give the focus back to.
+                  if (offer) askToInstall(offer).catch(() => setInstalling(true));
+                  else setInstalling(true);
+                }}
+              >
+                Install app
+              </Button>
+            )}
             <Button
               look="plain"
               icon={Coffee}
@@ -100,6 +119,7 @@ export default function AppMenu() {
         )}
       </MenuButton>
       {naming && <MyNameDialog onClose={() => setNaming(false)} />}
+      {installing && <InstallDialog onClose={() => setInstalling(false)} />}
       {supporting && <SupportDialog onClose={() => setSupporting(false)} />}
       {admin.popup}
     </>

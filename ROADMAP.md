@@ -226,6 +226,7 @@ Same layout and behavior, better looking.
 
 - [x] "Support" in the menu, with an InstaPay QR code that can be saved (T11)
 - [x] The owner scanned it with a bank app and saw the right name
+- [x] "Install app" in the menu, with the steps where a browser has no install window (T13)
 
 **Done when** someone can pay from another phone, or from the same one with the saved picture.
 

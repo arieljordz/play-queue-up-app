@@ -116,10 +116,11 @@ One box does everything. How it works is in [architecture](02-architecture.md#fi
 - **T6** On phones, every page but Queue shows the playing video above the tabs, with pause and next.
 - **T7** On wide screens the sidebar, the page and the queue are panels that scroll by themselves, above one bar with the playing video and its controls. The search box stays above every page: typing in it opens Find, and Ctrl K or ⌘ K goes to it. The queue can be hidden, except on the page that plays the video. The room uses the full width.
 - **T8** Every button with words also has an icon, except the library's filters, and the same action always has the same one. Popups close with an ✕, and their main button is at the bottom right. The ⋮ menus are lists of choices, as wide as the popup.
-- **T9** Only what is used all the time is in view. Sorting, list or grid, Select and "Queue all" are in the library's menu, "Take turns", "Autoplay" and clearing in the queue's, and the name, theme, admin, support, all rooms, privacy and leaving in the room's menu.
+- **T9** Only what is used all the time is in view. Sorting, list or grid, Select and "Queue all" are in the library's menu, "Take turns", "Autoplay" and clearing in the queue's, and the name, theme, admin, installing, support, all rooms, privacy and leaving in the room's menu.
 - **T10** In a row of the library only + always shows. With a mouse, the star, the handle and ⋮ appear on the row under it or with the Tab key, and favorites keep their star, except in the Favorites view. On touch screens the handle and ⋮ always show, and the star is in the ⋮ menu.
 - **T11** "Support" in the menu at the top opens a popup with the owner's InstaPay QR code, their partly hidden name, and a button that saves the picture, because a phone cannot scan its own screen. Anyone who can open the app can see it, also without a PIN. It never opens by itself and is not in the player's own tab. To change it, replace `apps/web/src/features/support/instapay-qr.jpg` and scan the new one with a bank app.
 - **T12** The first screen and the PIN page look like a room's Home: the same letters, cards and, on wide screens, a panel that fills the window.
+- **T13** "Install app" in the menu opens the browser's own install window. Where a page cannot open one, as on iPhones, it shows the steps for that browser. It is not shown in the installed app, and nothing about installing opens by itself.
 
 ## Left out on purpose
 
