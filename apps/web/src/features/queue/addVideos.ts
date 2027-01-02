@@ -17,6 +17,12 @@ function newItems(videos: Video[]): QueueItem[] {
   }));
 }
 
+/** Where a video is queued, or -1. What autoplay has ready does not count: nobody chose it. */
+function placeOf(videoId: string) {
+  const { items } = useRoom.getState().sync.shown;
+  return items.findIndex((item, i) => item.videoId === videoId && (i === 0 || !item.auto));
+}
+
 /** Plays these instead of the queue. Undo brings the old one back. */
 export function playVideos(videos: Video[]) {
   const { items } = useRoom.getState().sync.shown;
@@ -62,12 +68,22 @@ export async function playNext(video: Video) {
   await api("POST", "/library", { videoIds: [video.id] }).catch(() => {});
 }
 
-/** Puts videos at the end of the queue, and says what happened. */
-export function addVideos(videos: Video[]) {
+/**
+ * Puts videos at the end of the queue, and says what happened. One that is queued
+ * already is added only when asked for again (Q19).
+ */
+export function addVideos(videos: Video[], { again = false } = {}) {
   if (videos.length === 0) return showToast("None of these can be played here.");
   const free = MAX_QUEUE - useRoom.getState().sync.shown.items.length;
   const fitting = videos.slice(0, free);
   if (fitting.length === 0) return showToast(`The queue is full. It holds up to ${LIMIT} videos.`);
+
+  const only = videos.length === 1 && !again ? videos[0]! : null;
+  const place = only ? placeOf(only.id) : -1;
+  if (only && place >= 0) {
+    const where = place === 0 ? "Playing already" : "Already in the queue";
+    return showToast(`${where}: ${only.title}`, { duplicate: only });
+  }
 
   const leftOut = videos.length - fitting.length;
   const added = fitting.length === 1 ? `Added ${fitting[0]!.title}` : `Added ${fitting.length}`;

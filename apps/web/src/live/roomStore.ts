@@ -30,6 +30,8 @@ export type Toast = {
   undo: QueueAction | null;
   /** The video that was skipped, to find another version of it (F10). */
   skipped: Video | null;
+  /** The video that was not added, because it is queued already (Q19). */
+  duplicate: Video | null;
 };
 
 /** The room's player, with this device's clock. */
@@ -91,7 +93,7 @@ export function run(action: QueueAction, { videos = [], done, happened = false }
   const undo = undoOf(sync.shown, action);
   const command: QueueCommand = { ...action, id: newId() };
   set({ sync: addLocal(sync, command, Date.now(), happened), videos: withVideos(videos) });
-  if (done) showToast(done, undo);
+  if (done) showToast(done, { undo });
   // Without a connection it is sent after connecting again.
   if (ready) send(command);
 }
@@ -130,11 +132,10 @@ export function undoLast() {
 let toastTimer: ReturnType<typeof setTimeout> | undefined;
 export function showToast(
   text: string,
-  undo: QueueAction | null = null,
-  skipped: Video | null = null,
+  { undo = null, skipped = null, duplicate = null }: Partial<Omit<Toast, "id" | "text">> = {},
 ) {
   clearTimeout(toastTimer);
-  set({ toast: { id: newId(), text, undo, skipped } });
+  set({ toast: { id: newId(), text, undo, skipped, duplicate } });
   toastTimer = setTimeout(closeToast, skipped ? LONG_TOAST_MS : TOAST_MS);
 }
 export function closeToast() {

@@ -156,7 +156,9 @@ export function startPlayer(
           if (isFinal) reportUnplayable(playerId, id);
           run({ type: "queue.remove", queueId }, { happened: true });
           const text = `Skipped ${video?.title || "a video"}. It cannot be played here.`;
-          showToast(text, null, isFinal && video?.title ? { ...video, playable: false } : null);
+          showToast(text, {
+            skipped: isFinal && video?.title ? { ...video, playable: false } : null,
+          });
         },
         onUserPaused: (isPaused) => run({ type: "playback.set", isPaused }, { happened: true }),
         onProgress: () => void update(),

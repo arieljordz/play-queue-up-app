@@ -33,7 +33,7 @@ Rule IDs (such as Q3) are used in the roadmap and should be used in test names.
 ## Queue
 
 - **Q1** The first item is playing. The rest are "Up next".
-- **Q2** Adding puts videos at the end. The same video can be queued more than once.
+- **Q2** Adding puts videos at the end. The same video can be queued more than once (Q19).
 - **Q3** Everything added to the queue is also saved to the room's library.
 - **Q4** Up-next items can be reordered. Nothing can be placed in front of the playing item.
 - **Q5** "Play now" moves an item to the front and starts it. The interrupted video becomes the next one.
@@ -50,6 +50,7 @@ Rule IDs (such as Q3) are used in the roadmap and should be used in test names.
 - **Q16** The bar with the elapsed time moves the video, from any device: by dragging, tapping, or with the arrow keys, 5 seconds each. The video moves once the bar is let go. Without a player, the next one starts there. The line of the small player on phones (T6) only shows the time.
 - **Q17** Previous starts the video again. In its first 3 seconds it goes back to the last one that ended or was skipped with Next, up to 50 of them, and the interrupted one comes next. What was removed or cleared does not come back this way. When two people press it together, it goes back once.
 - **Q18** "Autoplay" is a switch of the room, on at first. While it is on and nothing is up next, the server adds one of the 10 most recommended videos (L9) of the room's library that is not among the last 50 played, or else the one played longest ago. It is ready before the playing one ends, marked "Autoplay", and what people add goes in front of it. Removing it brings another. Switching it off takes it away. It uses no YouTube searches. A cleared queue stays empty.
+- **Q19** Adding one video that is already playing or up next does not add it at once: a message says so and offers "Add anyway". What autoplay has ready does not count. Adding several at once, "Play now" and "Play next" never ask.
 
 ## Player
 

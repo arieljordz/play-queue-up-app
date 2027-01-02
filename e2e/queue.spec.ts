@@ -67,6 +67,35 @@ test("Q7: removing and clearing can be undone", async ({ page }) => {
   await expect(upNext(page)).toContainText([SPRING.title]);
 });
 
+test("Q19: a video that is queued already is added again only when asked", async ({
+  page,
+  room,
+  newDevice,
+}) => {
+  await addButton(page, AGENT.title).click();
+  await addButton(page, SPRING.title).click();
+  await expect(upNext(page)).toHaveCount(1);
+
+  // Also when someone else added it.
+  const other = await newDevice();
+  await enterRoom(other, room);
+  await openPage(other, "Find");
+  await expect(upNext(other)).toHaveCount(1);
+  await addButton(other, AGENT.title).click();
+  await expect(other.getByText(`Playing already: ${AGENT.title}`)).toBeVisible();
+  await addButton(other, SPRING.title).click();
+  await expect(other.getByText(`Already in the queue: ${SPRING.title}`)).toBeVisible();
+  await expect(upNext(other)).toHaveCount(1);
+
+  await other.getByRole("button", { name: "Add anyway" }).click();
+  await expect(other.getByText(`Added ${SPRING.title}`)).toBeVisible();
+  await expect(upNext(page)).toContainText([SPRING.title, SPRING.title]);
+
+  // One that is not queued is added without a question.
+  await addButton(other, ELEPHANTS.title).click();
+  await expect(upNext(page)).toContainText([SPRING.title, SPRING.title, ELEPHANTS.title]);
+});
+
 test("Q9, Q12: two devices share one queue", async ({ page, room, newDevice }) => {
   const other = await newDevice();
   await enterRoom(other, room, { name: "Ben" });

@@ -1,9 +1,10 @@
-import { Replace, Undo2, X } from "lucide-react";
+import { Plus, Replace, Undo2, X } from "lucide-react";
 import { closeToast, undoLast, useRoom } from "../../live/roomStore";
 import IconButton from "../../ui/IconButton";
 import { askForVersion } from "../find/OtherVersions";
+import { addVideos } from "./addVideos";
 
-/** Says what just happened, with Undo where there is one. */
+/** Says what just happened, with Undo or what else can be done about it. */
 export default function ToastBar() {
   const toast = useRoom((state) => state.toast);
   const ready = useRoom((state) => state.ready);
@@ -28,6 +29,17 @@ export default function ToastBar() {
               <span>
                 <span className="max-sm:sr-only">Find </span>another version
               </span>
+            </button>
+          )}
+          {toast.duplicate && (
+            <button
+              type="button"
+              disabled={!ready}
+              onClick={() => addVideos([toast.duplicate!], { again: true })}
+              className="flex min-h-11 shrink-0 items-center gap-2 rounded-lg px-3 font-semibold underline"
+            >
+              <Plus aria-hidden className="size-5" />
+              Add anyway
             </button>
           )}
           {toast.undo && (

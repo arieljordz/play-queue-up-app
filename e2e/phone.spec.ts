@@ -22,6 +22,11 @@ test("T1, T6: the tabs switch pages, and Find shows what is playing", async ({ p
   await addButton(page, AGENT.title).tap();
   await addButton(page, SPRING.title).tap();
   await expect(nowPlaying(page)).toContainText(AGENT.title);
+  await addButton(page, SPRING.title).tap();
+  await expect(page.getByText(`Already in the queue: ${SPRING.title}`)).toBeInViewport();
+  await expect(page.getByRole("button", { name: "Add anyway" })).toBeInViewport();
+  await page.screenshot({ path: test.info().outputPath("duplicate.png") });
+  await page.getByRole("button", { name: "Close", exact: true }).tap();
   await nowPlaying(page).getByRole("button", { name: "Next" }).tap();
   await expect(nowPlaying(page)).toContainText(SPRING.title);
 
