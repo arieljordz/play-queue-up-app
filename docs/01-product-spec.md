@@ -64,6 +64,7 @@ Rule IDs (such as Q3) are used in the roadmap and should be used in test names.
 - **P9** A video that turns out to be unplayable is skipped, with a message. When YouTube refuses it for good, the message offers another version (F10), which then plays next, also while taking turns (Q15).
 - **P10** Messages such as "Up next" appear beside the video, never over it.
 - **P11** In its own tab the player fills the window, with one bar of controls. "Up next" shows where the video leaves room: beside it in a wide window, below it on an upright phone. A button fills the whole screen, where the browser allows it.
+- **P12** While the queue is empty, the player's own tab shows a large QR code in place of the video. It opens the room's PIN screen, like the one in Invite (R5), and does not contain the PIN. It goes away when a video is added. The bar of controls stays as it is.
 
 ## Home
 

@@ -8,6 +8,7 @@ import {
   fillLibrary,
   nowPlaying,
   openPage,
+  PIN,
   SPRING,
   test,
   upNext,
@@ -73,6 +74,46 @@ test("P1: another device takes over, and the first one stops", async ({
   await expectPlaying(other, AGENT);
   await expect(page.getByText("Another device took over.")).toBeVisible();
   await expect(page.getByTestId("youtube")).toHaveCount(0);
+});
+
+test("P12: the player's own tab shows how to join while nothing plays", async ({
+  page,
+  room,
+  newDevice,
+}) => {
+  await page.goto("/player");
+  await expectPlaying(page, AGENT);
+  const join = page.getByRole("region", { name: "Join this room" });
+  await expect(join).toHaveCount(0);
+
+  for (const video of [AGENT, SPRING, ELEPHANTS]) {
+    await expectPlaying(page, video);
+    await page.evaluate(() => window.fakePlayer.end());
+  }
+  await expect(join).toContainText(`Scan to join ${room.name}`);
+  await expect(join).not.toContainText(PIN);
+  const code = join.getByRole("img", { name: `QR code for ${room.name}` });
+  for (const size of [
+    { width: 1920, height: 1080 },
+    { width: 1280, height: 600 },
+    { width: 800, height: 360 },
+    { width: 320, height: 640 },
+  ]) {
+    await page.setViewportSize(size);
+    await expect(code).toBeInViewport({ ratio: 1 });
+    const box = (await code.boundingBox())!;
+    expect(Math.abs(box.width - box.height)).toBeLessThan(2);
+    expect(box.height).toBeGreaterThan(size.height >= 1080 ? 450 : 120);
+    await page.screenshot({ path: test.info().outputPath(`join-${size.width}.png`) });
+  }
+
+  // Someone who joined adds a video: it starts on the screen that showed the code.
+  const guest = await newDevice();
+  await enterRoom(guest, room);
+  await openPage(guest, "Find");
+  await addButton(guest, SPRING.title).click();
+  await expectPlaying(page, SPRING);
+  await expect(join).toHaveCount(0);
 });
 
 const playerTime = (page: Page) => page.evaluate(() => window.fakePlayer.getCurrentTime());

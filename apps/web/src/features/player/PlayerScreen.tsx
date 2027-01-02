@@ -4,6 +4,7 @@ import { useRoom } from "../../live/roomStore";
 import UpNext from "../queue/UpNext";
 import RoomGate from "../rooms/RoomGate";
 import { useTitle } from "../../ui/useTitle";
+import JoinCode from "./JoinCode";
 import Player from "./Player";
 import PlayerBar from "./PlayerBar";
 
@@ -27,7 +28,7 @@ function FullPlayer({ room }: { room: Room }) {
   const loaded = useRoom((state) => state.sync.rev >= 0);
   return (
     <main className="grid h-dvh min-h-72 grid-cols-[minmax(0,1fr)] grid-rows-[minmax(0,1fr)_var(--bar)] overflow-hidden pr-[env(safe-area-inset-right)] pb-[env(safe-area-inset-bottom)] pl-[env(safe-area-inset-left)] [--bar:5.5rem] short:[--bar:4rem] beside:grid-cols-[minmax(0,1fr)_clamp(20rem,calc(100vw-(100dvh-var(--bar))*16/9),44rem)] stacked:grid-rows-[auto_auto_minmax(0,1fr)]">
-      <Player takeover={false} full />
+      <Player takeover={false} full idle={<JoinCode room={room} />} />
       <PlayerBar room={room} />
       <div className="hidden overflow-y-auto p-2 [scrollbar-width:thin] beside:col-start-2 beside:row-start-1 beside:block stacked:block">
         {loaded ? <UpNext /> : <p role="status">Loading the queue…</p>}
